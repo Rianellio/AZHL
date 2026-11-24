@@ -10,7 +10,6 @@ const TEAM_SEED = [
   { name: "Buta", city: "Baku", abbreviation: "BUT", colorPrimary: "#0C1A10", colorSecondary: "#0A0A0B", colorAccent: "#1F7A4D" },
 ] as const;
 
-// Тренеры и ваш персональный профиль с закрепленными номерами
 const SPECIAL_PLAYERS = [
   { name: "Orkhan Muradov", jersey: 7, position: "C" as PlayerPosition, teamAbbr: "QAR" },
   { name: "Ismail Iusifli", jersey: 8, position: "C" as PlayerPosition, teamAbbr: "QAR" },
@@ -79,26 +78,32 @@ const CALENDAR: readonly (readonly [number, string, string, string])[] = [
   [11, "2026-11-24", "QARTAL", "GALA"],
   [12, "2026-11-26", "BUTA", "ULDUZ"],
   [13, "2026-12-01", "QARTAL", "ULDUZ"],
-  [14, "2026-12-03", "GALA", "BUTA"],
+  [14, "2026-12-03", "BUTA", "GALA"],
   [15, "2026-12-08", "QARTAL", "BUTA"],
   [16, "2026-12-10", "ULDUZ", "GALA"],
   [17, "2026-12-15", "GALA", "QARTAL"],
   [18, "2026-12-17", "ULDUZ", "BUTA"],
   [19, "2027-01-19", "ULDUZ", "QARTAL"],
-  [20, "2027-01-21", "BUTA", "GALA"],
+  [20, "2027-01-21", "GALA", "BUTA"],
   [21, "2027-01-26", "BUTA", "QARTAL"],
   [22, "2027-01-28", "GALA", "ULDUZ"],
   [23, "2027-02-02", "QARTAL", "GALA"],
   [24, "2027-02-04", "BUTA", "ULDUZ"],
-  [25, "2027-02-09", "QARTAL", "ULDUZ"],
-  [26, "2027-02-11", "GALA", "BUTA"],
-  [27, "2027-02-16", "QARTAL", "BUTA"],
-  [28, "2027-02-18", "ULDUZ", "GALA"],
-  [29, "2027-02-23", "GALA", "QARTAL"],
-  [30, "2027-02-25", "ULDUZ", "BUTA"],
+  [25, "2027-02-09", "BUTA", "GALA"],
+  [26, "2027-02-11", "QARTAL", "ULDUZ"],
+  [27, "2027-02-16", "ULDUZ", "GALA"],
+  [28, "2027-02-18", "QARTAL", "BUTA"],
+  [29, "2027-02-23", "ULDUZ", "BUTA"],
+  [30, "2027-02-25", "GALA", "QARTAL"],
+  [31, "2027-03-02", "GALA", "BUTA"],
+  [32, "2027-03-04", "ULDUZ", "QARTAL"],
+  [33, "2027-03-11", "BUTA", "QARTAL"],
+  [34, "2027-03-16", "BUTA", "ULDUZ"],
+  [35, "2027-03-18", "QARTAL", "GALA"],
+  [36, "2027-03-30", "GALA", "ULDUZ"],
 ];
 
-const GAMES_PER_TEAM = 15;
+const GAMES_PER_TEAM = 18;
 
 function dateAtNoonUtc(isoDate: string): Date {
   return new Date(`${isoDate}T12:00:00Z`);
@@ -134,7 +139,6 @@ async function main() {
     },
   });
 
-  // ВАЖНО: Очищаем старых игроков, чтобы новые составы записались начисто
   await prisma.player.deleteMany({});
 
   const teams = [];
@@ -149,7 +153,6 @@ async function main() {
     });
     teams.push(team);
 
-    // 1. Создаем закрепленных игроков команды (тренеры + вы)
     const teamSpecial = SPECIAL_PLAYERS.filter((p) => p.teamAbbr === team.abbreviation);
     const usedNumbers = new Set<number>();
 
@@ -165,7 +168,6 @@ async function main() {
       });
     }
 
-    // 2. Дозаполняем состав до 16 игроков
     const slotsNeeded = ROSTER_SLOTS.length - teamSpecial.length;
 
     for (let slot = 0; slot < slotsNeeded; slot++) {
@@ -242,4 +244,4 @@ main()
   })
   .finally(async () => {
     await prisma.$disconnect();
-  });
+  }); 
