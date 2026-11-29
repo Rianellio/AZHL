@@ -2,19 +2,23 @@
 
 import Link from "next/link";
 import type { PlayerSummaryDTO } from "@azhl/types";
-import { RINK_SLOT_POSITION, assignPlayersToSlots, type RinkSlot } from "@/lib/mock/rink-positions";
+import { RINK_SLOT_POSITION } from "@/lib/rink-layout";
+import { officialLineup, permanentGoaltenders, type RinkSlot } from "@/lib/roster";
 import { rinkSlotTranslationKey } from "@/lib/i18n/position-key";
 import { useTranslation } from "@/lib/i18n/use-translation";
 
 const SLOT_ORDER: RinkSlot[] = ["G", "LD", "RD", "LW", "C", "RW"];
 
 /**
- * Roster by position on the rink — not an official starting lineup (no lineup data exists). Each
- * slot shows the assigned player's jersey number and links to their profile; the name appears on hover/focus. A slot with no player falls back to the
- * position-only marker, so a partial or empty roster still renders the full rink.
+ * The league's official line 1 on the rink — exact persisted line/position data only, never
+ * inferred from jersey numbers. A slot nobody was officially assigned to stays an empty marker;
+ * reserves and unassigned players are never moved in. The crease is empty for a team without a
+ * permanent goaltender. Only confirmed jersey numbers are shown. (The full two-line visual is
+ * AZHL-002.)
  */
 export function RinkRoster({ players, accent }: { players: PlayerSummaryDTO[]; accent: string }) {
-  const lineup = assignPlayersToSlots(players);
+  const lineup = officialLineup(players, 1);
+  const noPermanentGoalie = permanentGoaltenders(players).length === 0;
 
   return (
     <div className="relative mx-auto aspect-[4/7] w-full max-w-md overflow-visible">
@@ -28,7 +32,12 @@ export function RinkRoster({ players, accent }: { players: PlayerSummaryDTO[]; a
             className="absolute -translate-x-1/2 -translate-y-1/2"
             style={{ left: `${position.left}%`, top: `${position.top}%` }}
           >
-            <PositionMarker slot={slot} accent={accent} player={lineup[slot]} />
+            <PositionMarker
+              slot={slot}
+              accent={accent}
+              player={lineup[slot]}
+              emptyGoalieNote={slot === "G" && noPermanentGoalie}
+            />
           </div>
         );
       })}
@@ -43,14 +52,15 @@ function PositionMarker({
   slot,
   accent,
   player,
+  emptyGoalieNote,
 }: {
   slot: RinkSlot;
   accent: string;
   player: PlayerSummaryDTO | undefined;
+  emptyGoalieNote: boolean;
 }) {
   const { t } = useTranslation();
-  const key = rinkSlotTranslationKey(slot);
-  const slotLabel = key ? t(key) : slot;
+  const slotLabel = t(rinkSlotTranslationKey(slot));
   const glowStyle = { "--marker-glow": accent } as React.CSSProperties;
 
   const glow = (
@@ -62,7 +72,13 @@ function PositionMarker({
 
   if (!player) {
     return (
-      <div className={MARKER_CLASS} style={glowStyle} role="img" aria-label={slotLabel}>
+      <div
+        className={MARKER_CLASS}
+        style={glowStyle}
+        role="img"
+        aria-label={emptyGoalieNote ? `${slotLabel}: ${t("teamDetail.noGoalieSlot")}` : slotLabel}
+        title={emptyGoalieNote ? t("teamDetail.noGoalieSlot") : undefined}
+      >
         {glow}
         <span className="font-display text-foreground-secondary group-hover/marker:text-foreground-primary relative text-sm font-bold uppercase tracking-wide transition-colors duration-300 ease-out sm:text-base">
           {slot}
@@ -71,21 +87,33 @@ function PositionMarker({
     );
   }
 
+  const label =
+    player.jerseyNumber !== null
+      ? `${player.fullName}, #${player.jerseyNumber}, ${slotLabel}`
+      : `${player.fullName}, ${slotLabel}`;
   return (
     <Link
       href={`/players/${player.id}`}
       className={MARKER_CLASS}
       style={glowStyle}
-      aria-label={`${player.fullName}, #${player.jerseyNumber}, ${slotLabel}`}
+      aria-label={label}
     >
       {glow}
       <span className="relative flex flex-col items-center leading-none">
-        <span className="font-display text-foreground-primary text-xl font-bold sm:text-2xl">
-          {player.jerseyNumber}
-        </span>
-        <span className="font-display text-foreground-secondary mt-1 text-[10px] font-bold uppercase tracking-wide">
-          {slot}
-        </span>
+        {player.jerseyNumber !== null ? (
+          <>
+            <span className="font-display text-foreground-primary text-xl font-bold sm:text-2xl">
+              {player.jerseyNumber}
+            </span>
+            <span className="font-display text-foreground-secondary mt-1 text-[10px] font-bold uppercase tracking-wide">
+              {slot}
+            </span>
+          </>
+        ) : (
+          <span className="font-display text-foreground-primary text-base font-bold uppercase tracking-wide sm:text-lg">
+            {slot}
+          </span>
+        )}
       </span>
       <span className="border-border-subtle bg-surface-base text-foreground-primary pointer-events-none absolute top-full mt-2 whitespace-nowrap rounded-md border px-2 py-1 text-xs font-semibold opacity-0 transition-opacity duration-200 group-hover/marker:opacity-100 group-focus-visible/marker:opacity-100">
         {player.fullName}

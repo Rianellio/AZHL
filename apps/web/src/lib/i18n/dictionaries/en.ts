@@ -73,13 +73,17 @@ export const en = {
     "Our goal is to develop hockey teams, organize regular championships, and build a strong hockey community in Azerbaijan.",
   "league.competitionFormat": "Competition Format",
   "league.format4Teams": "4 Teams",
-  "league.format4TeamsDesc": "Four clubs, one venue: every match is played in Baku at the Heydar Aliyev Sports and Concert Complex.",
+  "league.format4TeamsDesc":
+    "Four clubs, one venue: every match is played in Baku at the Heydar Aliyev Sports and Concert Complex.",
   "league.formatRegularSeason": "Regular Season",
-  "league.formatRegularSeasonDesc": "Each club plays 15 matches (30 in total). Three 20-minute periods, no overtime — a game tied after regulation goes to a shootout.",
+  "league.formatRegularSeasonDesc":
+    "Each club plays 15 matches (30 in total). Three 20-minute periods, no overtime — a game tied after regulation goes to a shootout.",
   "league.formatPlayoffs": "Playoffs",
-  "league.formatPlayoffsDesc": "All four clubs make the playoffs. Semifinals pair 1st vs 4th and 2nd vs 3rd, best of three (first to two wins).",
+  "league.formatPlayoffsDesc":
+    "All four clubs make the playoffs. Semifinals pair 1st vs 4th and 2nd vs 3rd, best of three (first to two wins).",
   "league.formatFinal": "Championship Final",
-  "league.formatFinalDesc": "The semifinal winners meet in a best-of-five final (first to three wins) to crown the AZHL champion.",
+  "league.formatFinalDesc":
+    "The semifinal winners meet in a best-of-five final (first to three wins) to crown the AZHL champion.",
   "league.teamsOverview": "Teams Overview",
   "league.viewAllTeams": "View all teams",
   "league.championshipTrophy": "Championship Trophy",
@@ -88,14 +92,15 @@ export const en = {
     "The AZHL Championship Trophy will be revealed ahead of the league's first Championship Final.",
   "league.regulationsTitle": "Official Regulations",
   "league.regulationsEyebrow": "Documents",
-  "league.regulationsDesc": "Official Championship Regulations of the Azerbaijan Hockey League (AZHL) for the 2026/2027 season.",
+  "league.regulationsDesc":
+    "Official Championship Regulations of the Azerbaijan Hockey League (AZHL) for the 2026/2027 season.",
   "league.regulationsDocTitle": "AZHL Regulations 2026/2027 (AZ)",
   "league.regulationsDocMeta": "PDF • 24 pages • Approved: Mammadov G. A.",
   "league.viewPdf": "View PDF",
   "league.downloadPdf": "Download",
-  
+
   // Team detail page
-  "teamDetail.rosterByPosition": "Roster by Position",
+  "teamDetail.officialLineOne": "Official Line 1",
   "teamDetail.fullSquad": "Full Squad",
   "teamDetail.teamStatistics": "Team Statistics",
   "teamDetail.fullStandings": "Full standings",
@@ -104,6 +109,11 @@ export const en = {
   "teamDetail.rank": "Rank",
   "teamDetail.gfga": "GF / GA",
   "teamDetail.teamLeaders": "Team Leaders",
+  "teamDetail.officialLineNote":
+    "Line 1 as published by the league. Unconfirmed jersey numbers are not shown.",
+  "teamDetail.noPermanentGoalie":
+    "This team has no permanent goaltender. For each match, a goaltender from a team that isn't its opponent is assigned.",
+  "teamDetail.noGoalieSlot": "No permanent goaltender",
 
   // Full squad groups + table
   "fullSquad.goalkeepers": "Goalkeepers",
@@ -112,17 +122,24 @@ export const en = {
   "fullSquad.colNum": "#",
   "fullSquad.colPos": "Pos",
   "fullSquad.colPlayer": "Player",
+  "fullSquad.colLine": "Line",
+  "fullSquad.unknownPosition": "Position Not Confirmed",
+  "fullSquad.statsNote":
+    'Player statistics aren\'t recorded yet — a dash means "not available", not zero.',
 
   // Players list page
   "players.title": "Players",
   "players.subtitle": "Every roster across the league.",
   "players.empty": "No players announced yet.",
+  "roster.maintenanceTitle": "Rosters are being updated",
+  "roster.maintenance":
+    "Team rosters and player profiles are being updated. Please check back shortly.",
 
   // Player detail page
   "playerDetail.seasonStatistics": "Season Statistics",
   "playerDetail.careerStatistics": "Career Statistics",
   "playerDetail.achievements": "Achievements",
-  "playerDetail.recentGames": "Recent Games",
+  "playerDetail.recentTeamGames": "Recent Team Games",
   "playerDetail.goals": "Goals",
   "playerDetail.assists": "Assists",
   "playerDetail.points": "Points",
@@ -140,7 +157,7 @@ export const en = {
   "playerDetail.resultLoss": "L",
   "playerDetail.noPriorSeasons": "No prior seasons — this is the club's first AZHL season.",
   "playerDetail.noAchievements": "No achievements recorded yet.",
-  "playerDetail.noGamesPlayed": "No games played yet this season.",
+  "playerDetail.noGamesPlayed": "The team hasn't played a game yet this season.",
   "playerDetail.penaltyMinutes": "Penalty Minutes",
   "playerDetail.wins": "Wins",
   "playerDetail.losses": "Losses",
@@ -168,7 +185,8 @@ export const en = {
 
   // Standings page
   "standings.title": "Standings",
-  "standings.subtitle": "Sortable by any column. The season hasn't started yet, so every value is zero.",
+  "standings.subtitle":
+    "Sortable by any column. The season hasn't started yet, so every value is zero.",
   "standings.empty": "Standings will appear once the season begins.",
   "standings.colTeam": "Team",
   "standings.colGP": "GP",
@@ -197,10 +215,10 @@ export const en = {
   "stats.penaltyKill": "Penalty Kill",
   "stats.abbrPP": "PP%",
   "stats.abbrPK": "PK%",
-  "stats.emptyGoals": "No goal leaders yet — the season hasn't started.",
-  "stats.emptyAssists": "No assist leaders yet — the season hasn't started.",
-  "stats.emptyPoints": "No point leaders yet — the season hasn't started.",
-  "stats.emptyGoalies": "No goaltending leaders yet — the season hasn't started.",
+  "stats.emptyGoals": "No goal leaders — verified player statistics aren't tracked yet.",
+  "stats.emptyAssists": "No assist leaders — verified player statistics aren't tracked yet.",
+  "stats.emptyPoints": "No point leaders — verified player statistics aren't tracked yet.",
+  "stats.emptyGoalies": "No goaltending leaders — verified player statistics aren't tracked yet.",
   "stats.emptyGoalsFor": "No teams have scored yet — the season hasn't started.",
   "stats.emptyGoalsAgainst": "No goals against yet — the season hasn't started.",
   "stats.emptyPowerPlay": "Power play tracking isn't available yet.",
@@ -263,16 +281,22 @@ export const en = {
   "position.goaltender": "Goaltender",
   "position.leftDefense": "Left Defense",
   "position.rightDefense": "Right Defense",
+  "position.forward": "Forward",
+  "position.unknown": "Position not confirmed",
+  "roster.reserve": "Reserve",
 
   // Player bio additions
-  "playerDetail.bioAge": "Age",
-  "playerDetail.bioPhysical": "Height / Weight",
   "playerDetail.bioShoots": "Shoots",
-  "playerDetail.bioCitizenship": "Citizenship",
   "playerDetail.shootsLeft": "Left (L)",
   "playerDetail.shootsRight": "Right (R)",
-  "playerDetail.badgeJunior": "Junior (U18)",
-  "playerDetail.badgeVeteran": "Veteran",
+  "playerDetail.bioPosition": "Position",
+  "playerDetail.bioLine": "Line",
+  "playerDetail.lineValue": "Line {line}",
+  "playerDetail.lineUnassigned": "Not assigned",
+  "playerDetail.infoUnavailable": "Further player details haven't been published yet.",
+  "playerDetail.statsUnavailable": "Player statistics aren't available yet.",
+  "playerDetail.recentTeamGamesNote":
+    "Results of the player's team — individual appearances aren't tracked yet.",
 
   // Partners strip
 

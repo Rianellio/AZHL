@@ -1,22 +1,22 @@
 import type { PlayerWithTeamDTO } from "@/lib/server/services/player.service";
 import type { LeaderboardEntry } from "@/components/league/stat-leaderboard-card";
-import { getMockPlayerStats } from "@/lib/mock/player-stats";
-import { getMockGoalieStats } from "@/lib/mock/goalie-stats";
+import { getGoalieSeasonStats, getSkaterSeasonStats } from "@/lib/player-stats";
 import { positionTranslationKey } from "@/lib/i18n/position-key";
 import { formatSavePercentage } from "@/lib/stat-format";
 
-/** Leaderboard builders shared by /stats and the team page. Both only ever return entries for
- * players with a nonzero value — with no season played, every caller resolves to an empty list
- * outside development, and starts populating itself the moment real stats exist, with no code
- * change needed. */
+/** Leaderboard builders shared by /stats and the team page. Only players with available stats and
+ * a nonzero value qualify — today no statistics exist, so every leaderboard is an empty state, and
+ * it starts populating itself once real stats exist, with no code change needed. */
 export function topSkatersBy(
   skaters: PlayerWithTeamDTO[],
   statKey: "goals" | "assists" | "points",
   limit = 5,
 ): LeaderboardEntry[] {
   return skaters
-    .map((player) => ({ player, stats: getMockPlayerStats(player) }))
-    .filter(({ stats }) => stats[statKey] > 0)
+    .flatMap((player) => {
+      const stats = getSkaterSeasonStats(player);
+      return stats && stats[statKey] > 0 ? [{ player, stats }] : [];
+    })
     .sort((a, b) => b.stats[statKey] - a.stats[statKey])
     .slice(0, limit)
     .map(({ player, stats }) => ({
@@ -40,8 +40,10 @@ export function topGoaliesBy(
   limit = 5,
 ): LeaderboardEntry[] {
   return goalies
-    .map((player) => ({ player, stats: getMockGoalieStats(player) }))
-    .filter(({ stats }) => stats[statKey] > 0)
+    .flatMap((player) => {
+      const stats = getGoalieSeasonStats(player);
+      return stats && stats[statKey] > 0 ? [{ player, stats }] : [];
+    })
     .sort((a, b) => b.stats[statKey] - a.stats[statKey])
     .slice(0, limit)
     .map(({ player, stats }) => ({

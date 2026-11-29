@@ -29,6 +29,9 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://azhl:azhl_dev@localhost:5432/azhl
+      # Server-level URL the PostgreSQL integration suites use to create/drop their own isolated
+      # databases (they never touch DATABASE_URL's database). Required: suites fail without it in CI.
+      TEST_DATABASE_URL: postgresql://azhl:azhl_dev@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
 
@@ -63,6 +66,22 @@ jobs:
       # needs a seeded database (on Vercel: DATABASE_URL set for the Build environment).
       - name: Seed database
         run: pnpm db:seed
+
+      # Bootstrap the official roster through the same reviewed path operators use (the seed
+      # creates no players and there is no unreviewed apply): stamp this disposable database's
+      # deployment identity, dry-run, apply exactly that plan, verify field by field, publish.
+      # The plan report goes to RUNNER_TEMP — operator reports never live inside the worktree.
+      - name: Import official roster (reviewed plan)
+        run: |
+          pnpm --filter @azhl/database roster:target --set azhl-ci --current none
+          pnpm --filter @azhl/database roster:import --target azhl-ci --json "$RUNNER_TEMP/roster-plan.json"
+          PLAN=$(node -p "require(process.env.RUNNER_TEMP + '/roster-plan.json').planChecksum")
+          pnpm --filter @azhl/database roster:import --target azhl-ci --apply --plan "$PLAN"
+
+      - name: Verify and publish roster
+        run: |
+          pnpm --filter @azhl/database roster:import --target azhl-ci --verify
+          pnpm --filter @azhl/database roster:publication --target azhl-ci publish --reason "CI bootstrap"
 
       - name: Format check
         run: pnpm format:check

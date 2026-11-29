@@ -12,8 +12,13 @@ import { TeamLogo } from "@/components/league/team-logo";
 import { EmptyState } from "@/components/league/empty-state";
 import { StatLeaderboardCard } from "@/components/league/stat-leaderboard-card";
 import { topGoaliesBy, topSkatersBy } from "@/lib/stat-leaders";
+import { positionGroup } from "@/lib/roster";
+import { T } from "@/components/ui/t";
+import { RosterMaintenance } from "@/components/league/roster-maintenance";
 
-export const revalidate = 60;
+// Roster data is read live on every request (no Data Cache, no prerender): a published roster
+// change, an archival or a maintenance switch shows on the next request. See player.service.ts.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -26,42 +31,46 @@ export async function generateMetadata({
 }
 
 /** Deliberately minimal — logo, name, rink, squad, stats only. See .claude/roadmap.md for when club info/history returns with real data. */
-export default async function TeamDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function TeamDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const team = await getTeamBySlug(slug);
   if (!team) notFound();
 
-  const [players, standings] = await Promise.all([
+  const [roster, standings] = await Promise.all([
     getPlayersByTeamId(team.id),
     getCurrentSeasonStandings(),
   ]);
+  const players = roster.available ? roster.data : [];
 
   const standing = standings.find((s) => s.team.id === team.id);
-  const skaters = players.filter((player) => player.position !== "G");
-  const goalies = players.filter((player) => player.position === "G");
+  const skaters = players.filter((player) => positionGroup(player.position) !== "goaltenders");
+  const goalies = players.filter((player) => positionGroup(player.position) === "goaltenders");
 
   return (
     <div className="flex flex-col">
       {/* Hero — identity only: logo + name */}
-      <section className="relative border-b border-border-subtle bg-surface-base">
+      <section className="border-border-subtle bg-surface-base relative border-b">
         <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-6 px-6 py-16 text-center">
           <TeamLogo teamSlug={team.slug} teamName={team.name} size={160} />
-          <h1 className="font-display text-5xl font-bold uppercase tracking-wide text-foreground-primary">
+          <h1 className="font-display text-foreground-primary text-5xl font-bold uppercase tracking-wide">
             {team.name}
           </h1>
         </div>
       </section>
 
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-14 px-6 py-14">
-        {/* Lineup on the rink — see RinkRoster */}
-        <section>
-          <SectionHeader titleKey="teamDetail.rosterByPosition" />
-          <RinkRoster players={players} accent={team.colors.accent} />
-        </section>
+        {/* Official line 1 on the rink — persisted line data only, see RinkRoster */}
+        {players.length > 0 && (
+          <section>
+            <SectionHeader titleKey="teamDetail.officialLineOne" />
+            <RinkRoster players={players} accent={team.colors.accent} />
+            <T
+              k="teamDetail.officialLineNote"
+              as="p"
+              className="text-foreground-tertiary mt-4 text-center text-xs"
+            />
+          </section>
+        )}
 
         {/* Team leaders — same nonzero-only rule as /stats, so this is an empty state until real stats exist */}
         <section>
@@ -97,7 +106,9 @@ export default async function TeamDetailPage({
         {/* Full squad, grouped by position */}
         <section>
           <SectionHeader titleKey="teamDetail.fullSquad" />
-          {players.length > 0 ? (
+          {!roster.available ? (
+            <RosterMaintenance />
+          ) : players.length > 0 ? (
             <FullSquad players={players} />
           ) : (
             <EmptyState textKey="teamDetail.rosterNotAnnounced" />
@@ -119,7 +130,10 @@ export default async function TeamDetailPage({
               <StatTile labelKey="standings.colSOL" value={standing.shootoutLosses} />
               <StatTile labelKey="standings.colL" value={standing.losses} />
               <StatTile labelKey="standings.colPTS" value={standing.points} />
-              <StatTile labelKey="teamDetail.gfga" value={`${standing.goalsFor} / ${standing.goalsAgainst}`} />
+              <StatTile
+                labelKey="teamDetail.gfga"
+                value={`${standing.goalsFor} / ${standing.goalsAgainst}`}
+              />
             </div>
           ) : (
             <EmptyState textKey="teamDetail.standingsWillAppear" />

@@ -1,10 +1,35 @@
-export type PlayerPosition = "C" | "LW" | "RW" | "D" | "G";
+/** Season roster position. "F"/"D" mean forward/defenseman with the exact position unknown. An
+ * unconfirmed position is `null` — never a guessed value. Mirrors Prisma's `RosterPosition`. */
+export type PlayerPosition = "LW" | "C" | "RW" | "F" | "LD" | "RD" | "D" | "G";
 
-/** Minimal Phase 1 shape — full profile fields (bio, height/weight, draft info, awards) land in Phase 2. */
+export type Handedness = "L" | "R";
+
+/** Independent of position: a reserve keeps their real position; an unassigned player isn't a reserve. */
+export type RosterStatus = "ACTIVE" | "RESERVE";
+
+/**
+ * Public roster entry — only what public pages render. Deliberately absent: birth dates,
+ * import keys, reconciliation data and provisional jersey numbers (a provisional number is never
+ * presented as official, so it never leaves the server).
+ */
 export interface PlayerSummaryDTO {
   id: string;
   fullName: string;
-  jerseyNumber: number;
-  position: PlayerPosition;
   teamId: string;
+  /** Confirmed number only; null while the league hasn't confirmed one. */
+  jerseyNumber: number | null;
+  position: PlayerPosition | null;
+  /** Official skater line, or null when unassigned (goaltenders never have one). */
+  line: number | null;
+  rosterStatus: RosterStatus;
+  shoots: Handedness | null;
+  /** Site-relative portrait path, or null for the neutral placeholder. */
+  portraitUrl: string | null;
 }
+
+/**
+ * Public profile. Deliberately carries no age, birth date, birth year or age-derived category:
+ * public age publication is disabled for the initial release until a reliable consent and
+ * revocation mechanism exists (AZHL-001-R1). Private biography stays in the database only.
+ */
+export type PlayerProfileDTO = PlayerSummaryDTO;

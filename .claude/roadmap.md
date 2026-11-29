@@ -52,6 +52,14 @@ fields; Phase 1's page/routing conventions established and reused.
 **Primary agents:** Frontend Engineer, Database Engineer (schema extension), Sports Data
 Engineer (roster/position domain rules), UI/UX Architect.
 
+**Scope adjustment (AZHL-001, 2026-11-26):** season-scoped roster membership — originally a
+deferred "roster history" item in [database-erd.md](./database-erd.md) §5 — was pulled forward
+in a deliberately narrow form (one primary membership per player per season; no transfer
+history, no `persons` table) so the real 2026-27 rosters could replace demo data. See
+[ADR-005](../docs/adr/ADR-005-season-roster-membership.md) and
+[player-registry.md](./player-registry.md). The two-line rink visual (AZHL-002) and real
+portraits (AZHL-003) remain separate follow-ups.
+
 ---
 
 ## Phase 3 — Stats & History

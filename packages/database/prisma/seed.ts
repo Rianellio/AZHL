@@ -1,44 +1,51 @@
-import { PrismaClient, type PlayerPosition } from "@prisma/client";
+import { PrismaClient } from "@prisma/client";
 import { recomputeStandings } from "../src/standings";
 
 const prisma = new PrismaClient();
 
 const TEAM_SEED = [
-  { name: "Qartal", city: "Baku", abbreviation: "QAR", colorPrimary: "#0A0A0B", colorSecondary: "#F5F5F5", colorAccent: "#C1121F" },
-  { name: "Ulduz", city: "Baku", abbreviation: "ULD", colorPrimary: "#0F1B2E", colorSecondary: "#F5F5F5", colorAccent: "#2C4A8C" },
-  { name: "Gala", city: "Baku", abbreviation: "GAL", colorPrimary: "#1A1508", colorSecondary: "#0A0A0B", colorAccent: "#C9A24B" },
-  { name: "Buta", city: "Baku", abbreviation: "BUT", colorPrimary: "#0C1A10", colorSecondary: "#0A0A0B", colorAccent: "#1F7A4D" },
-] as const;
-
-const SPECIAL_PLAYERS = [
-  { name: "Orkhan Muradov", jersey: 7, position: "C" as PlayerPosition, teamAbbr: "QAR" },
-  { name: "Ismail Iusifli", jersey: 8, position: "C" as PlayerPosition, teamAbbr: "QAR" },
-  { name: "Danil Anatolyevich", jersey: 22, position: "D" as PlayerPosition, teamAbbr: "ULD" },
-  { name: "Aleksandr Sergeyevich", jersey: 17, position: "RW" as PlayerPosition, teamAbbr: "GAL" },
-  { name: "Zaur Aliyev", jersey: 10, position: "C" as PlayerPosition, teamAbbr: "BUT" },
-];
-
-const ROSTER_SLOTS: PlayerPosition[] = [
-  "G", "G",
-  "D", "D", "D", "D", "D", "D",
-  "C", "C", "C",
-  "LW", "LW", "RW", "RW", "RW",
-];
-
-const FIRST_NAMES = [
-  "Ali", "Elvin", "Ruslan", "Tural", "Kamran", "Rashad", "Farid",
-  "Anar", "Elnur", "Vusal", "Emin", "Nihat", "Samir", "Elshan", "Murad",
-  "Nicat", "Tofig", "Ilkin", "Aykhan", "Vugar", "Fuad", "Ceyhun", "Namig",
-] as const;
-
-const LAST_NAMES = [
-  "Muradov", "Zamanov", "Hasanov", "Ibrahimov", "Quliyev", "Mammadov", "Aliyev", "Huseynov",
-  "Ismayilov", "Karimov", "Rzayev", "Abbasov", "Nagiyev", "Suleymanov", "Ahmadov", "Jafarov",
-  "Guliyev", "Talibov", "Orujov", "Bagirov", "Hajiyev", "Aghayev", "Novruzov", "Sadigov",
+  {
+    name: "Qartal",
+    city: "Baku",
+    abbreviation: "QAR",
+    colorPrimary: "#0A0A0B",
+    colorSecondary: "#F5F5F5",
+    colorAccent: "#C1121F",
+  },
+  {
+    name: "Ulduz",
+    city: "Baku",
+    abbreviation: "ULD",
+    colorPrimary: "#0F1B2E",
+    colorSecondary: "#F5F5F5",
+    colorAccent: "#2C4A8C",
+  },
+  {
+    name: "Gala",
+    city: "Baku",
+    abbreviation: "GAL",
+    colorPrimary: "#1A1508",
+    colorSecondary: "#0A0A0B",
+    colorAccent: "#C9A24B",
+  },
+  {
+    name: "Buta",
+    city: "Baku",
+    abbreviation: "BUT",
+    colorPrimary: "#0C1A10",
+    colorSecondary: "#0A0A0B",
+    colorAccent: "#1F7A4D",
+  },
 ] as const;
 
 const AZ_TRANSLITERATION: Record<string, string> = {
-  ə: "e", ç: "c", ş: "s", ğ: "g", ı: "i", ö: "o", ü: "u",
+  ə: "e",
+  ç: "c",
+  ş: "s",
+  ğ: "g",
+  ı: "i",
+  ö: "o",
+  ü: "u",
 };
 
 function slugify(name: string): string {
@@ -46,12 +53,6 @@ function slugify(name: string): string {
     .toLowerCase()
     .replace(/[əçşğıöü]/g, (char) => AZ_TRANSLITERATION[char] ?? char)
     .replace(/\s+/g, "-");
-}
-
-function playerName(seed: number): string {
-  const first = FIRST_NAMES[seed % FIRST_NAMES.length]!;
-  const last = LAST_NAMES[(seed * 7 + 3) % LAST_NAMES.length]!;
-  return `${first} ${last}`;
 }
 
 const VENUE = "Heydar Aliyev Sports and Concert Complex";
@@ -109,6 +110,11 @@ function dateAtNoonUtc(isoDate: string): Date {
   return new Date(`${isoDate}T12:00:00Z`);
 }
 
+/**
+ * Bootstrap only: league, season, teams, fixtures, standings. Players are deliberately NOT seeded
+ * and never deleted here — real rosters come from the reviewed roster importer
+ * (`pnpm --filter @azhl/database roster:import`), see .claude/player-registry.md.
+ */
 async function main() {
   console.warn("Seeding AZHL database...");
 
@@ -139,10 +145,8 @@ async function main() {
     },
   });
 
-  await prisma.player.deleteMany({});
-
   const teams = [];
-  for (const [teamIndex, teamData] of TEAM_SEED.entries()) {
+  for (const teamData of TEAM_SEED) {
     const team = await prisma.team.upsert({
       where: { abbreviation: teamData.abbreviation },
       update: { ...teamData },
@@ -152,41 +156,6 @@ async function main() {
       },
     });
     teams.push(team);
-
-    const teamSpecial = SPECIAL_PLAYERS.filter((p) => p.teamAbbr === team.abbreviation);
-    const usedNumbers = new Set<number>();
-
-    for (const sp of teamSpecial) {
-      usedNumbers.add(sp.jersey);
-      await prisma.player.create({
-        data: {
-          teamId: team.id,
-          fullName: sp.name,
-          jerseyNumber: sp.jersey,
-          position: sp.position,
-        },
-      });
-    }
-
-    const slotsNeeded = ROSTER_SLOTS.length - teamSpecial.length;
-
-    for (let slot = 0; slot < slotsNeeded; slot++) {
-      const position = ROSTER_SLOTS[slot]!;
-      let jerseyNumber = ((teamIndex * 37 + (slot + 1) * 13) % 97) + 2;
-      while (usedNumbers.has(jerseyNumber)) {
-        jerseyNumber = ((jerseyNumber - 1) % 97) + 2;
-      }
-      usedNumbers.add(jerseyNumber);
-
-      await prisma.player.create({
-        data: {
-          teamId: team.id,
-          fullName: playerName(teamIndex * 20 + slot + 3),
-          jerseyNumber,
-          position,
-        },
-      });
-    }
   }
 
   const teamByName = new Map(teams.map((team) => [team.name.toUpperCase(), team]));
@@ -194,7 +163,8 @@ async function main() {
   for (const [matchNumber, date, homeName, awayName] of CALENDAR) {
     const home = teamByName.get(homeName);
     const away = teamByName.get(awayName);
-    if (!home || !away) throw new Error(`Calendar match ${matchNumber}: unknown team ${homeName} or ${awayName}.`);
+    if (!home || !away)
+      throw new Error(`Calendar match ${matchNumber}: unknown team ${homeName} or ${awayName}.`);
     gamesPerTeam.set(home.id, (gamesPerTeam.get(home.id) ?? 0) + 1);
     gamesPerTeam.set(away.id, (gamesPerTeam.get(away.id) ?? 0) + 1);
 
@@ -205,11 +175,23 @@ async function main() {
       homeTeamId: home.id,
       awayTeamId: away.id,
     };
-    const where = { seasonId_stage_matchNumber: { seasonId: season.id, stage: "REGULAR_SEASON" as const, matchNumber } };
+    const where = {
+      seasonId_stage_matchNumber: {
+        seasonId: season.id,
+        stage: "REGULAR_SEASON" as const,
+        matchNumber,
+      },
+    };
     const current = await prisma.game.findUnique({ where, select: { startTimeConfirmed: true } });
     if (!current) {
       await prisma.game.create({
-        data: { ...fixture, seasonId: season.id, stage: "REGULAR_SEASON", matchNumber, status: "SCHEDULED" },
+        data: {
+          ...fixture,
+          seasonId: season.id,
+          stage: "REGULAR_SEASON",
+          matchNumber,
+          status: "SCHEDULED",
+        },
       });
     } else {
       const { startTime, startTimeConfirmed, ...rest } = fixture;
@@ -222,19 +204,27 @@ async function main() {
 
   for (const team of teams) {
     if (gamesPerTeam.get(team.id) !== GAMES_PER_TEAM) {
-      throw new Error(`${team.name} has ${gamesPerTeam.get(team.id) ?? 0} calendar games, expected ${GAMES_PER_TEAM}.`);
+      throw new Error(
+        `${team.name} has ${gamesPerTeam.get(team.id) ?? 0} calendar games, expected ${GAMES_PER_TEAM}.`,
+      );
     }
   }
 
   await prisma.game.deleteMany({
-    where: { seasonId: season.id, stage: "REGULAR_SEASON", OR: [{ matchNumber: null }, { matchNumber: { gt: CALENDAR.length } }] },
+    where: {
+      seasonId: season.id,
+      stage: "REGULAR_SEASON",
+      OR: [{ matchNumber: null }, { matchNumber: { gt: CALENDAR.length } }],
+    },
   });
   const gameCount = CALENDAR.length;
 
   await recomputeStandings(season.id, prisma);
   await prisma.newsArticle.deleteMany({ where: { slug: { in: LEGACY_DEMO_ARTICLE_SLUGS } } });
 
-  console.warn(`Seed complete: 1 league, 1 season, ${teams.length} teams, ${gameCount} games, 0 articles.`);
+  console.warn(
+    `Seed complete: 1 league, 1 season, ${teams.length} teams, ${gameCount} games, 0 articles. Players: unchanged (use roster:import).`,
+  );
 }
 
 main()
@@ -244,4 +234,4 @@ main()
   })
   .finally(async () => {
     await prisma.$disconnect();
-  }); 
+  });

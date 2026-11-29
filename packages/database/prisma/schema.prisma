@@ -24,42 +24,48 @@ model League {
 }
 
 model Season {
-  id        String     @id @default(cuid())
-  league    League     @relation(fields: [leagueId], references: [id], onDelete: Cascade)
-  leagueId  String
-  label     String
-  startDate DateTime
-  endDate   DateTime
-  isCurrent Boolean    @default(false)
-  games     Game[]
-  standings Standing[]
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  id                String             @id @default(cuid())
+  league            League             @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+  leagueId          String
+  label             String
+  startDate         DateTime
+  endDate           DateTime
+  isCurrent         Boolean            @default(false)
+  games             Game[]
+  standings         Standing[]
+  rosterMemberships RosterMembership[]
+  rosterOperations  RosterOperation[]
+  rosterPublication RosterPublication?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 
   @@index([leagueId, isCurrent])
   @@map("seasons")
 }
 
 model Team {
-  id             String     @id @default(cuid())
-  name           String
-  city           String
-  slug           String     @unique
-  abbreviation   String     @unique
-  colorPrimary   String
-  colorSecondary String
-  colorAccent    String
-  logoUrl        String?
-  players        Player[]
-  homeGames      Game[]     @relation("HomeTeam")
-  awayGames      Game[]     @relation("AwayTeam")
-  standings      Standing[]
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  id                String             @id @default(cuid())
+  name              String
+  city              String
+  slug              String             @unique
+  abbreviation      String             @unique
+  colorPrimary      String
+  colorSecondary    String
+  colorAccent       String
+  logoUrl           String?
+  /// Legacy pre-AZHL-001 relation via players.teamId — never read by the app; see Player.
+  legacyPlayers     Player[]
+  rosterMemberships RosterMembership[]
+  homeGames         Game[]             @relation("HomeTeam")
+  awayGames         Game[]             @relation("AwayTeam")
+  standings         Standing[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 
   @@map("teams")
 }
 
+/// Legacy pre-AZHL-001 position enum, used only by the deprecated players.position column.
 enum PlayerPosition {
   C
   LW
@@ -68,20 +74,206 @@ enum PlayerPosition {
   G
 }
 
-/// Minimal Phase 1 shape — full profile fields (bio, height/weight, draft info, awards) land in Phase 2.
-model Player {
-  id           String         @id @default(cuid())
-  team         Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  teamId       String
-  fullName     String
-  jerseyNumber Int
-  position     PlayerPosition
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+/// Season roster position. F and D are deliberately imprecise ("forward/defenseman, exact
+/// position unknown"); an unconfirmed position is NULL, never a guessed value.
+enum RosterPosition {
+  LW
+  C
+  RW
+  F
+  LD
+  RD
+  D
+  G
+}
 
-  @@unique([teamId, jerseyNumber])
-  @@index([teamId])
+enum Handedness {
+  L
+  R
+}
+
+enum PlayerStatus {
+  ACTIVE
+  /// Hidden from every public view; profile URL returns not-found. Never hard-deleted.
+  ARCHIVED
+}
+
+enum JerseyNumberStatus {
+  /// Allocated deterministically by the importer — never shown publicly.
+  PROVISIONAL
+  CONFIRMED
+}
+
+enum RosterStatus {
+  ACTIVE
+  RESERVE
+}
+
+/// One real individual — the permanent identity behind /players/{id}. Season-specific team,
+/// number, position and line live on RosterMembership. See .claude/player-registry.md.
+model Player {
+  id                   String                 @id @default(cuid())
+  /// Opaque roster-manifest key (e.g. "azhl-p0005"). Immutable once set (DB trigger).
+  importKey            String?                @unique
+  fullName             String
+  status               PlayerStatus           @default(ACTIVE)
+  archivedAt           DateTime?
+  archiveReason        String?
+  /// Calendar date — never a timestamp. Private: never exposed publicly.
+  birthDate            DateTime?              @db.Date
+  birthYear            Int?
+  shoots               Handedness?
+  /// Site-relative asset path ("/..."); null renders the neutral placeholder.
+  portraitUrl          String?
+  /// League authorization to show an exact age derived from birthDate. Stored for a future
+  /// authorized surface only — public age display is disabled for the initial release.
+  ageDisplayAuthorized Boolean                @default(false)
+  memberships          RosterMembership[]
+  identityRepairs      PlayerIdentityRepair[]
+  /// DEPRECATED (pre-AZHL-001 columns, kept for expand/contract) — the app never reads these.
+  /// Dropped by a follow-up contract migration once AZHL-001 is live in production.
+  /// SET NULL: deleting a legacy team never deletes a permanent identity.
+  legacyTeam           Team?                  @relation(fields: [legacyTeamId], references: [id], onDelete: SetNull)
+  legacyTeamId         String?                @map("teamId")
+  legacyJerseyNumber   Int?                   @map("jerseyNumber")
+  legacyPosition       PlayerPosition?        @map("position")
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+
+  @@unique([legacyTeamId, legacyJerseyNumber])
+  @@index([legacyTeamId])
+  @@index([status])
   @@map("players")
+}
+
+/// A player's primary roster membership for one season — the single source of truth for team,
+/// jersey number, position, line and reserve status. Range/consistency rules are CHECK
+/// constraints in migration 20261126120000_player_registry_rosters.
+model RosterMembership {
+  id                 String              @id @default(cuid())
+  player             Player              @relation(fields: [playerId], references: [id], onDelete: Restrict)
+  playerId           String
+  /// RESTRICT: roster history is never deleted as a side effect of removing a season or team.
+  season             Season              @relation(fields: [seasonId], references: [id], onDelete: Restrict)
+  seasonId           String
+  team               Team                @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  teamId             String
+  jerseyNumber       Int?
+  /// Null exactly when jerseyNumber is null.
+  jerseyNumberStatus JerseyNumberStatus?
+  position           RosterPosition?
+  /// Official skater line; null = unassigned (not the same as reserve). Goaltenders never have one.
+  line               Int?
+  rosterStatus       RosterStatus        @default(ACTIVE)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  @@unique([playerId, seasonId])
+  @@unique([seasonId, teamId, jerseyNumber])
+  @@unique([seasonId, teamId, line, position])
+  @@index([seasonId, teamId])
+  @@map("roster_memberships")
+}
+
+enum RosterOperationKind {
+  MANIFEST_IMPORT
+  JERSEY_UPDATE
+  PRIVATE_METADATA
+  /// Guarded reversal of exactly one earlier roster operation (roster:recover).
+  ROSTER_RECOVERY
+  /// Reviewed detachment of a wrongly assigned import key (roster:recover --detach-identity).
+  IDENTITY_REPAIR
+  /// Reviewed adoption of a roster imported before approved states were recorded (roster:import --adopt).
+  ROSTER_ADOPTION
+}
+
+/// Append-only log of applied roster operations (DB trigger: no DELETE; only the reversal
+/// columns may be set, once). (seasonId, kind, version, attempt) binds a version to exactly one
+/// input checksum; a version is re-applied (next attempt) only after a guarded recovery.
+/// Nothing in here ever contains private biography values.
+model RosterOperation {
+  id                    String                 @id @default(cuid())
+  /// Strict apply order — appliedAt can tie.
+  sequence              Int                    @unique @default(autoincrement())
+  kind                  RosterOperationKind
+  season                Season                 @relation(fields: [seasonId], references: [id], onDelete: Restrict)
+  seasonId              String
+  version               String
+  attempt               Int                    @default(1)
+  /// Deployment-target identity the operation was reviewed for and applied to.
+  targetName            String?
+  inputChecksum         String
+  planChecksum          String
+  summary               Json
+  /// Normalized public input (manifest or number batch) — the approved facts a successor merges against.
+  input                 Json?
+  /// Before/after images of every roster row the operation changed — what recovery reverses.
+  changeSet             Json?
+  /// The complete approved roster after this operation — what --verify compares against.
+  expectedState         Json?
+  revertedAt            DateTime?
+  revertedBy            RosterOperation?       @relation("RosterOperationReversal", fields: [revertedByOperationId], references: [id], onDelete: Restrict)
+  revertedByOperationId String?                @unique
+  reverts               RosterOperation?       @relation("RosterOperationReversal")
+  identityRepairs       PlayerIdentityRepair[]
+  appliedAt             DateTime               @default(now())
+
+  @@unique([seasonId, kind, version, attempt])
+  @@map("roster_operations")
+}
+
+/// Audit + authorization record for changing an immutable import key. The identity trigger lets
+/// players.importKey change only when a matching row was inserted by the same transaction, so
+/// every key change is explicit, reviewed and permanently recorded (rows are append-only).
+model PlayerIdentityRepair {
+  id            String           @id @default(cuid())
+  player        Player           @relation(fields: [playerId], references: [id], onDelete: Restrict)
+  playerId      String
+  fromImportKey String?
+  toImportKey   String?
+  reason        String
+  operation     RosterOperation? @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  operationId   String?
+  /// txid_current() of the authorizing transaction.
+  transactionId BigInt
+  createdAt     DateTime         @default(now())
+
+  @@index([playerId])
+  @@map("player_identity_repairs")
+}
+
+/// This database's deployment-target identity (e.g. "azhl-production"). Roster plans are bound
+/// to it, so a plan reviewed for one deployment can't be applied to a clone configured as
+/// another. Set explicitly with roster:target — never inferred from URLs or environment names.
+model RosterDeploymentTarget {
+  /// Always 1 (CHECK constraint): one identity per database.
+  id        Int      @id @default(1)
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("roster_deployment_target")
+}
+
+enum RosterPublicationState {
+  /// Player surfaces show an intentional "rosters are being updated" state (also the state when
+  /// no row exists). Imports and recoveries run only in this state.
+  MAINTENANCE
+  PUBLISHED
+}
+
+/// Whether a season's roster is public. Read on every public player request before any roster
+/// query; changed only by roster:publication (publishing verifies the roster first).
+model RosterPublication {
+  season           Season                 @relation(fields: [seasonId], references: [id], onDelete: Restrict)
+  seasonId         String                 @id
+  state            RosterPublicationState @default(MAINTENANCE)
+  /// Roster operation sequence that was verified when the season was last published.
+  verifiedSequence Int?
+  reason           String?
+  updatedAt        DateTime               @updatedAt
+
+  @@map("roster_publications")
 }
 
 enum GameStatus {

@@ -32,6 +32,10 @@ coverage/
 playwright-report/
 test-results/
 
+# private operator data — must never be committed (see docs/runbooks/azhl-001-roster-rollout.md)
+*.private.json
+roster-reconciliation*.json
+
 # misc
 *.tsbuildinfo
 .env.vercel

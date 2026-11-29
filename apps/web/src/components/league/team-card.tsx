@@ -14,7 +14,8 @@ export interface TeamCardData {
   /** Null until the club has played — the card shows "—", never a placeholder number. */
   standing: { rank: number; points: number } | null;
   nextGame: { opponent: TeamSummaryDTO; startTime: string; startTimeConfirmed: boolean } | null;
-  rosterSize: number;
+  /** null while rosters are in maintenance (rendered as "—"). */
+  rosterSize: number | null;
 }
 
 /**
@@ -116,7 +117,7 @@ export function TeamCard({ team, standing, nextGame, rosterSize }: TeamCardData)
             )}
           </dd>
         </div>
-        <Stat labelKey="teams.roster" value={String(rosterSize)} />
+        <Stat labelKey="teams.roster" value={rosterSize === null ? "—" : String(rosterSize)} />
       </dl>
     </Link>
   );
