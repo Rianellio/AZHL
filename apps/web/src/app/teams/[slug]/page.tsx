@@ -13,7 +13,7 @@ import { EmptyState } from "@/components/league/empty-state";
 import { StatLeaderboardCard } from "@/components/league/stat-leaderboard-card";
 import { topGoaliesBy, topSkatersBy } from "@/lib/stat-leaders";
 import { positionGroup } from "@/lib/roster";
-import { T } from "@/components/ui/t";
+import { rosterSectionState } from "@/lib/lineup";
 import { RosterMaintenance } from "@/components/league/roster-maintenance";
 
 // Roster data is read live on every request (no Data Cache, no prerender): a published roster
@@ -41,6 +41,7 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ slu
     getCurrentSeasonStandings(),
   ]);
   const players = roster.available ? roster.data : [];
+  const rosterState = rosterSectionState(roster);
 
   const standing = standings.find((s) => s.team.id === team.id);
   const skaters = players.filter((player) => positionGroup(player.position) !== "goaltenders");
@@ -59,18 +60,17 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ slu
       </section>
 
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-14 px-6 py-14">
-        {/* Official line 1 on the rink — persisted line data only, see RinkRoster */}
-        {players.length > 0 && (
-          <section>
-            <SectionHeader titleKey="teamDetail.officialLineOne" />
+        {/* Official lines on the rink — persisted line data only, see RinkRoster / lib/lineup.ts */}
+        <section>
+          <SectionHeader titleKey="teamDetail.lineup" />
+          {rosterState === "maintenance" ? (
+            <RosterMaintenance />
+          ) : rosterState === "ready" ? (
             <RinkRoster players={players} accent={team.colors.accent} />
-            <T
-              k="teamDetail.officialLineNote"
-              as="p"
-              className="text-foreground-tertiary mt-4 text-center text-xs"
-            />
-          </section>
-        )}
+          ) : (
+            <EmptyState textKey="teamDetail.rosterNotAnnounced" />
+          )}
+        </section>
 
         {/* Team leaders — same nonzero-only rule as /stats, so this is an empty state until real stats exist */}
         <section>
@@ -106,9 +106,9 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ slu
         {/* Full squad, grouped by position */}
         <section>
           <SectionHeader titleKey="teamDetail.fullSquad" />
-          {!roster.available ? (
+          {rosterState === "maintenance" ? (
             <RosterMaintenance />
-          ) : players.length > 0 ? (
+          ) : rosterState === "ready" ? (
             <FullSquad players={players} />
           ) : (
             <EmptyState textKey="teamDetail.rosterNotAnnounced" />

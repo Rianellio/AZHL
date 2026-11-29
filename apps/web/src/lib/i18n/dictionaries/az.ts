@@ -88,7 +88,6 @@ export const az = {
   "league.viewPdf": "Baxış (PDF)",
   "league.downloadPdf": "Yüklə",
 
-  "teamDetail.officialLineOne": "Rəsmi xətt 1",
   "teamDetail.fullSquad": "Tam Heyət",
   "teamDetail.teamStatistics": "Komanda Statistikası",
   "teamDetail.fullStandings": "Tam turnir cədvəli",
@@ -97,11 +96,19 @@ export const az = {
   "teamDetail.rank": "Sıra",
   "teamDetail.gfga": "VQ / BQ",
   "teamDetail.teamLeaders": "Komanda liderləri",
-  "teamDetail.officialLineNote":
-    "Liqanın dərc etdiyi 1-ci xətt. Təsdiqlənməmiş nömrələr göstərilmir.",
   "teamDetail.noPermanentGoalie":
     "Komandanın daimi qapıçısı yoxdur. Hər oyun üçün ona rəqibi olmayan komandadan qapıçı təyin edilir.",
   "teamDetail.noGoalieSlot": "Daimi qapıçı yoxdur",
+  "teamDetail.officialLineNote":
+    "Xətlər liqanın dərc etdiyi kimidir. Təsdiqlənməmiş nömrələr göstərilmir.",
+  "teamDetail.lineup": "Xətlər",
+  "teamDetail.lineTab": "Xətt {n}",
+  "teamDetail.lineSelector": "Xətti seçin",
+  "teamDetail.formationLabel": "Xətt {n}: buzda düzülüş",
+  "teamDetail.slotNotAssigned": "{slot}: təyin edilməyib",
+  "teamDetail.notAssigned": "Təyin edilməyib",
+  "fullSquad.reserves": "Ehtiyatlar",
+  "fullSquad.awaitingPosition": "Mövqe gözlənilir",
 
   "fullSquad.goalkeepers": "Qapıçılar",
   "fullSquad.defensemen": "Müdafiəçilər",
@@ -110,7 +117,6 @@ export const az = {
   "fullSquad.colPos": "Mövqe",
   "fullSquad.colPlayer": "Oyunçu",
   "fullSquad.colLine": "Xətt",
-  "fullSquad.unknownPosition": "Mövqe təsdiqlənməyib",
   "fullSquad.statsNote":
     "Oyunçu statistikası hələ qeydə alınmır — tire «məlumat yoxdur» deməkdir, sıfır yox.",
 

@@ -57,8 +57,9 @@ deferred "roster history" item in [database-erd.md](./database-erd.md) §5 — w
 in a deliberately narrow form (one primary membership per player per season; no transfer
 history, no `persons` table) so the real 2026-27 rosters could replace demo data. See
 [ADR-005](../docs/adr/ADR-005-season-roster-membership.md) and
-[player-registry.md](./player-registry.md). The two-line rink visual (AZHL-002) and real
-portraits (AZHL-003) remain separate follow-ups.
+[player-registry.md](./player-registry.md). The two-line rink visual is implemented (AZHL-002:
+team pages show both official lines with a line selector); real portraits (AZHL-003) remain a
+separate follow-up.
 
 ---
 

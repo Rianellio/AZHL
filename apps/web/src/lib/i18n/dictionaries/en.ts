@@ -100,7 +100,6 @@ export const en = {
   "league.downloadPdf": "Download",
 
   // Team detail page
-  "teamDetail.officialLineOne": "Official Line 1",
   "teamDetail.fullSquad": "Full Squad",
   "teamDetail.teamStatistics": "Team Statistics",
   "teamDetail.fullStandings": "Full standings",
@@ -109,11 +108,19 @@ export const en = {
   "teamDetail.rank": "Rank",
   "teamDetail.gfga": "GF / GA",
   "teamDetail.teamLeaders": "Team Leaders",
-  "teamDetail.officialLineNote":
-    "Line 1 as published by the league. Unconfirmed jersey numbers are not shown.",
   "teamDetail.noPermanentGoalie":
     "This team has no permanent goaltender. For each match, a goaltender from a team that isn't its opponent is assigned.",
   "teamDetail.noGoalieSlot": "No permanent goaltender",
+  "teamDetail.officialLineNote":
+    "Lines as published by the league. Unconfirmed jersey numbers are not shown.",
+  "teamDetail.lineup": "Lines",
+  "teamDetail.lineTab": "Line {n}",
+  "teamDetail.lineSelector": "Choose a line",
+  "teamDetail.formationLabel": "Line {n} formation on the rink",
+  "teamDetail.slotNotAssigned": "{slot}: not assigned",
+  "teamDetail.notAssigned": "Not assigned",
+  "fullSquad.reserves": "Reserves",
+  "fullSquad.awaitingPosition": "Awaiting Position",
 
   // Full squad groups + table
   "fullSquad.goalkeepers": "Goalkeepers",
@@ -123,7 +130,6 @@ export const en = {
   "fullSquad.colPos": "Pos",
   "fullSquad.colPlayer": "Player",
   "fullSquad.colLine": "Line",
-  "fullSquad.unknownPosition": "Position Not Confirmed",
   "fullSquad.statsNote":
     'Player statistics aren\'t recorded yet — a dash means "not available", not zero.',
 

@@ -88,7 +88,6 @@ export const ru = {
   "league.viewPdf": "Смотреть (PDF)",
   "league.downloadPdf": "Скачать",
 
-  "teamDetail.officialLineOne": "Официальное звено 1",
   "teamDetail.fullSquad": "Полный состав",
   "teamDetail.teamStatistics": "Статистика команды",
   "teamDetail.fullStandings": "Полная турнирная таблица",
@@ -97,11 +96,18 @@ export const ru = {
   "teamDetail.rank": "Место",
   "teamDetail.gfga": "ЗШ / ПШ",
   "teamDetail.teamLeaders": "Лидеры команды",
-  "teamDetail.officialLineNote":
-    "Первое звено по данным лиги. Неподтверждённые номера не показываются.",
   "teamDetail.noPermanentGoalie":
     "У команды нет постоянного вратаря. На каждый матч ей назначается вратарь из команды, которая не является её соперником.",
   "teamDetail.noGoalieSlot": "Нет постоянного вратаря",
+  "teamDetail.officialLineNote": "Звенья по данным лиги. Неподтверждённые номера не показываются.",
+  "teamDetail.lineup": "Звенья",
+  "teamDetail.lineTab": "Звено {n}",
+  "teamDetail.lineSelector": "Выберите звено",
+  "teamDetail.formationLabel": "Звено {n}: расстановка на площадке",
+  "teamDetail.slotNotAssigned": "{slot}: не назначен",
+  "teamDetail.notAssigned": "Не назначен",
+  "fullSquad.reserves": "Запасные",
+  "fullSquad.awaitingPosition": "Позиция уточняется",
 
   "fullSquad.goalkeepers": "Вратари",
   "fullSquad.defensemen": "Защитники",
@@ -110,7 +116,6 @@ export const ru = {
   "fullSquad.colPos": "Поз.",
   "fullSquad.colPlayer": "Игрок",
   "fullSquad.colLine": "Звено",
-  "fullSquad.unknownPosition": "Позиция не подтверждена",
   "fullSquad.statsNote":
     "Статистика игроков пока не ведётся — прочерк означает «нет данных», а не ноль.",
 

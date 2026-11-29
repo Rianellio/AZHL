@@ -13,30 +13,32 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ReserveBadge } from "@/components/league/reserve-badge";
-import {
-  compareRosterOrder,
-  permanentGoaltenders,
-  positionGroup,
-  type PositionGroup,
-} from "@/lib/roster";
+import { permanentGoaltenders } from "@/lib/roster";
+import { playerHref, squadSections, type SquadSection } from "@/lib/lineup";
 import { positionTranslationKey } from "@/lib/i18n/position-key";
 import { useTranslation } from "@/lib/i18n/use-translation";
 import type { TranslationKey } from "@/lib/i18n/dictionaries";
 
-const GROUPS: { group: PositionGroup; titleKey: TranslationKey }[] = [
-  { group: "goaltenders", titleKey: "fullSquad.goalkeepers" },
-  { group: "defense", titleKey: "fullSquad.defensemen" },
-  { group: "forwards", titleKey: "fullSquad.forwards" },
-  { group: "unknown", titleKey: "fullSquad.unknownPosition" },
-];
+const SECTION_TITLE: Record<SquadSection, TranslationKey> = {
+  forwards: "fullSquad.forwards",
+  defense: "fullSquad.defensemen",
+  goaltenders: "fullSquad.goalkeepers",
+  reserves: "fullSquad.reserves",
+  awaiting: "fullSquad.awaitingPosition",
+};
 
 const UNAVAILABLE = "—";
+/** Goalie tables have no Line column (w-36) but one more stat column than skater tables (5 × w-16):
+ * their six stat columns share that same 29rem, so every section's columns line up. */
+const GOALIE_STAT = "lg:w-[calc(29rem/6)]";
 
 /**
- * Roster tables grouped by position (G / D,LD,RD / F,LW,C,RW / not confirmed) — every player
- * appears in exactly one group, none are dropped. Reserves keep their real position and carry a
- * badge. Only confirmed jersey numbers are shown. Stat cells show "—" (not available) until a
- * statistics subsystem exists — see lib/player-stats.ts.
+ * Roster tables by section (lib/lineup.ts squadSections): forwards, defencemen, goalkeepers, the
+ * league's designated reserves, and active players still awaiting a confirmed position (never
+ * reclassified as reserves). Every player appears in exactly one section, none are dropped; a
+ * reserve's position is still shown. A missing line reads "not assigned", never a guess. Only
+ * confirmed jersey numbers are shown. Stat cells show "—" (not available) until a statistics
+ * subsystem exists — see lib/player-stats.ts.
  */
 export function FullSquad({ players }: { players: PlayerWithTeamDTO[] }) {
   const { t } = useTranslation();
@@ -44,16 +46,14 @@ export function FullSquad({ players }: { players: PlayerWithTeamDTO[] }) {
 
   return (
     <div className="flex flex-col gap-10">
-      {GROUPS.map(({ group, titleKey }) => {
-        const groupPlayers = players
-          .filter((p) => positionGroup(p.position) === group)
-          .sort(compareRosterOrder);
-        const isGoalieGroup = group === "goaltenders";
+      {squadSections(players).map(({ section, players: groupPlayers }) => {
+        const titleKey = SECTION_TITLE[section];
+        const isGoalieGroup = section === "goaltenders";
 
         if (groupPlayers.length === 0) {
           if (!isGoalieGroup || hasPermanentGoalie) return null;
           return (
-            <div key={group}>
+            <div key={section}>
               <h3 className="font-display text-foreground-secondary mb-3 text-sm font-bold uppercase tracking-wide">
                 {t(titleKey)}
               </h3>
@@ -65,32 +65,56 @@ export function FullSquad({ players }: { players: PlayerWithTeamDTO[] }) {
         }
 
         return (
-          <div key={group}>
+          <div key={section}>
             <h3 className="font-display text-foreground-secondary mb-3 text-sm font-bold uppercase tracking-wide">
               {t(titleKey)}
             </h3>
-            <Table>
+            {/* On wide screens every section uses the same fixed column widths, so #, player and
+                position line up; narrower screens keep the natural (scrollable) table layout. */}
+            <Table className="lg:table-fixed">
               <TableHead>
                 <TableRow>
-                  <TableHeaderCell>{t("fullSquad.colNum")}</TableHeaderCell>
+                  <TableHeaderCell className="lg:w-16">{t("fullSquad.colNum")}</TableHeaderCell>
                   <TableHeaderCell>{t("fullSquad.colPlayer")}</TableHeaderCell>
-                  <TableHeaderCell>{t("fullSquad.colPos")}</TableHeaderCell>
-                  {!isGoalieGroup && <TableHeaderCell>{t("fullSquad.colLine")}</TableHeaderCell>}
-                  <TableHeaderCell>{t("standings.colGP")}</TableHeaderCell>
+                  <TableHeaderCell className="lg:w-48">{t("fullSquad.colPos")}</TableHeaderCell>
+                  {!isGoalieGroup && (
+                    <TableHeaderCell className="lg:w-36">{t("fullSquad.colLine")}</TableHeaderCell>
+                  )}
+                  <TableHeaderCell className={isGoalieGroup ? GOALIE_STAT : "lg:w-16"}>
+                    {t("standings.colGP")}
+                  </TableHeaderCell>
                   {isGoalieGroup ? (
                     <>
-                      <TableHeaderCell>{t("standings.colW")}</TableHeaderCell>
-                      <TableHeaderCell>{t("standings.colL")}</TableHeaderCell>
-                      <TableHeaderCell>{t("playerDetail.colGaa")}</TableHeaderCell>
-                      <TableHeaderCell>{t("playerDetail.colSvPct")}</TableHeaderCell>
-                      <TableHeaderCell>{t("playerDetail.colSo")}</TableHeaderCell>
+                      <TableHeaderCell className={GOALIE_STAT}>
+                        {t("standings.colW")}
+                      </TableHeaderCell>
+                      <TableHeaderCell className={GOALIE_STAT}>
+                        {t("standings.colL")}
+                      </TableHeaderCell>
+                      <TableHeaderCell className={GOALIE_STAT}>
+                        {t("playerDetail.colGaa")}
+                      </TableHeaderCell>
+                      <TableHeaderCell className={GOALIE_STAT}>
+                        {t("playerDetail.colSvPct")}
+                      </TableHeaderCell>
+                      <TableHeaderCell className={GOALIE_STAT}>
+                        {t("playerDetail.colSo")}
+                      </TableHeaderCell>
                     </>
                   ) : (
                     <>
-                      <TableHeaderCell>{t("playerDetail.colG")}</TableHeaderCell>
-                      <TableHeaderCell>{t("playerDetail.colA")}</TableHeaderCell>
-                      <TableHeaderCell>{t("playerDetail.colPts")}</TableHeaderCell>
-                      <TableHeaderCell>{t("playerDetail.colPim")}</TableHeaderCell>
+                      <TableHeaderCell className="lg:w-16">
+                        {t("playerDetail.colG")}
+                      </TableHeaderCell>
+                      <TableHeaderCell className="lg:w-16">
+                        {t("playerDetail.colA")}
+                      </TableHeaderCell>
+                      <TableHeaderCell className="lg:w-16">
+                        {t("playerDetail.colPts")}
+                      </TableHeaderCell>
+                      <TableHeaderCell className="lg:w-16">
+                        {t("playerDetail.colPim")}
+                      </TableHeaderCell>
                     </>
                   )}
                 </TableRow>
@@ -104,7 +128,7 @@ export function FullSquad({ players }: { players: PlayerWithTeamDTO[] }) {
                     <TableCell>
                       <span className="flex flex-wrap items-center gap-2">
                         <Link
-                          href={`/players/${player.id}`}
+                          href={playerHref(player)}
                           className="text-foreground-primary hover:text-accent font-medium"
                         >
                           {player.fullName}
@@ -112,8 +136,20 @@ export function FullSquad({ players }: { players: PlayerWithTeamDTO[] }) {
                         {player.rosterStatus === "RESERVE" && <ReserveBadge />}
                       </span>
                     </TableCell>
-                    <TableCell>{t(positionTranslationKey(player.position))}</TableCell>
-                    {!isGoalieGroup && <TableCell>{player.line ?? UNAVAILABLE}</TableCell>}
+                    <TableCell className="whitespace-normal">
+                      {t(positionTranslationKey(player.position))}
+                    </TableCell>
+                    {!isGoalieGroup && (
+                      <TableCell
+                        className={
+                          player.line === null
+                            ? "text-foreground-tertiary whitespace-normal"
+                            : undefined
+                        }
+                      >
+                        {player.line ?? t("teamDetail.notAssigned")}
+                      </TableCell>
+                    )}
                     {isGoalieGroup ? (
                       <GoalieCells player={player} />
                     ) : (

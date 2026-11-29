@@ -96,6 +96,19 @@
   }
 }
 
+/* Team lineup line switch (components/league/rink-roster.tsx): a short crossfade of the skater
+   tiles only — the goaltender and every position stay put, so the layout never shifts. */
+@keyframes lineup-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
