@@ -27,18 +27,18 @@ export function Footer() {
   const { t } = useTranslation();
 
   return (
-    <footer className="border-t border-border-subtle bg-surface-overlay/40">
+    <footer className="border-border-subtle bg-surface-overlay/40 border-t">
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex flex-col gap-3">
           <Logo className="h-9" />
-          <p className="text-sm text-foreground-secondary">{t("footer.tagline")}</p>
+          <p className="text-foreground-secondary text-sm">{t("footer.tagline")}</p>
         </div>
 
         <FooterColumn titleKey="footer.league" links={LEAGUE_LINKS} />
         <FooterColumn titleKey="footer.information" links={INFO_LINKS} />
 
         <div className="flex flex-col gap-3">
-          <h3 className="text-xs font-bold uppercase tracking-wide text-foreground-primary">
+          <h3 className="text-foreground-primary text-xs font-bold uppercase tracking-wide">
             {t("footer.followUs")}
           </h3>
           <div className="flex items-center gap-3">
@@ -47,7 +47,7 @@ export function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Instagram"
-              className="flex h-9 w-9 items-center justify-center border border-border-subtle text-foreground-secondary transition-colors duration-150 hover:border-accent hover:text-accent"
+              className="border-border-subtle text-foreground-secondary hover:border-accent hover:text-accent flex h-9 w-9 items-center justify-center border transition-colors duration-150"
             >
               <Instagram className="h-4 w-4" />
             </a>
@@ -55,11 +55,9 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-border-subtle">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 py-6 text-xs text-foreground-tertiary sm:flex-row">
-          <div>
-            {t("footer.copyright", { year: new Date().getFullYear() })}
-          </div>
+      <div className="border-border-subtle border-t">
+        <div className="text-foreground-tertiary mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 py-6 text-xs sm:flex-row">
+          <div>{t("footer.copyright", { year: new Date().getFullYear() })}</div>
         </div>
       </div>
     </footer>
@@ -76,13 +74,15 @@ function FooterColumn({
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-xs font-bold uppercase tracking-wide text-foreground-primary">{t(titleKey)}</h3>
+      <h3 className="text-foreground-primary text-xs font-bold uppercase tracking-wide">
+        {t(titleKey)}
+      </h3>
       <ul className="flex flex-col gap-2">
         {links.map((link) => (
           <li key={link.labelKey}>
             <Link
               href={link.href}
-              className="text-sm text-foreground-secondary transition-colors duration-150 hover:text-foreground-primary"
+              className="text-foreground-secondary hover:text-foreground-primary text-sm transition-colors duration-150"
             >
               {t(link.labelKey)}
             </Link>

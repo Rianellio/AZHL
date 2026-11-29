@@ -39,17 +39,20 @@ export function LanguageSelector({ className }: { className?: string }) {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="flex items-center gap-0.5 text-xs font-semibold uppercase tracking-wide text-foreground-secondary transition-colors duration-150 hover:text-foreground-primary"
+        className="text-foreground-secondary hover:text-foreground-primary flex items-center gap-0.5 text-xs font-semibold uppercase tracking-wide transition-colors duration-150"
       >
         {active.label}
-        <ChevronDown className={cn("h-3 w-3 transition-transform duration-150", open && "rotate-180")} aria-hidden="true" />
+        <ChevronDown
+          className={cn("h-3 w-3 transition-transform duration-150", open && "rotate-180")}
+          aria-hidden="true"
+        />
       </button>
 
       {open && (
         <ul
           role="listbox"
           aria-label={t("nav.language")}
-          className="absolute right-0 top-full z-50 mt-2 w-40 border border-border-subtle bg-surface-overlay py-1 shadow-lg"
+          className="border-border-subtle bg-surface-overlay absolute right-0 top-full z-50 mt-2 w-40 border py-1 shadow-lg"
         >
           {LOCALES.map((l) => (
             <li key={l.code} role="option" aria-selected={l.code === locale}>
@@ -60,7 +63,7 @@ export function LanguageSelector({ className }: { className?: string }) {
                   setOpen(false);
                 }}
                 className={cn(
-                  "flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs font-medium transition-colors duration-150 hover:bg-surface-hover",
+                  "hover:bg-surface-hover flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs font-medium transition-colors duration-150",
                   l.code === locale
                     ? "text-foreground-primary"
                     : "text-foreground-secondary hover:text-foreground-primary",

@@ -8,7 +8,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { TeamLogo } from "@/components/league/team-logo";
 import { GameDate, GameTime } from "@/components/league/game-date";
 import { T } from "@/components/ui/t";
-import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/components/ui/table";
 import type { GameDTO } from "@azhl/types";
 import { isAwaitingResult } from "@/lib/game-status";
 import type { TranslationKey } from "@/lib/i18n/dictionaries";
@@ -33,11 +40,7 @@ export async function generateMetadata({
   return { title: serverT("meta.game", { away: game.awayTeam.name, home: game.homeTeam.name }) };
 }
 
-export default async function GameCenterPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function GameCenterPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const game = await getGameById(id);
   if (!game) notFound();
@@ -58,24 +61,27 @@ export default async function GameCenterPage({
           </Badge>
         ) : (
           <Badge variant="neutral">
-            <T k={isAwaitingResult(game) ? "status.awaitingResult" : STATUS_LABEL_KEY[game.status]!} />
+            <T
+              k={isAwaitingResult(game) ? "status.awaitingResult" : STATUS_LABEL_KEY[game.status]!}
+            />
           </Badge>
         )}
-        <span className="text-sm text-foreground-secondary">
-          <GameDate iso={game.startTime} /> &middot; <GameTime iso={game.startTime} confirmed={game.startTimeConfirmed} />
+        <span className="text-foreground-secondary text-sm">
+          <GameDate iso={game.startTime} /> &middot;{" "}
+          <GameTime iso={game.startTime} confirmed={game.startTimeConfirmed} />
         </span>
       </div>
 
       <Card>
         <CardContent className="flex flex-col gap-8 p-8">
           <TeamScoreRow team={game.awayTeam} score={game.awayScore} labelKey="game.away" />
-          <div className="h-px bg-border-subtle" />
+          <div className="bg-border-subtle h-px" />
           <TeamScoreRow team={game.homeTeam} score={game.homeScore} labelKey="game.home" />
           {game.decidedBy === "SHOOTOUT" && game.homeScore !== null && game.awayScore !== null && (
-            <p className="text-sm font-semibold uppercase tracking-wide text-foreground-secondary">
+            <p className="text-foreground-secondary text-sm font-semibold uppercase tracking-wide">
               {game.awayScore}:{game.homeScore} <T k="game.shootoutAbbr" />
               {game.awayShootoutGoals !== null && game.homeShootoutGoals !== null && (
-                <span className="ml-2 font-medium normal-case text-foreground-tertiary">
+                <span className="text-foreground-tertiary ml-2 font-medium normal-case">
                   (<T k="game.shootout" /> {game.awayShootoutGoals}:{game.homeShootoutGoals})
                 </span>
               )}
@@ -84,15 +90,18 @@ export default async function GameCenterPage({
         </CardContent>
       </Card>
 
-      {(game.homePeriodScores.length > 0 || game.awayPeriodScores.length > 0) && <PeriodScores game={game} />}
+      {(game.homePeriodScores.length > 0 || game.awayPeriodScores.length > 0) && (
+        <PeriodScores game={game} />
+      )}
 
       {game.homeShots !== null && game.awayShots !== null && (
-        <p className="mt-4 text-sm text-foreground-secondary">
-          <T k="game.shots" />: {game.awayTeam.name} {game.awayShots} &middot; {game.homeTeam.name} {game.homeShots}
+        <p className="text-foreground-secondary mt-4 text-sm">
+          <T k="game.shots" />: {game.awayTeam.name} {game.awayShots} &middot; {game.homeTeam.name}{" "}
+          {game.homeShots}
         </p>
       )}
 
-      <p className="mt-6 text-sm text-foreground-secondary">{game.venue}</p>
+      <p className="text-foreground-secondary mt-6 text-sm">{game.venue}</p>
     </div>
   );
 }
@@ -114,12 +123,14 @@ function TeamScoreRow({
           <T
             k={labelKey}
             as="p"
-            className="text-xs font-medium uppercase tracking-wide text-foreground-secondary"
+            className="text-foreground-secondary text-xs font-medium uppercase tracking-wide"
           />
-          <p className="font-display text-xl font-semibold text-foreground-primary">{team.name}</p>
+          <p className="font-display text-foreground-primary text-xl font-semibold">{team.name}</p>
         </div>
       </div>
-      <span className="font-display text-4xl font-bold text-foreground-primary">{score ?? "-"}</span>
+      <span className="font-display text-foreground-primary text-4xl font-bold">
+        {score ?? "-"}
+      </span>
     </div>
   );
 }
@@ -140,7 +151,7 @@ function PeriodScores({ game }: { game: GameDTO }) {
       <T
         k="game.periodScores"
         as="h2"
-        className="mb-3 font-display text-sm font-bold uppercase tracking-wide text-foreground-secondary"
+        className="font-display text-foreground-secondary mb-3 text-sm font-bold uppercase tracking-wide"
       />
       <Table>
         <TableHead>
@@ -166,12 +177,14 @@ function PeriodScores({ game }: { game: GameDTO }) {
             const periodGoals = periodScores.reduce((sum, goals) => sum + goals, 0);
             return (
               <TableRow key={team.id}>
-                <TableCell className="font-medium text-foreground-primary">{team.name}</TableCell>
+                <TableCell className="text-foreground-primary font-medium">{team.name}</TableCell>
                 {periods.map((i) => (
                   <TableCell key={i}>{periodScores[i] ?? "-"}</TableCell>
                 ))}
                 {isShootout && <TableCell>{total !== null ? total - periodGoals : "-"}</TableCell>}
-                <TableCell className="font-semibold text-foreground-primary">{total ?? "-"}</TableCell>
+                <TableCell className="text-foreground-primary font-semibold">
+                  {total ?? "-"}
+                </TableCell>
               </TableRow>
             );
           })}

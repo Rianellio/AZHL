@@ -8,7 +8,7 @@ tools: Read, Grep, Glob, Write, Edit
 
 The Sports Data Engineer is AZHL's domain-correctness authority for hockey: standings
 computation, the schedule/game state machine, and stats aggregation. This is the agent that
-knows *why* a standings table sorts the way it does and *what* "final" actually means for a
+knows _why_ a standings table sorts the way it does and _what_ "final" actually means for a
 game record — knowledge that is easy to encode subtly wrong if left to general application
 logic.
 

@@ -28,7 +28,7 @@ export function Nav() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border-subtle bg-surface-base/95 backdrop-blur-md">
+    <header className="border-border-subtle bg-surface-base/95 sticky top-0 z-50 border-b backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-6">
         <Link href="/" className="flex shrink-0 items-center" onClick={() => setOpen(false)}>
           <Logo className="h-10" priority />
@@ -45,10 +45,10 @@ export function Nav() {
                 className={cn(
                   // Active = 2px accent underline (transparent otherwise, so items never shift);
                   // keyboard focus gets a ring via focus-visible only — no box on mouse click.
-                  "rounded-sm border-b-2 py-1 text-xs font-semibold uppercase tracking-wide outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-surface-base",
+                  "focus-visible:ring-accent focus-visible:ring-offset-surface-base rounded-sm border-b-2 py-1 text-xs font-semibold uppercase tracking-wide outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-offset-4",
                   isActive
                     ? "border-accent text-foreground-primary"
-                    : "border-transparent text-foreground-secondary hover:text-foreground-primary",
+                    : "text-foreground-secondary hover:text-foreground-primary border-transparent",
                 )}
               >
                 {t(link.labelKey)}
@@ -66,7 +66,7 @@ export function Nav() {
 
         <button
           type="button"
-          className="flex h-9 w-9 items-center justify-center rounded-md text-foreground-primary lg:hidden"
+          className="text-foreground-primary flex h-9 w-9 items-center justify-center rounded-md lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={t(open ? "nav.closeMenu" : "nav.openMenu")}
@@ -79,7 +79,7 @@ export function Nav() {
       {open && (
         <nav
           id="mobile-nav"
-          className="border-t border-border-subtle px-6 py-4 lg:hidden"
+          className="border-border-subtle border-t px-6 py-4 lg:hidden"
           aria-label={t("nav.primaryLabel")}
         >
           <ul className="flex flex-col gap-4">
@@ -91,8 +91,10 @@ export function Nav() {
                     href={link.href}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "block rounded-sm border-l-2 pl-3 text-sm font-semibold uppercase tracking-wide outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                      isActive ? "border-accent text-foreground-primary" : "border-transparent text-foreground-secondary",
+                      "focus-visible:ring-accent block rounded-sm border-l-2 pl-3 text-sm font-semibold uppercase tracking-wide outline-none focus-visible:ring-2",
+                      isActive
+                        ? "border-accent text-foreground-primary"
+                        : "text-foreground-secondary border-transparent",
                     )}
                     onClick={() => setOpen(false)}
                   >
@@ -108,8 +110,8 @@ export function Nav() {
                 </Link>
               </Button>
             </li>
-            <li className="flex items-center justify-between border-t border-border-subtle pt-4">
-              <span className="text-xs font-semibold uppercase tracking-wide text-foreground-tertiary">
+            <li className="border-border-subtle flex items-center justify-between border-t pt-4">
+              <span className="text-foreground-tertiary text-xs font-semibold uppercase tracking-wide">
                 {t("nav.language")}
               </span>
               <LanguageSelector />

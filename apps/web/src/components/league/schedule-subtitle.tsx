@@ -21,7 +21,7 @@ export function ScheduleSubtitle({
         : `${minYear}–${String(maxYear).slice(2)} ${t("schedule.seasonWord")}`;
 
   return (
-    <p className="mb-8 text-foreground-secondary">
+    <p className="text-foreground-secondary mb-8">
       {season} &mdash; {t("schedule.subtitleSuffix")}
     </p>
   );

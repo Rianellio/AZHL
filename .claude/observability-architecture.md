@@ -41,12 +41,12 @@ leak).
 Four distinct signal types, each answering a different question, deliberately not merged into one
 system:
 
-| Signal | Answers | Tool |
-|---|---|---|
-| **Logs** (§2) | "What exactly happened, in this one request/job?" | Structured JSON → log aggregator |
-| **Metrics** (§4/§5) | "How is the system behaving, in aggregate, over time?" | Prometheus |
-| **Traces** (§7) | "Where did the time go, across every step of one specific request?" | OpenTelemetry |
-| **Errors** (§8) | "What broke, and how many people did it affect?" | Sentry-style aggregator |
+| Signal              | Answers                                                             | Tool                             |
+| ------------------- | ------------------------------------------------------------------- | -------------------------------- |
+| **Logs** (§2)       | "What exactly happened, in this one request/job?"                   | Structured JSON → log aggregator |
+| **Metrics** (§4/§5) | "How is the system behaving, in aggregate, over time?"              | Prometheus                       |
+| **Traces** (§7)     | "Where did the time go, across every step of one specific request?" | OpenTelemetry                    |
+| **Errors** (§8)     | "What broke, and how many people did it affect?"                    | Sentry-style aggregator          |
 
 All four are tied together by the same `correlationId`
 ([backend-architecture.md](./backend-architecture.md) §4/§13) — one identifier, generated once per
@@ -74,14 +74,14 @@ Restates and extends [backend-architecture.md](./backend-architecture.md) §13:
   [security-architecture.md](./security-architecture.md): passwords/hashes, refresh/access token
   values, API keys, 2FA secrets/backup codes, full credit-card-adjacent data (not applicable yet,
   but the rule holds pre-emptively for Commerce, [backend-architecture.md](./backend-architecture.md)
-  §2). A log line needing to reference one of these logs its *presence*, never its *value*
+  §2). A log line needing to reference one of these logs its _presence_, never its _value_
   (`"passwordResetToken": "[present]"`, not the token itself).
 - **Sink:** stdout in local dev (zero setup, human-readable); a real aggregator in production
   (concrete choice — Axiom/Grafana Loki/Datadog — deferred to implementation time, not decided
   here) behind the same `Logger` interface [backend-architecture.md](./backend-architecture.md)
   §13 already specifies, so the sink is a configuration change, never a code change.
 - **Retention:** operational logs (`info`/`warn`/`error`) kept on a cost-bounded rolling window
-  (e.g. 30–90 days, tuned at implementation time); this is explicitly *not* the platform's
+  (e.g. 30–90 days, tuned at implementation time); this is explicitly _not_ the platform's
   accountability record — that's §11's `audit_logs`, retained far longer and immutable, precisely
   so a compliance/legal retention need is never accidentally dependent on the operational log
   aggregator's cost-driven rolling window.
@@ -174,15 +174,15 @@ Two complementary methodologies, applied to the two kinds of thing this platform
 ## 7. Tracing
 
 - **OpenTelemetry SDK**, instrumenting every deployable — vendor-neutral instrumentation now,
-  regardless of which backend (§13) eventually ingests the traces, so the *code* never needs to
-  change if the trace *backend* does (same swappable-adapter philosophy as every other pluggable
+  regardless of which backend (§13) eventually ingests the traces, so the _code_ never needs to
+  change if the trace _backend_ does (same swappable-adapter philosophy as every other pluggable
   piece in this series — Storage, Event Bus, Logger sink).
 - **One trace per inbound request**, with a span for: the route handler itself, the module
   function it calls ([backend-architecture.md](./backend-architecture.md) §3 rule 2), the
   database query it issues, and — critically — a span for any domain event published as a result,
-  even though that event's *consumers* run asynchronously and outside this trace's synchronous
+  even though that event's _consumers_ run asynchronously and outside this trace's synchronous
   request/response window (§13 covers stitching those back together once Kafka exists).
-- **`correlationId` (§3) *is* the trace ID** — not a separate identifier maintained in parallel.
+- **`correlationId` (§3) _is_ the trace ID** — not a separate identifier maintained in parallel.
   One ID, meaning the same thing in every system in §1's table, is what keeps this whole design
   from becoming four different correlation schemes that all have to be manually cross-referenced.
 - **Sampling:** trace every request at low real-world traffic volumes (Stage 1); once volume makes
@@ -236,24 +236,24 @@ Two complementary methodologies, applied to the two kinds of thing this platform
 
 ## 10. Alerting
 
-One alerting *policy*, referenced by every domain that needs to alert — restated as a
+One alerting _policy_, referenced by every domain that needs to alert — restated as a
 consolidation of the alert-worthy conditions already named piecemeal in
 [bullmq-architecture.md](./bullmq-architecture.md) §14, [event-catalog.md](./event-catalog.md)
 §2.3, and [security-architecture.md](./security-architecture.md), rather than each maintaining its
 own separate alerting logic:
 
-| Severity | Response | Example trigger |
-|---|---|---|
-| **Page (wake someone up)** | Immediate, on-call | Readiness check failing platform-wide; a `Strict`-retry-policy queue's DLQ receives an entry ([bullmq-architecture.md](./bullmq-architecture.md) §4); backup verification fails ([bullmq-architecture.md](./bullmq-architecture.md) §11); error rate crosses a hard threshold |
-| **Ticket (business hours)** | Investigated same/next business day | A `Standard`-policy queue's failure rate creeping up but not yet critical; a new (not-yet-triaged) error signature with low volume |
-| **Log only (no notification)** | Reviewed during normal dashboard checks | Best-effort job failures ([bullmq-architecture.md](./bullmq-architecture.md) §4); a dropped P0 event ([event-catalog.md](./event-catalog.md) §2.2 — expected, self-healing behavior, not an incident) |
+| Severity                       | Response                                | Example trigger                                                                                                                                                                                                                                                               |
+| ------------------------------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Page (wake someone up)**     | Immediate, on-call                      | Readiness check failing platform-wide; a `Strict`-retry-policy queue's DLQ receives an entry ([bullmq-architecture.md](./bullmq-architecture.md) §4); backup verification fails ([bullmq-architecture.md](./bullmq-architecture.md) §11); error rate crosses a hard threshold |
+| **Ticket (business hours)**    | Investigated same/next business day     | A `Standard`-policy queue's failure rate creeping up but not yet critical; a new (not-yet-triaged) error signature with low volume                                                                                                                                            |
+| **Log only (no notification)** | Reviewed during normal dashboard checks | Best-effort job failures ([bullmq-architecture.md](./bullmq-architecture.md) §4); a dropped P0 event ([event-catalog.md](./event-catalog.md) §2.2 — expected, self-healing behavior, not an incident)                                                                         |
 
 - **Every page includes the `correlationId`/trace link (§3/§7) of a representative failing
   request**, not just "error rate is high" — an on-call engineer's first action shouldn't be
   reproducing the problem from scratch.
 - **Alert fatigue is treated as a real failure mode of the alerting system itself** — a threshold
   that pages too often for a condition that turns out to self-heal (§2.3 of
-  [event-catalog.md](./event-catalog.md)) gets *demoted* to ticket or log-only, not left paging
+  [event-catalog.md](./event-catalog.md)) gets _demoted_ to ticket or log-only, not left paging
   indefinitely "just in case." An alert nobody trusts is worse than no alert.
 
 ---
@@ -298,8 +298,8 @@ trace's spans all originate from one process. The real distributed-tracing quest
 
 - **W3C Trace Context propagates through Kafka message headers**, not just HTTP headers — an event
   published to Kafka carries its `traceparent` (§7, the same value as `correlationId`) as a
-  message header, so a consumer running in a *different* service, picking the message up
-  *asynchronously*, still attaches its own processing span to the *same* trace the original HTTP
+  message header, so a consumer running in a _different_ service, picking the message up
+  _asynchronously_, still attaches its own processing span to the _same_ trace the original HTTP
   request started — turning "an HTTP request → an event → three independent services reacting to
   it" into one connected trace instead of four disconnected ones correlated only by matching IDs
   in separate log searches.

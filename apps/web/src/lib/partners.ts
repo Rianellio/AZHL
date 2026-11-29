@@ -15,7 +15,12 @@ export interface Partner {
 }
 
 export const PARTNERS: Partner[] = [
-  { name: "Medikus Clinic", logoSrc: "/partners/medikus-clinic.png", logoWidth: 405, logoHeight: 126 },
+  {
+    name: "Medikus Clinic",
+    logoSrc: "/partners/medikus-clinic.png",
+    logoWidth: 405,
+    logoHeight: 126,
+  },
   { name: "TRUE", logoSrc: "/partners/true.png", logoWidth: 1284, logoHeight: 655 },
   { name: "Bellator", logoSrc: "/partners/bellator.png", logoWidth: 1688, logoHeight: 402 },
 ];

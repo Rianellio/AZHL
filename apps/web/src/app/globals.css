@@ -65,13 +65,23 @@
 
 /* Ambient hero-visual animations — see components/league/hero-visual.tsx. Both are neutralized by the prefers-reduced-motion rule below. */
 @keyframes float-slow {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-14px); }
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
 }
 
 @keyframes bloom-pulse {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 1; }
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 /* One-time entrance for card grids on the League page — staggered via animation-delay per card. */

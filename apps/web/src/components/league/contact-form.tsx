@@ -35,28 +35,40 @@ export function ContactForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="contact-name" className="text-xs font-semibold uppercase tracking-wide text-foreground-secondary">
+        <label
+          htmlFor="contact-name"
+          className="text-foreground-secondary text-xs font-semibold uppercase tracking-wide"
+        >
           {t("contacts.name")}
         </label>
         <input id="contact-name" name="name" type="text" required className={FIELD_CLASS} />
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="contact-email" className="text-xs font-semibold uppercase tracking-wide text-foreground-secondary">
+        <label
+          htmlFor="contact-email"
+          className="text-foreground-secondary text-xs font-semibold uppercase tracking-wide"
+        >
           {t("contacts.email")}
         </label>
         <input id="contact-email" name="email" type="email" required className={FIELD_CLASS} />
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="contact-subject" className="text-xs font-semibold uppercase tracking-wide text-foreground-secondary">
+        <label
+          htmlFor="contact-subject"
+          className="text-foreground-secondary text-xs font-semibold uppercase tracking-wide"
+        >
           {t("contacts.subject")}
         </label>
         <input id="contact-subject" name="subject" type="text" required className={FIELD_CLASS} />
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="contact-message" className="text-xs font-semibold uppercase tracking-wide text-foreground-secondary">
+        <label
+          htmlFor="contact-message"
+          className="text-foreground-secondary text-xs font-semibold uppercase tracking-wide"
+        >
           {t("contacts.message")}
         </label>
         <textarea id="contact-message" name="message" rows={5} required className={FIELD_CLASS} />
@@ -68,7 +80,7 @@ export function ContactForm() {
         </Button>
 
         {sent && (
-          <p className="text-sm text-foreground-secondary" role="status">
+          <p className="text-foreground-secondary text-sm" role="status">
             {t("contacts.sentConfirmation")}
           </p>
         )}

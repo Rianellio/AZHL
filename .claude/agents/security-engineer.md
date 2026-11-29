@@ -40,7 +40,7 @@ eventually hold real user accounts, admin write access, and (later) payment-adja
 
 ## Scope
 
-Owns security *review* only — it does not write Auth.js wiring code (Backend Engineer
+Owns security _review_ only — it does not write Auth.js wiring code (Backend Engineer
 implements per Security Engineer's design), does not write CI/secrets-management infra (DevOps
 Engineer implements, Security Engineer reviews), and does not own a dedicated `.claude/*.md`
 doc of its own; findings get encoded into `architecture.md`'s auth section (Chief Architect),

@@ -7,6 +7,7 @@ log ever disagree, the code (or the owning `.claude/` doc) wins and this log sho
 the same change, per [PROJECT_RULES.md](./PROJECT_RULES.md)'s documentation-before-invention rule.
 
 **Status values used below:**
+
 - **Accepted — Implemented**: real, in the codebase today.
 - **Accepted — Design Only**: approved direction, written down in `.claude/`, nothing built yet.
   Building ahead of its phase is itself a rule violation — see
@@ -28,6 +29,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 ## 0xx — Foundation & Monorepo
 
 ### ADR-001 — Multi-app monorepo from day one
+
 - **Status:** Accepted — Implemented
 - **Context:** AZHL is expected to grow into a public site, an admin panel, and a mobile API, each
   with different release cadences and trust boundaries. Building a single app and splitting it
@@ -39,13 +41,14 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
   rejected because it couples deploy cadence and blast radius across audiences with fundamentally
   different trust levels (public fans vs. authenticated staff vs. third-party API consumers).
 - **Consequences:** Structure is set up before there's business logic to justify it, which is a
-  deliberate inversion of YAGNI for *structure* specifically (cheap now, expensive to retrofit)
-  while still applying YAGNI to *logic* inside that structure (see ADR-004).
+  deliberate inversion of YAGNI for _structure_ specifically (cheap now, expensive to retrofit)
+  while still applying YAGNI to _logic_ inside that structure (see ADR-004).
 - **Future Evolution:** `apps/admin` goes real in Phase 4; `apps/mobile-api` goes real in the
   Future phase. See [IMPLEMENTATION_ORDER.md](./IMPLEMENTATION_ORDER.md).
 - **Cross References:** `.claude/architecture.md`, `.claude/engineering-principles.md`
 
 ### ADR-002 — Services → RSC/API pattern
+
 - **Status:** Accepted — Implemented
 - **Context:** Next.js App Router allows both direct Server Component data access and route
   handlers; without a rule, business logic tends to duplicate across both paths.
@@ -62,6 +65,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
   `.claude/api-guidelines.md`
 
 ### ADR-003 — Separate apps, not folders, for admin/mobile-api
+
 - **Status:** Accepted — Implemented
 - **Context:** It would be simpler short-term to add `/admin` routes and a `/api/mobile` namespace
   inside `apps/web`.
@@ -75,6 +79,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/architecture.md`, `.claude/engineering-principles.md`
 
 ### ADR-004 — No speculative or half-finished features; phase-gated roadmap
+
 - **Status:** Accepted — Implemented (governs process, not a single artifact)
 - **Context:** Without an explicit rule, "we'll need it eventually" reasoning creeps into scope.
 - **Decision:** Every non-trivial task must trace to a bullet in the current roadmap phase
@@ -89,6 +94,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/MASTER_SYSTEM_PROMPT.md` rule 5, `.claude/engineering-principles.md`
 
 ### ADR-005 — Trust internal guarantees; validate only at boundaries
+
 - **Status:** Accepted — Implemented
 - **Context:** Defensive re-validation at every layer adds noise without adding safety and
   obscures where the real trust boundary is.
@@ -99,12 +105,13 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
   that doesn't change actual safety.
 - **Consequences:** A service function is not responsible for re-checking what its caller's types
   already guarantee.
-- **Future Evolution:** ADR-303's event validation (publish- and consume-side) is a *deliberate
-  exception* to this rule, justified by the bus's own consistency guarantees weakening once Kafka
+- **Future Evolution:** ADR-303's event validation (publish- and consume-side) is a _deliberate
+  exception_ to this rule, justified by the bus's own consistency guarantees weakening once Kafka
   is introduced (Stage 3).
 - **Cross References:** `.claude/engineering-principles.md`
 
 ### ADR-006 — Local git only; no remote until an explicit go-live
+
 - **Status:** Accepted — Implemented
 - **Context:** A team could provision a GitHub remote reflexively at project start.
 - **Decision:** `git init` locally only. Husky + commitlint enforce Conventional Commits on every
@@ -123,6 +130,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 ## 1xx — Data & Persistence
 
 ### ADR-101 — Hard deletes with cascade, Phase 1 only
+
 - **Status:** Accepted — Implemented (Phase 1 scope only)
 - **Context:** Phase 1 data (league/season/team/player) is entirely admin-seeded, not
   user-generated; there is no audit-trail or undo need yet.
@@ -136,6 +144,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/database-guidelines.md`, `.claude/database-erd.md` §13
 
 ### ADR-102 — `cuid()` primary keys, `@@map`'d plural snake_case tables
+
 - **Status:** Accepted — Implemented
 - **Context:** Auto-increment integers are guessable and awkward for client-side pre-generation;
   Prisma/TypeScript-land and SQL-land naming conventions differ.
@@ -149,6 +158,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/database-guidelines.md`
 
 ### ADR-103 — `bigint identity` PKs for high-insert append-only tables (design-only)
+
 - **Status:** Accepted — Design Only
 - **Context:** `cuid`/UUID-style random keys fragment a B-tree index at high insert rates — every
   insert lands in a random leaf page instead of the rightmost one.
@@ -157,18 +167,19 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
   index level.
 - **Alternatives Considered:** `cuid` everywhere for consistency — rejected for these four tables
   specifically due to measured index-locality cost at live-game insert volume. UUIDv7 — noted as
-  the correct swap *if* client-generated pre-insert IDs are ever needed (e.g. offline-first mobile
+  the correct swap _if_ client-generated pre-insert IDs are ever needed (e.g. offline-first mobile
   scoring), not chosen now.
 - **Consequences:** Two ID strategies coexist in the schema, by design, not oversight.
 - **Future Evolution:** Applies to any future table with the same insert-volume profile.
 - **Cross References:** `.claude/database-erd.md` §1, §14
 
 ### ADR-104 — Soft-delete decided per-table by a single test
+
 - **Status:** Accepted — Design Only
 - **Context:** A blanket soft-delete policy or a blanket hard-delete policy both fail somewhere in
   a schema this varied.
-- **Decision:** The rule: *would hiding this row break another schema's ability to explain its own
-  history via an ID reference it holds?* If yes → soft delete (`deleted_at`). If the table is
+- **Decision:** The rule: _would hiding this row break another schema's ability to explain its own
+  history via an ID reference it holds?_ If yes → soft delete (`deleted_at`). If the table is
   ephemeral, fully derived, or small reference data nothing else depends on → hard delete.
   Full table-by-table answer given in `database-erd.md` §13.
 - **Alternatives Considered:** Uniform policy — rejected as either over- or under-engineered
@@ -180,6 +191,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/database-erd.md` §13, `.claude/database-guidelines.md`
 
 ### ADR-105 — Idempotent seed via `upsert` on natural unique keys
+
 - **Status:** Accepted — Implemented
 - **Context:** A seed script that errors or duplicates on re-run is unsafe to use in a
   reset-without-drop workflow.
@@ -196,6 +208,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/database-guidelines.md`
 
 ### ADR-106 — `persons` base table for shared player/coach/staff biography (design-only)
+
 - **Status:** Accepted — Design Only
 - **Context:** Players, coaches, and staff share the same bio shape (name, DOB, nationality,
   photo), and the same real person can hold different roles over a career (a retired player
@@ -213,6 +226,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/database-erd.md` §5
 
 ### ADR-107 — Sponsors and Partners are one table, distinguished by `tier`
+
 - **Status:** Accepted — Design Only
 - **Context:** The originally-requested "Sponsors" and "Partners" concepts have identical shape
   (name, logo, link, tier) with no structural difference.
@@ -225,6 +239,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/database-erd.md` §5
 
 ### ADR-108 — No cross-schema foreign keys (design-only target schema)
+
 - **Status:** Accepted — Design Only
 - **Context:** The target architecture assigns each module its own Postgres schema (ADR-102's
   successor at scale) as groundwork for eventual per-module database extraction.
@@ -241,10 +256,11 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/backend-architecture.md` §3 rule 4, `.claude/database-erd.md` §1
 
 ### ADR-109 — One Postgres database, one schema per module (Stage 1); own database per module (Stage 3)
+
 - **Status:** Accepted — Design Only
 - **Context:** A future module extraction (ADR-301's Stage 3) needs the database boundary to
   already exist logically, or extraction becomes a data-modeling exercise under pressure.
-- **Decision:** Stage 1: one physical Postgres instance, one Postgres *schema* per module via
+- **Decision:** Stage 1: one physical Postgres instance, one Postgres _schema_ per module via
   Prisma's `multiSchema` support, least-privilege DB roles per module from day one. Stage 3: a
   module's schema is dumped/restored into its own database instance on extraction — a
   `pg_dump`/`pg_restore`, not a redesign, because ADR-108 already forbade cross-schema FKs.
@@ -261,6 +277,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 ## 2xx — API & Backend Pattern
 
 ### ADR-201 — No API gateway/BFF until a demonstrated need
+
 - **Status:** Accepted — Design Only (governs both real and future API surface)
 - **Context:** GraphQL, a gateway, or per-client aggregation endpoints could be introduced
   speculatively "for when mobile/third-party clients exist."
@@ -274,6 +291,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/backend-architecture.md` §10, `.claude/future-services.md`
 
 ### ADR-202 — `/api/v1/*` versioning: additive in-place, breaking changes get `/v2/*`
+
 - **Status:** Accepted — Implemented (policy); real routes are minimal today
 - **Context:** An unversioned or ad hoc-versioned API forces a painful judgment call under
   pressure the first time a breaking change is needed.
@@ -290,6 +308,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/api-guidelines.md`, `.claude/api-specification.md` §1.1
 
 ### ADR-203 — Modular monolith with an in-process Event Bus (Stage 1), migrating to Kafka (Stage 3)
+
 - **Status:** Accepted — Design Only
 - **Context:** The current codebase has no module boundaries beyond app/package; a future backend
   with real write paths, notifications, and stats recomputation needs a way to add capability
@@ -297,7 +316,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Decision:** Nine business modules (`identity`, `competition`, `game-operations`,
   `statistics`, `content`, `media`, `notifications`, `analytics`, `commerce`-stub) each own their
   own data and behavior, communicating via three rules only: (1) a module's Prisma models are
-  queried only by that module's own repositories, (2) synchronous cross-module *reads* go through
+  queried only by that module's own repositories, (2) synchronous cross-module _reads_ go through
   the owning module's public `index.ts`, never its database, (3) everything else goes through an
   `EventBus` interface — `publish`/`subscribe` — never a direct call between modules. A fourth
   rule (no cross-schema FKs) is ADR-108.
@@ -314,6 +333,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/backend-architecture.md` §1–§5, `.claude/event-catalog.md`
 
 ### ADR-204 — Route handlers stay thin; all business logic lives in a module's application layer
+
 - **Status:** Accepted — Design Only (extends ADR-002 to the module architecture)
 - **Context:** Without a rule, filtering/sorting/derived-field logic tends to leak into route
   handlers.
@@ -326,6 +346,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/api-guidelines.md`, `.claude/backend-architecture.md` §10
 
 ### ADR-205 — Zod for all runtime validation, one library end-to-end (design-only, not installed)
+
 - **Status:** Accepted — Design Only
 - **Context:** Request payloads, event payloads, and environment variables all need runtime
   validation that also yields a static TypeScript type.
@@ -340,11 +361,12 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/backend-architecture.md` §15
 
 ### ADR-206 — Standard error catalog and status-code table
+
 - **Status:** Accepted — Implemented (partial, real 3 routes) / Design Only (full catalog)
 - **Context:** Ad hoc error shapes per endpoint make client error handling brittle.
 - **Decision:** A closed set of `code` values (`VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`,
   `NOT_FOUND`, `CONFLICT`, `RATE_LIMITED`, `INTERNAL_ERROR`) each mapped to one HTTP status; every
-  endpoint documents only the codes *beyond* this default set that it can uniquely produce.
+  endpoint documents only the codes _beyond_ this default set that it can uniquely produce.
 - **Alternatives Considered:** Per-endpoint bespoke error shapes — rejected for consistency.
 - **Consequences:** No verbose error detail (stack traces, Prisma internals) ever crosses the API
   boundary — a security property as much as an API-hygiene one.
@@ -352,6 +374,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/api-guidelines.md`, `.claude/api-specification.md` §1.8
 
 ### ADR-207 — Typed error base-class hierarchy, mapped once at the API boundary
+
 - **Status:** Accepted — Design Only
 - **Context:** Errors need to be handled once, at the right layer — not re-caught and re-thrown
   repeatedly.
@@ -371,18 +394,20 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 ## 3xx — Event-Driven Architecture (design-only)
 
 ### ADR-301 — Denormalized event payloads (no synchronous callback needed by consumers)
+
 - **Status:** Accepted — Design Only
 - **Context:** A thin event payload (IDs only) would force every consumer to call back into the
   publishing module for display data, reintroducing coupling ADR-203 exists to avoid.
 - **Decision:** Event payloads carry enough denormalized data (e.g. `game.finished` includes team
-  *names*, not just IDs) for a typical consumer to act without a follow-up lookup.
+  _names_, not just IDs) for a typical consumer to act without a follow-up lookup.
 - **Alternatives Considered:** ID-only payloads — rejected; would force Notifications back into a
   synchronous dependency on Competition for every message it composes.
 - **Consequences:** Slightly larger event payloads, in exchange for genuine module independence.
 - **Future Evolution:** N/A — permanent pattern for every new event.
 - **Cross References:** `.claude/backend-architecture.md` §3 rule 4, §4; `.claude/event-catalog.md` §6
 
-### ADR-302 — Three-tier priority/retry policy framework, P0 events get the *weakest* retry
+### ADR-302 — Three-tier priority/retry policy framework, P0 events get the _weakest_ retry
+
 - **Status:** Accepted — Design Only
 - **Context:** A live sports platform's events span "must reach an open browser tab in
   milliseconds" to "fine within seconds" — one retry policy for all events is wrong in both
@@ -394,7 +419,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
   correct backstop is client-side reconciliation polling (every P0 consumer also polls
   authoritative state every 15–30s), not retry-until-success.
 - **Alternatives Considered:** Uniform strong retry for everything — rejected; would make live
-  events *less* correct, not more reliable, by risking out-of-order delivery.
+  events _less_ correct, not more reliable, by risking out-of-order delivery.
 - **Consequences:** Every P0 consumer must implement the reconciliation-polling backstop explicitly
   — documented as an implementation requirement, not optional.
 - **Future Evolution:** No P3/"low" tier exists; add one only if a genuinely low-urgency event
@@ -402,9 +427,10 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/event-catalog.md` §2.1–§2.3
 
 ### ADR-303 — Dual idempotency: envelope-ID dedup by default, business-key dedup where duplication is user-visible
+
 - **Status:** Accepted — Design Only
 - **Context:** Envelope-ID dedup alone only catches exact redelivery of the same message — it
-  doesn't catch a producer publishing a *new* event (new ID) describing the same underlying fact
+  doesn't catch a producer publishing a _new_ event (new ID) describing the same underlying fact
   after a partial failure.
 - **Decision:** Default: every consumer checks `DomainEvent.id` against a Redis-backed
   processed-IDs set. Additionally, for user-visible side effects (`notification.requested` above
@@ -419,6 +445,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/event-catalog.md` §2.4, `.claude/bullmq-architecture.md` §10
 
 ### ADR-304 — Self-healing reconciliation jobs for every derived read model
+
 - **Status:** Accepted — Design Only
 - **Context:** Stage 1's `InMemoryEventBus` has no persistence — a lost event during a process
   restart permanently loses that side effect unless something else corrects it.
@@ -435,6 +462,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/event-catalog.md` §2.3, `.claude/bullmq-architecture.md` §9
 
 ### ADR-305 — BullMQ and the Event Bus are not redundant; each solves a different problem
+
 - **Status:** Accepted — Design Only
 - **Context:** Both look like "queue something for later" superficially.
 - **Decision:** The Event Bus is cross-module, fire-and-forget broadcast — a publisher doesn't
@@ -451,6 +479,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/backend-architecture.md` §9, `.claude/bullmq-architecture.md` §1, §3
 
 ### ADR-306 — Deterministic job IDs for debounced, idempotent recomputation
+
 - **Status:** Accepted — Design Only
 - **Context:** Five games finishing within the same minute on a busy game day shouldn't trigger
   five separate standings recomputes for the same season.
@@ -469,6 +498,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 ## 4xx — Security & Authentication (design-only, extends the real Auth.js scaffold decision)
 
 ### ADR-401 — Auth.js for browser sessions; separate JWT (RS256) + refresh tokens for mobile/API
+
 - **Status:** Accepted — Design Only (Auth.js itself is already chosen in `architecture.md`,
   scaffolded, not wired to real flows)
 - **Context:** A browser session and a long-lived mobile/API credential have fundamentally
@@ -477,8 +507,8 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Decision:** Browser: Auth.js session, Postgres source of truth with a Redis read-through cache
   (ADR-406). Mobile/API: short-lived (15 min) RS256 JWT access tokens + long-lived, rotating,
   reuse-detected refresh tokens (ADR-403). **RS256, not HS256** specifically because a symmetric
-  secret would have to be distributed to every future extracted service capable of *verifying*
-  tokens, and would therefore also be capable of *forging* them — RS256 keeps forging capability
+  secret would have to be distributed to every future extracted service capable of _verifying_
+  tokens, and would therefore also be capable of _forging_ them — RS256 keeps forging capability
   with Identity alone.
 - **Alternatives Considered:** Pure JWT sessions for the browser too — rejected; no bandwidth-cost
   reason (unlike mobile) to give up instant revocation. Pure Postgres, no cache — rejected as
@@ -491,6 +521,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
   §1, §7
 
 ### ADR-402 — Permission-string RBAC, enforced only at the middleware boundary
+
 - **Status:** Accepted — Design Only
 - **Context:** Hard-coded `if (role === "ADMIN")` checks scattered through business logic are hard
   to audit and easy to get subtly inconsistent.
@@ -503,18 +534,19 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
   reasons above.
 - **Consequences:** `ADMIN` is not a bypass hatch — it simply holds every permission string, so a
   future partial-admin role is a one-line permission-set change.
-- **Future Evolution:** Resource-instance-level ACLs (e.g. "this editor can only edit *this*
+- **Future Evolution:** Resource-instance-level ACLs (e.g. "this editor can only edit _this_
   team's news") deliberately not designed now — noted as a real future need, added as a schema
   extension, not a redesign, when actually needed.
 - **Cross References:** `.claude/backend-architecture.md` §12, `.claude/security-architecture.md`
   §3–§4
 
 ### ADR-403 — Refresh token rotation with reuse detection
+
 - **Status:** Accepted — Design Only
 - **Context:** A standing, indefinitely-reusable refresh token is a high-value, long-lived target
   if leaked.
 - **Decision:** Every `/v1/auth/refresh` call issues a new refresh token and immediately revokes
-  the one just used (single-use). If a *revoked* token is presented again, that's treated as a
+  the one just used (single-use). If a _revoked_ token is presented again, that's treated as a
   strong theft signal: **every** refresh token for that user (all devices) is revoked, and a
   security-alert notification is triggered.
 - **Alternatives Considered:** Long-lived, reusable refresh tokens — rejected; a leaked token would
@@ -525,6 +557,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/security-architecture.md` §2, `.claude/database-erd.md` §4
 
 ### ADR-404 — Argon2id for password hashing
+
 - **Status:** Accepted — Design Only
 - **Context:** Password hashing needs to be deliberately expensive to brute-force; not every hash
   function is designed for that.
@@ -535,12 +568,13 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
   GPU/ASIC parallelization.
 - **Consequences:** A stolen database dump alone (without the pepper, held only in app config) is
   insufficient to crack any password.
-- **Future Evolution:** See ADR-408 — the *same* "hash it like a password" language was
+- **Future Evolution:** See ADR-408 — the _same_ "hash it like a password" language was
   mistakenly applied to refresh tokens/API keys elsewhere in this design; that is flagged as an
   error to correct, not extended here.
 - **Cross References:** `.claude/security-architecture.md` §8
 
 ### ADR-405 — TOTP 2FA, risk-based enforcement by role
+
 - **Status:** Accepted — Design Only
 - **Context:** A blanket 2FA requirement adds friction disproportionate to what a `FAN` account
   can actually do if compromised; no 2FA at all is unacceptable for `ADMIN`.
@@ -554,6 +588,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/security-architecture.md` §9
 
 ### ADR-406 — Redis as a read-through cache in front of Postgres-backed sessions, not a replacement
+
 - **Status:** Accepted — Design Only
 - **Context:** A session check on every request hitting Postgres directly doesn't scale; pure JWT
   sessions for the browser would sacrifice instant revocation for no real benefit (see ADR-401).
@@ -561,12 +596,13 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
   data keyed by session token, TTL-matched to session expiry. Writes (login/logout/role change)
   update Postgres first, then invalidate/update the Redis entry.
 - **Alternatives Considered:** Pure JWT, pure Postgres-only — both rejected per ADR-401's reasoning.
-- **Consequences:** Deleting a Redis session key takes effect on the *next* request — the concrete
+- **Consequences:** Deleting a Redis session key takes effect on the _next_ request — the concrete
   advantage over a JWT, which stays valid until `exp` regardless.
 - **Future Evolution:** N/A.
 - **Cross References:** `.claude/security-architecture.md` §7
 
 ### ADR-407 — Audit logs are immutable, admin-only, and deliberately never soft-deletable
+
 - **Status:** Accepted — Design Only
 - **Context:** A security control that could itself be hidden by the access level it's meant to
   hold accountable isn't a control.
@@ -581,6 +617,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/database-erd.md` §11, `.claude/security-architecture.md` §14
 
 ### ADR-408 — [UNDER REVIEW] Refresh tokens/API keys specified as hashed "exactly like a password"
+
 - **Status:** Under Review — flagged by independent security review, not yet corrected in source doc
 - **Context:** `security-architecture.md` §2/§21 states refresh tokens and API keys are "hashed at
   rest, exactly like a password," reusing ADR-404's Argon2id guidance verbatim.
@@ -602,6 +639,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 ## 5xx — Storage & Media (design-only)
 
 ### ADR-501 — `MediaStorage` adapter interface; Cloudinary is the concrete Stage 1/Phase 5 choice
+
 - **Status:** Accepted — Design Only
 - **Context:** Locking in a specific storage vendor's SDK directly into Media's business logic
   would make a future vendor change a rewrite, not a swap.
@@ -620,6 +658,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
   `.claude/security-architecture.md` §17
 
 ### ADR-502 — Four buckets by trust/lifecycle profile, not one bucket with folders
+
 - **Status:** Accepted — Design Only
 - **Context:** Bucket-level policy (public/private, replication, retention) is where the real
   security/operational boundary should live, not a folder convention inside one bucket.
@@ -634,6 +673,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/storage-architecture.md` §1
 
 ### ADR-503 — CDN fronts `azhl-media-public`; the storage origin is never directly public
+
 - **Status:** Accepted — Design Only
 - **Context:** `security-architecture.md` §17 says "buckets are private by default, no public-read
   bucket policy, ever" — but a published sports photo genuinely needs stable, non-expiring public
@@ -652,11 +692,12 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/storage-architecture.md` §7, §10, `.claude/security-architecture.md` §17
 
 ### ADR-504 — Content versioning = new immutable object per replacement; bucket versioning is a safety net only
+
 - **Status:** Accepted — Design Only
 - **Context:** Two different things are both called "versioning" and conflating them is a common
   mistake.
 - **Decision:** Every "replacement" (e.g. a new team logo) creates a new `media_assets` row and a
-  new object at a new path — never an in-place overwrite. Native bucket versioning is *also*
+  new object at a new path — never an in-place overwrite. Native bucket versioning is _also_
   enabled on every bucket, purely as protection against an accidental overwrite/delete (an
   operator error or bug), since the application should never legitimately overwrite a key.
 - **Alternatives Considered:** Rely on bucket versioning alone as the primary mechanism — rejected;
@@ -668,6 +709,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/storage-architecture.md` §6
 
 ### ADR-505 — WebP as the primary served image format; fixed variant set
+
 - **Status:** Accepted — Design Only
 - **Context:** Serving one original image at every size wastes bandwidth; supporting every
   conceivable format/size speculatively wastes processing and storage.
@@ -687,6 +729,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 ## 6xx — Observability (design-only)
 
 ### ADR-601 — Four distinct signal types, unified only by `correlationId`
+
 - **Status:** Accepted — Design Only
 - **Context:** Logs, metrics, traces, and errors each answer a different question; merging them
   into one system loses that distinction, but keeping them totally separate loses the ability to
@@ -695,7 +738,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
   system behaving in aggregate), Traces (OpenTelemetry — where did the time go across one
   request), Errors (Sentry-style — what broke, how many affected) — four separate tools, one
   shared `correlationId` threaded through every log line, trace span, job, and error report.
-  **`correlationId` *is* the trace ID**, not a parallel identifier.
+  **`correlationId` _is_ the trace ID**, not a parallel identifier.
 - **Alternatives Considered:** One unified observability tool for everything — rejected; each
   signal type has a genuinely different access pattern and tool that's actually good at it.
 - **Consequences:** "Why did this fail" is answerable by looking up one ID in any of the four
@@ -705,6 +748,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/observability-architecture.md` §1, §3, §7, §13
 
 ### ADR-602 — `/metrics` never publicly reachable
+
 - **Status:** Accepted — Design Only
 - **Context:** A public metrics endpoint would leak internal topology, request volume, and
   business-activity counts (e.g. inferable real-time traffic during a live game).
@@ -720,6 +764,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/observability-architecture.md` §5
 
 ### ADR-603 — Three-tier alerting; noisy alerts get demoted, not silenced
+
 - **Status:** Accepted — Design Only
 - **Context:** A threshold that pages too often for a condition that turns out to self-heal
   produces alert fatigue, which is itself a failure mode of the alerting system.
@@ -738,6 +783,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 ## 7xx — Frontend & Design System
 
 ### ADR-701 — Dark-mode-only in Phase 1, via semantic Tailwind tokens
+
 - **Status:** Accepted — Implemented
 - **Context:** Hardcoded hex values in components would make a future light theme a rewrite.
 - **Decision:** Every color is a semantic Tailwind theme variable (`bg-surface-base`,
@@ -750,6 +796,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/design-system.md`
 
 ### ADR-702 — Team brand colors are a non-text accent only, never a text/background pairing
+
 - **Status:** Accepted — Implemented (rule) / partially exercised by current components
 - **Context:** `Team.colorPrimary`/`colorSecondary`/`colorAccent` are admin-authored data, not
   designed tokens — they cannot be assumed to have safe WCAG contrast against `surface-base` or
@@ -766,6 +813,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/component-library.md`
 
 ### ADR-703 — Two motion tokens only; `prefers-reduced-motion` is "don't animate," not "animate faster"
+
 - **Status:** Accepted — Implemented
 - **Context:** Ungoverned per-component animation durations/curves produce visual inconsistency;
   reduced-motion is sometimes wrongly implemented as a shortened animation rather than none.
@@ -782,6 +830,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/animation-guidelines.md`, `.claude/design-system.md`
 
 ### ADR-704 — Glassmorphism restricted to two surfaces only (nav bar, score overlays)
+
 - **Status:** Accepted — Implemented
 - **Context:** `backdrop-filter: blur()` is one of the most expensive properties a browser can
   composite; applied to a large, frequently-scrolled surface it's a guaranteed frame-budget
@@ -799,6 +848,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/design-system.md`, `.claude/animation-guidelines.md`
 
 ### ADR-705 — `packages/ui` stays a near-empty scaffold until a second real app exists
+
 - **Status:** Accepted — Implemented
 - **Context:** Promoting a component into a shared package before there's a second consumer
   produces an abstraction shaped by guesswork.
@@ -815,6 +865,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** `.claude/component-library.md`, `.claude/engineering-principles.md`
 
 ### ADR-706 — Deterministic, seeded mock data for UI sections the schema doesn't support yet
+
 - **Status:** Accepted — Implemented (uncommitted at time of writing; see
   [KNOWN_ISSUES.md](./KNOWN_ISSUES.md))
 - **Context:** Approved mockups for Teams/Players/Stats pages include sections (full player stats,
@@ -842,19 +893,21 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 ## 8xx — Process & DevOps
 
 ### ADR-801 — Conventional Commits enforced locally via Husky + commitlint, even with no remote
+
 - **Status:** Accepted — Implemented
 - **Context:** Waiting for a remote/CI to exist before enforcing commit hygiene means history is
   already messy by the time it matters.
 - **Decision:** `commit-msg` hook + `commitlint.config.js` enforce `<type>(<scope>): <summary>` on
   every local commit, scope restricted to the monorepo's actual apps/packages plus `repo`/`ci`/`docs`.
 - **Alternatives Considered:** Defer enforcement until CI exists — rejected; the entire value is
-  clean history *before* a remote exists, not retrofitted after.
+  clean history _before_ a remote exists, not retrofitted after.
 - **Consequences:** Both real commits in the repo already follow this format.
-- **Future Evolution:** Unchanged once a remote exists — CI additionally *runs against* this
+- **Future Evolution:** Unchanged once a remote exists — CI additionally _runs against_ this
   history rather than establishing a new requirement.
 - **Cross References:** `.claude/github-strategy.md`
 
 ### ADR-802 — `.env` files live per-package, never at the monorepo root
+
 - **Status:** Accepted — Implemented (supersedes an earlier, broken root-`.env` approach)
 - **Context:** Prisma and Next.js each auto-load `.env` from their own package directory, not the
   monorepo root — a root-only `.env` silently never reached either tool outside a manually-sourced
@@ -870,6 +923,7 @@ Decision IDs are grouped by domain into number bands so related decisions sort t
 - **Cross References:** commit `bc2f2dc`, [PROJECT_HISTORY.md](./PROJECT_HISTORY.md)
 
 ### ADR-803 — `eslint-plugin-next`'s shared config excludes generated `next-env.d.ts`
+
 - **Status:** Accepted — Implemented
 - **Context:** `next-env.d.ts` legitimately uses triple-slash references and fails
   `@typescript-eslint/triple-slash-reference` once it's generated after a first build — a false

@@ -74,7 +74,7 @@ before the job handler runs (ADR-002 §5/§7).
   **not** mixed in the same worker pool:
   - A **light pool** (high concurrency, e.g. 20–50 concurrent jobs per instance) serves
     CPU-cheap, I/O-bound queues — email sending, notification routing, cleanup jobs.
-  - A **heavy pool** (low concurrency, e.g. 1–4 per instance, scaled *horizontally* by adding
+  - A **heavy pool** (low concurrency, e.g. 1–4 per instance, scaled _horizontally_ by adding
     instances rather than raising per-instance concurrency) serves CPU/memory-intensive queues —
     image and video processing (§6, §7). Mixing these means a video-transcoding spike starves
     email delivery; keeping them separate means scaling one never affects the other.
@@ -94,7 +94,7 @@ before the job handler runs (ADR-002 §5/§7).
   explicit owner segment now that `platform`-owned operational queues (§11–§13) exist alongside
   business-module queues — `notifications.email.send` (module: notifications) vs.
   `platform.cleanup.sessions` (no business module owns this).
-- **One queue = one job *shape* and one retry/priority policy** (§4) — never a generic
+- **One queue = one job _shape_ and one retry/priority policy** (§4) — never a generic
   "do arbitrary work" queue with per-job-type branching inside a single handler; that hides
   different reliability needs behind one policy and makes §14's monitoring meaningless (a queue's
   depth/failure-rate graph should mean one specific thing).
@@ -114,11 +114,11 @@ Extends [event-catalog.md](./event-catalog.md) §2.2's priority-tier framework w
 mechanics — every queue's retry policy is one of these three, named per queue in §16 rather than
 re-derived per queue:
 
-| Policy | BullMQ config | Applies to |
-|---|---|---|
-| **Standard** | `attempts: 3`, `backoff: { type: "exponential", delay: 1000 }` (≈1s, 5s, 25s) | The default — most queues in this catalog |
-| **Strict** | `attempts: 5`, exponential backoff up to a longer ceiling (1s…10m) | Email delivery, backup verification — silent failure here is a trust or data-safety problem, not just delay |
-| **Best-effort** | `attempts: 1`, no backoff | Analytics export, non-critical cache-refresh work — losing one run has no real consequence and a retry storm isn't worth the resource cost |
+| Policy          | BullMQ config                                                                 | Applies to                                                                                                                                 |
+| --------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Standard**    | `attempts: 3`, `backoff: { type: "exponential", delay: 1000 }` (≈1s, 5s, 25s) | The default — most queues in this catalog                                                                                                  |
+| **Strict**      | `attempts: 5`, exponential backoff up to a longer ceiling (1s…10m)            | Email delivery, backup verification — silent failure here is a trust or data-safety problem, not just delay                                |
+| **Best-effort** | `attempts: 1`, no backoff                                                     | Analytics export, non-critical cache-refresh work — losing one run has no real consequence and a retry storm isn't worth the resource cost |
 
 A job's `attempts` is exhausted → it moves to the Dead Letter Queue (§5), never silently discarded,
 **except** best-effort jobs, which log a `warn` and stop — consistent with
@@ -134,7 +134,7 @@ maximized by default.
   keeps failure investigation scoped to one job shape, and keeps §14's per-queue monitoring
   meaningful.
 - **A DLQ entry retains the full original job payload plus every failure's error message/stack
-  from each attempt** — the point of a DLQ is diagnosing *why*, not just knowing *that*, something
+  from each attempt** — the point of a DLQ is diagnosing _why_, not just knowing _that_, something
   failed.
 - **A job whose Provenance Claim fails verification** ([ADR-002](../docs/adr/ADR-002-event-bus-trust.md)
   §7) routes straight to the DLQ with a distinct, clearly-labeled failure reason
@@ -163,12 +163,12 @@ maximized by default.
   rather than serving one original at every size; strip EXIF metadata
   ([security-architecture.md](./security-architecture.md) §18 — privacy, not just performance);
   verify the file's real signature matches its declared type (§18 again — this is where that check
-  actually executes, not at upload-request time when only the *declared* type is known).
+  actually executes, not at upload-request time when only the _declared_ type is known).
 - **Retry:** Standard. **Priority:** Normal — a processed image appearing a few seconds after
   upload is never user-blocking (the upload confirmation doesn't wait on this).
 - **Idempotency:** re-running this job for the same `assetId` must produce the same output
   variants, not append duplicates — keyed by `assetId`, safe to reprocess.
-- **Concurrency:** heavy pool (§2), but the *lightest* member of it — image resizing is far cheaper
+- **Concurrency:** heavy pool (§2), but the _lightest_ member of it — image resizing is far cheaper
   than video transcoding, so this queue can run at a higher per-instance concurrency than §7 within
   the same heavy-pool deployment.
 
@@ -183,7 +183,7 @@ maximized by default.
   verification as §6.
 - **Retry:** Standard, but with a **lower `attempts` ceiling in practice than the config suggests**
   is worth calling out — a transcode that fails is far more likely to be a genuinely malformed
-  input file than a transient blip, so a worker should fail *fast* to the DLQ rather than burn
+  input file than a transient blip, so a worker should fail _fast_ to the DLQ rather than burn
   several minutes of CPU time retrying the same doomed job three times. (Concretely: still
   `attempts: 3` per the Standard policy for consistency, but transcoding failures are prioritized
   for quick human triage precisely because they're rarely self-correcting.)
@@ -192,8 +192,8 @@ maximized by default.
   email/notifications.
 - **Idempotency:** keyed by `assetId`, same as §6.
 - **This is the queue most likely to need horizontal worker scaling first** — flagged here for
-  §16's index and for whoever provisions the worker deployment: budget for scaling *instance
-  count* on this specific queue before any other.
+  §16's index and for whoever provisions the worker deployment: budget for scaling _instance
+  count_ on this specific queue before any other.
 
 ---
 
@@ -219,7 +219,7 @@ maximized by default.
   endpoints from the other direction.
 - **Idempotency:** business-key dedup on `(userId, templateId, referenceId)`
   ([event-catalog.md](./event-catalog.md) §2.4) — the same principle that protects against a
-  duplicate `notification.requested` applies one layer deeper here too, in case retries at *this*
+  duplicate `notification.requested` applies one layer deeper here too, in case retries at _this_
   layer are what would otherwise cause a double-send.
 - **Password-reset emails specifically:** the job payload never carries the raw reset token as a
   plain field — it's encrypted with JPEK (Job Payload Encryption Key) before enqueue and decrypted
@@ -270,7 +270,7 @@ same shape, provider TBD):
   channel-specific delivery, one queue per channel, each with its own provider adapter and its own
   bounce/failure handling.
 - **Why two tiers instead of one:** a channel's delivery failure (an email provider outage)
-  should never block or slow down the *decision* of who else needs notifying through a channel
+  should never block or slow down the _decision_ of who else needs notifying through a channel
   that's working fine — isolating "decide" from "deliver" means Tier 1 stays fast and reliable even
   when one Tier-2 channel is having a bad day.
 - **Retry:** Tier 1 is Standard (a routing decision, cheap to retry); Tier 2 channels each use
@@ -317,7 +317,7 @@ these belong to one business module:
 - **`platform.maintenance.db-health-check`** — a lightweight scheduled check of table
   bloat/index health on the highest-write-volume tables flagged for partitioning in
   [database-erd.md](./database-erd.md) §14 (`game_events`, `audit_logs`) — Postgres autovacuum
-  handles routine cleanup itself; this job's job is surfacing *when a human should look*, not
+  handles routine cleanup itself; this job's job is surfacing _when a human should look_, not
   replacing autovacuum.
 - **`platform.maintenance.secret-rotation-reminder`** — a scheduled nudge tied to
   [security-architecture.md](./security-architecture.md) §15's rotation policy (annually, or
@@ -334,14 +334,14 @@ Every one of these exists to keep a table from growing unbounded with rows that 
 value once past a threshold — matching the specific cleanup needs already flagged (but not
 scheduled) in [database-erd.md](./database-erd.md):
 
-| Queue | Cleans up | Threshold |
-|---|---|---|
-| `platform.cleanup.sessions` | `identity.sessions` | Past `expires` |
-| `platform.cleanup.verification-tokens` | `identity.verification_tokens` | Past `expires`, or already consumed |
-| `platform.cleanup.refresh-tokens` | `identity.refresh_tokens` | Past `expires_at`, or `revoked_at` set and older than a short grace window (kept briefly post-revocation for reuse-detection forensics, per [security-architecture.md](./security-architecture.md) §2) |
-| `platform.cleanup.notifications` | `notifications.notifications` | `read_at` set and older than a retention window (per [database-erd.md](./database-erd.md) §10's note that retention, not partitioning, is the right answer here) |
-| `platform.cleanup.dlq-archive` | Every queue's DLQ (§5) | Older than the investigation retention window |
-| `platform.cleanup.rate-limit-keys` | *(not actually needed — Redis TTL already expires these natively, per [backend-architecture.md](./backend-architecture.md) §8; listed here only to explicitly rule it out rather than leave it ambiguous)* | — |
+| Queue                                  | Cleans up                                                                                                                                                                                                  | Threshold                                                                                                                                                                                              |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `platform.cleanup.sessions`            | `identity.sessions`                                                                                                                                                                                        | Past `expires`                                                                                                                                                                                         |
+| `platform.cleanup.verification-tokens` | `identity.verification_tokens`                                                                                                                                                                             | Past `expires`, or already consumed                                                                                                                                                                    |
+| `platform.cleanup.refresh-tokens`      | `identity.refresh_tokens`                                                                                                                                                                                  | Past `expires_at`, or `revoked_at` set and older than a short grace window (kept briefly post-revocation for reuse-detection forensics, per [security-architecture.md](./security-architecture.md) §2) |
+| `platform.cleanup.notifications`       | `notifications.notifications`                                                                                                                                                                              | `read_at` set and older than a retention window (per [database-erd.md](./database-erd.md) §10's note that retention, not partitioning, is the right answer here)                                       |
+| `platform.cleanup.dlq-archive`         | Every queue's DLQ (§5)                                                                                                                                                                                     | Older than the investigation retention window                                                                                                                                                          |
+| `platform.cleanup.rate-limit-keys`     | _(not actually needed — Redis TTL already expires these natively, per [backend-architecture.md](./backend-architecture.md) §8; listed here only to explicitly rule it out rather than leave it ambiguous)_ | —                                                                                                                                                                                                      |
 
 - **Retry:** Standard. **Priority:** Normal — none of these are user-facing or time-sensitive.
 - **Idempotency:** every one of these is a `DELETE ... WHERE <threshold condition>` — naturally
@@ -376,7 +376,7 @@ scheduled) in [database-erd.md](./database-erd.md):
   retries — always manual, always logged, only after the root cause is understood (a bad payload,
   a since-fixed bug, a since-recovered third-party outage).
 - **Poison messages:** a job that fails identically and immediately on every attempt (a malformed
-  payload no retry will ever fix) is exactly what the DLQ is *for* — the fix is investigating and
+  payload no retry will ever fix) is exactly what the DLQ is _for_ — the fix is investigating and
   either correcting the data and replaying, or, if the job type itself was wrong, discarding it
   deliberately (a logged decision, not a silent drop). §4's retry ceiling exists specifically so a
   poison message costs at most a few seconds of retries before landing where a human can see it,
@@ -397,24 +397,24 @@ scheduled) in [database-erd.md](./database-erd.md):
 
 ## 16. Full queue catalog index
 
-| Queue | Owner | Retry policy | Priority |
-|---|---|---|---|
-| `media.image.process` | Media | Standard | Normal |
-| `media.video.process` | Media | Standard | Normal (resource-isolated, heavy pool) |
-| `notifications.process` | Notifications | Standard | Normal |
-| `notifications.email.send` | Notifications | Strict | Normal |
-| `notifications.email.bounce` | Notifications | Standard | Normal |
-| `notifications.push.send` | Notifications | Strict | Normal |
-| `statistics.recompute` | Statistics | Standard | Normal |
-| `platform.backup.verify` | Platform | Strict | Normal |
-| `platform.backup.export` | Platform | Standard | Normal |
-| `platform.maintenance.stats-reconciliation` | Platform | Standard | Normal (scheduled) |
-| `platform.maintenance.db-health-check` | Platform | Best-effort | Normal (scheduled) |
-| `platform.maintenance.secret-rotation-reminder` | Platform | Best-effort | Normal (scheduled) |
-| `platform.cleanup.sessions` | Platform | Standard | Normal (scheduled) |
-| `platform.cleanup.verification-tokens` | Platform | Standard | Normal (scheduled) |
-| `platform.cleanup.refresh-tokens` | Platform | Standard | Normal (scheduled) |
-| `platform.cleanup.notifications` | Platform | Standard | Normal (scheduled) |
-| `platform.cleanup.dlq-archive` | Platform | Standard | Normal (scheduled) |
+| Queue                                           | Owner         | Retry policy | Priority                               |
+| ----------------------------------------------- | ------------- | ------------ | -------------------------------------- |
+| `media.image.process`                           | Media         | Standard     | Normal                                 |
+| `media.video.process`                           | Media         | Standard     | Normal (resource-isolated, heavy pool) |
+| `notifications.process`                         | Notifications | Standard     | Normal                                 |
+| `notifications.email.send`                      | Notifications | Strict       | Normal                                 |
+| `notifications.email.bounce`                    | Notifications | Standard     | Normal                                 |
+| `notifications.push.send`                       | Notifications | Strict       | Normal                                 |
+| `statistics.recompute`                          | Statistics    | Standard     | Normal                                 |
+| `platform.backup.verify`                        | Platform      | Strict       | Normal                                 |
+| `platform.backup.export`                        | Platform      | Standard     | Normal                                 |
+| `platform.maintenance.stats-reconciliation`     | Platform      | Standard     | Normal (scheduled)                     |
+| `platform.maintenance.db-health-check`          | Platform      | Best-effort  | Normal (scheduled)                     |
+| `platform.maintenance.secret-rotation-reminder` | Platform      | Best-effort  | Normal (scheduled)                     |
+| `platform.cleanup.sessions`                     | Platform      | Standard     | Normal (scheduled)                     |
+| `platform.cleanup.verification-tokens`          | Platform      | Standard     | Normal (scheduled)                     |
+| `platform.cleanup.refresh-tokens`               | Platform      | Standard     | Normal (scheduled)                     |
+| `platform.cleanup.notifications`                | Platform      | Standard     | Normal (scheduled)                     |
+| `platform.cleanup.dlq-archive`                  | Platform      | Standard     | Normal (scheduled)                     |
 
 17 queues (each with its own DLQ per §5, not separately listed).

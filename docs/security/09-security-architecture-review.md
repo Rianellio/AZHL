@@ -3,7 +3,7 @@
 **Document type:** Architecture Security Review
 **Classification:** Internal — Engineering
 **Review basis:** All AZHL architecture design documents to date (see Review Scope)
-**Status:** Design-stage review — no implementation exists yet; findings apply to the *design*,
+**Status:** Design-stage review — no implementation exists yet; findings apply to the _design_,
 not running code
 
 ---
@@ -48,16 +48,16 @@ after code exists.
 This review covers the following architecture documents, treated as the single source of truth
 for the system as designed:
 
-| Document | Path |
-|---|---|
-| System / Backend Architecture | `.claude/backend-architecture.md` |
-| Database Design (ERD) | `.claude/database-erd.md` |
-| REST API Contract | `.claude/api-specification.md` |
-| Event Catalog | `.claude/event-catalog.md` |
-| Security Architecture | `.claude/security-architecture.md` |
-| BullMQ Architecture | `.claude/bullmq-architecture.md` |
-| Storage (MinIO) Architecture | `.claude/storage-architecture.md` |
-| Observability & Monitoring | `.claude/observability-architecture.md` |
+| Document                      | Path                                    |
+| ----------------------------- | --------------------------------------- |
+| System / Backend Architecture | `.claude/backend-architecture.md`       |
+| Database Design (ERD)         | `.claude/database-erd.md`               |
+| REST API Contract             | `.claude/api-specification.md`          |
+| Event Catalog                 | `.claude/event-catalog.md`              |
+| Security Architecture         | `.claude/security-architecture.md`      |
+| BullMQ Architecture           | `.claude/bullmq-architecture.md`        |
+| Storage (MinIO) Architecture  | `.claude/storage-architecture.md`       |
+| Observability & Monitoring    | `.claude/observability-architecture.md` |
 
 Out of scope: source code (none exists yet), infrastructure-as-code, third-party vendor security
 posture (Cloudinary, Vercel, a future email provider), and any review of `apps/web`'s existing
@@ -79,7 +79,7 @@ Security by Design / Zero Trust principles (verify explicitly, least privilege, 
 
 The architecture's central rule — a module needing data from another module calls its public
 `index.ts` function directly, receiving an `AuthContext` (`{ userId, roles, sessionId }`) resolved
-"by API-layer middleware before a module's function is ever called" — describes *where* an
+"by API-layer middleware before a module's function is ever called" — describes _where_ an
 `AuthContext` is normally constructed, but nothing in any reviewed document prevents **any**
 in-process code from constructing its own `AuthContext`-shaped object and passing it to another
 module's exported function directly. In a single Node process (Stage 1, and still true after the
@@ -91,8 +91,8 @@ or `identity.assignRole(...)` with a fabricated `{ roles: ["ADMIN"] }` context, 
 described in this architecture detects or prevents it.
 
 This is precisely the failure mode "modules must never communicate directly" was meant to close —
-but the rule as designed governs *intent* (use the public interface, not the database), not
-*authority* (prove you're allowed to call it with these privileges). A convention enforced by code
+but the rule as designed governs _intent_ (use the public interface, not the database), not
+_authority_ (prove you're allowed to call it with these privileges). A convention enforced by code
 review is not a security control.
 
 **Risk:** Privilege escalation from any single compromised or buggy module to platform-wide admin
@@ -123,7 +123,7 @@ finding remains open until the architecture in ADR-001 is actually built and its
 **Affected documents:** `backend-architecture.md` §4–§5; `event-catalog.md` (all sections)
 
 The `EventBus` interface (`publish<T>(event)`, `subscribe<T>(eventType, handler)`) has no concept
-of *who* is allowed to publish *which* event type. At Stage 1 (`InMemoryEventBus`), any module
+of _who_ is allowed to publish _which_ event type. At Stage 1 (`InMemoryEventBus`), any module
 holding a reference to the bus can publish any event — including identity-sensitive ones such as
 `user.roles_changed` or `season.finished`, which materially affect other modules' state
 (`event-catalog.md` §4–§5). At Stage 3, the migration plan (`backend-architecture.md` §5) specifies
@@ -209,7 +209,7 @@ that blocklist. A user demoted from `ADMIN` to `FAN` (e.g. because they were cau
 or their account is suspected compromised but not yet fully deactivated) retains a valid,
 `ADMIN`-scoped access token for up to its full remaining lifetime (§1's own stated 15 minutes) after
 the demotion. §3 acknowledges the general JWT-staleness tradeoff but frames it only around the
-short lifetime being "an accepted tradeoff," without addressing that a *deliberate, known-urgent*
+short lifetime being "an accepted tradeoff," without addressing that a _deliberate, known-urgent_
 role change (as opposed to routine claim staleness) should not wait out that window at all.
 
 **Required mitigation:** `user.roles_changed` must also write to the same revocation blocklist as
@@ -219,7 +219,7 @@ role change (as opposed to routine claim staleness) should not wait out that win
 [ADR-004: H-1 Remediation](../adr/ADR-004-H-1-remediation.md) — closer analysis found that this
 finding's own suggested fix ("write to the same blocklist") does not actually work: a jti-blocklist
 can only revoke a specifically-known token, and Identity has no record of which `jti` is currently
-live for a user at role-change time. This also means the *existing* `user.deactivated` case had the
+live for a user at role-change time. This also means the _existing_ `user.deactivated` case had the
 identical latent problem, not only `user.roles_changed`. The real fix adds a second, complementary
 mechanism — a per-user "not-before" timestamp, checked against each token's issue time — triggered
 **synchronously** inside the same privileged operation that changes the role (not via the
@@ -336,7 +336,7 @@ convenience feature) are classic SSRF vectors, and the architecture has no state
 when such a feature is eventually proposed.
 
 **Recommendation:** Add an explicit SSRF policy to `security-architecture.md` now, even in the
-absence of a concrete feature that needs it today, so the *next* feature proposal is designed
+absence of a concrete feature that needs it today, so the _next_ feature proposal is designed
 against a standard rather than reviewed for SSRF after the fact.
 
 ---
@@ -359,8 +359,8 @@ legitimate requirement) to §5's security-header list.
 **Affected documents:** `api-specification.md` §6 (`POST /v1/games/{id}/events`), §1.7;
 `event-catalog.md` §2.4
 
-`event-catalog.md` §2.4 carefully designs idempotency for *event consumption*. No equivalent
-design exists for the *originating API write* — a network-flaky scorekeeping client retrying
+`event-catalog.md` §2.4 carefully designs idempotency for _event consumption_. No equivalent
+design exists for the _originating API write_ — a network-flaky scorekeeping client retrying
 `POST /v1/games/{id}/events` after a timed-out (but actually-succeeded) request has no
 architectural guard against recording the same goal twice at the point of origin, before any event
 is even published.
@@ -393,7 +393,7 @@ in-process authorization context is not currently verifiable end-to-end.
 **Affected documents:** `database-erd.md` §4 (`refresh_tokens.token_hash`);
 `security-architecture.md` §2, §8, §21
 
-§8 correctly specifies Argon2id for *passwords* (low-entropy secrets, needing a slow, memory-hard
+§8 correctly specifies Argon2id for _passwords_ (low-entropy secrets, needing a slow, memory-hard
 function). §2 and §21 specify that refresh tokens and API keys are "hashed at rest, exactly like a
 password" — but a refresh token or API key is a high-entropy, machine-generated secret, for which a
 deliberately slow memory-hard hash is unnecessary overhead at best and a self-inflicted
@@ -518,20 +518,20 @@ ACL, auth token on the scrape endpoint, mTLS) is left unspecified — the requir
 
 ## Trust Boundary Analysis
 
-| Boundary | Current control | Adequacy | Residual risk |
-|---|---|---|---|
-| Browser ↔ `apps/web` | TLS, CSRF (synchronizer token), CSP, input validation | Adequate, pending M-2 (clickjacking) | Low once M-2 closed |
-| Mobile/API client ↔ API layer | JWT (RS256) + refresh rotation | Strong mechanism; undermined by H-2/H-3 | High until H-2/H-3 resolved |
-| API layer ↔ business module | `AuthContext` passed by convention | **Not enforced as a real boundary** | Critical — see C-1. Remediation designed ([ADR-001](../adr/ADR-001-inter-module-trust.md)); implementation pending |
-| Module ↔ Module (Event Bus) | Publish/subscribe, no producer ACL | **Not enforced as a real boundary** | Critical — see C-2. Remediation designed ([ADR-002](../adr/ADR-002-event-bus-trust.md)); implementation pending |
-| Module ↔ its own Postgres schema | Least-privilege DB role per schema | Well-designed | Low |
-| Any component ↔ Redis | ACL authentication, TLS, network isolation, trust-tiered instance split (design only) | Previously **unhardened** | Critical — see C-3. Remediation designed ([ADR-003](../adr/ADR-003-redis-security.md)); implementation pending |
-| API ↔ Object storage | Signed URLs, private-by-default buckets, CDN origin lock | Well-designed | Low, pending M-1 (SSRF on any future URL-import feature) |
-| Third-party API key holder ↔ Public API | Hashed key, scoped rate limit, RBAC-mapped context | Well-designed on paper | Not yet implementable safely until C-1/C-2 resolved (a key's `AuthContext` flows through the same unverified path) |
+| Boundary                                | Current control                                                                       | Adequacy                                | Residual risk                                                                                                      |
+| --------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Browser ↔ `apps/web`                    | TLS, CSRF (synchronizer token), CSP, input validation                                 | Adequate, pending M-2 (clickjacking)    | Low once M-2 closed                                                                                                |
+| Mobile/API client ↔ API layer           | JWT (RS256) + refresh rotation                                                        | Strong mechanism; undermined by H-2/H-3 | High until H-2/H-3 resolved                                                                                        |
+| API layer ↔ business module             | `AuthContext` passed by convention                                                    | **Not enforced as a real boundary**     | Critical — see C-1. Remediation designed ([ADR-001](../adr/ADR-001-inter-module-trust.md)); implementation pending |
+| Module ↔ Module (Event Bus)             | Publish/subscribe, no producer ACL                                                    | **Not enforced as a real boundary**     | Critical — see C-2. Remediation designed ([ADR-002](../adr/ADR-002-event-bus-trust.md)); implementation pending    |
+| Module ↔ its own Postgres schema        | Least-privilege DB role per schema                                                    | Well-designed                           | Low                                                                                                                |
+| Any component ↔ Redis                   | ACL authentication, TLS, network isolation, trust-tiered instance split (design only) | Previously **unhardened**               | Critical — see C-3. Remediation designed ([ADR-003](../adr/ADR-003-redis-security.md)); implementation pending     |
+| API ↔ Object storage                    | Signed URLs, private-by-default buckets, CDN origin lock                              | Well-designed                           | Low, pending M-1 (SSRF on any future URL-import feature)                                                           |
+| Third-party API key holder ↔ Public API | Hashed key, scoped rate limit, RBAC-mapped context                                    | Well-designed on paper                  | Not yet implementable safely until C-1/C-2 resolved (a key's `AuthContext` flows through the same unverified path) |
 
 The two "not enforced as a real boundary" rows are the review's central concern: everywhere else,
 the documents describe a real mechanism with a specific, assessable strength. At the module and
-event boundaries, they describe an *intent* with no corresponding mechanism.
+event boundaries, they describe an _intent_ with no corresponding mechanism.
 
 ---
 
@@ -552,7 +552,7 @@ second, independent layer if that point is ever bypassed or buggy.
 
 Permission removal (§4 of `security-architecture.md`) is described as needing prior review of who
 relies on a permission, via audit logs — this is sound guidance but is not, as written, an
-*enforced* gate (nothing stops a permission removal from shipping without that review actually
+_enforced_ gate (nothing stops a permission removal from shipping without that review actually
 happening).
 
 ---
@@ -565,7 +565,7 @@ ASVS Level 2 expectations. Refresh token rotation with reuse detection (`securit
 §2) is a genuinely strong design choice, not a default one — many systems skip reuse detection
 entirely.
 
-The findings in this area (H-1, H-2, H-3, H-4, M-5) are all about the *edges* of an otherwise solid
+The findings in this area (H-1, H-2, H-3, H-4, M-5) are all about the _edges_ of an otherwise solid
 design: what happens on revocation timing, on infrastructure failure, on a self-declared client
 type, and on a token-hashing detail left ambiguous — not about the core mechanism, which is sound.
 
@@ -583,18 +583,18 @@ this precisely).
 
 Assessed against the OWASP API Security Top 10 (2023):
 
-| Category | Assessment |
-|---|---|
-| API1 Broken Object Level Authorization | Partially addressed (`Self`/RBAC per endpoint); no resource-instance ACLs, explicitly deferred as a documented future need — acceptable for current scope |
-| API2 Broken Authentication | Strong mechanism overall; see H-1 through H-4 |
-| API3 Broken Object Property Level Authorization | Risk not explicitly addressed: generic "any subset of `POST`'s fields" language on `PATCH` endpoints must be implemented as an explicit allow-list per field, never a raw object merge, to avoid mass-assignment when these are built |
-| API4 Unrestricted Resource Consumption | Rate limiting exists; concrete limits explicitly deferred to implementation time (acceptable as a design placeholder, but must not ship without real numbers, see Production Readiness); see also M-7 (pagination) |
-| API5 Broken Function Level Authorization | Well-designed — endpoint-to-role mapping is explicit and complete in the index (`api-specification.md` §14) |
-| API6 Unrestricted Access to Sensitive Business Flows | Password-reset/registration flows need explicit per-flow abuse limits (beyond generic rate limiting) — not separately called out in the current design |
-| API7 Server-Side Request Forgery | Absent — see M-1 |
-| API8 Security Misconfiguration | See C-3 (Redis — design remediated by [ADR-003](../adr/ADR-003-redis-security.md), not yet implemented), H-5 (dependencies) |
-| API9 Improper Inventory Management | Well-designed — versioning policy and full endpoint index are exemplary |
-| API10 Unsafe Consumption of APIs | Third-party webhook consumption (e.g. email bounce webhooks, `bullmq-architecture.md` §8) does not specify webhook signature verification — a forged bounce webhook could currently disable a targeted user's notification channel |
+| Category                                             | Assessment                                                                                                                                                                                                                            |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API1 Broken Object Level Authorization               | Partially addressed (`Self`/RBAC per endpoint); no resource-instance ACLs, explicitly deferred as a documented future need — acceptable for current scope                                                                             |
+| API2 Broken Authentication                           | Strong mechanism overall; see H-1 through H-4                                                                                                                                                                                         |
+| API3 Broken Object Property Level Authorization      | Risk not explicitly addressed: generic "any subset of `POST`'s fields" language on `PATCH` endpoints must be implemented as an explicit allow-list per field, never a raw object merge, to avoid mass-assignment when these are built |
+| API4 Unrestricted Resource Consumption               | Rate limiting exists; concrete limits explicitly deferred to implementation time (acceptable as a design placeholder, but must not ship without real numbers, see Production Readiness); see also M-7 (pagination)                    |
+| API5 Broken Function Level Authorization             | Well-designed — endpoint-to-role mapping is explicit and complete in the index (`api-specification.md` §14)                                                                                                                           |
+| API6 Unrestricted Access to Sensitive Business Flows | Password-reset/registration flows need explicit per-flow abuse limits (beyond generic rate limiting) — not separately called out in the current design                                                                                |
+| API7 Server-Side Request Forgery                     | Absent — see M-1                                                                                                                                                                                                                      |
+| API8 Security Misconfiguration                       | See C-3 (Redis — design remediated by [ADR-003](../adr/ADR-003-redis-security.md), not yet implemented), H-5 (dependencies)                                                                                                           |
+| API9 Improper Inventory Management                   | Well-designed — versioning policy and full endpoint index are exemplary                                                                                                                                                               |
+| API10 Unsafe Consumption of APIs                     | Third-party webhook consumption (e.g. email bounce webhooks, `bullmq-architecture.md` §8) does not specify webhook signature verification — a forged bounce webhook could currently disable a targeted user's notification channel    |
 
 ---
 
@@ -682,7 +682,7 @@ third-party data-handling review, not the core design.
 
 ## Production Readiness
 
-**Not production-ready as currently specified.** This assessment is about the *design*, not
+**Not production-ready as currently specified.** This assessment is about the _design_, not
 effort remaining — most of what's needed is clarification and a small number of concrete
 mechanism choices, not a redesign.
 
@@ -744,6 +744,7 @@ Verification checklist for implementation sign-off, organized by review area. Th
 additive to (not a replacement for) each source document's own design.
 
 **Trust boundaries**
+
 - [ ] `AuthContext`/Principal cannot be constructed outside the designated middleware factory
       (design: [ADR-001](../adr/ADR-001-inter-module-trust.md); not yet implemented)
 - [ ] `packages/platform/security-context`'s mint/bind path is unreachable from any package other
@@ -766,6 +767,7 @@ additive to (not a replacement for) each source document's own design.
       plaintext, verified by inspecting the raw stored value (ADR-003 §7, §8, §18)
 
 **Authentication**
+
 - [ ] `user.roles_changed` and `user.deactivated` both write a `revocation:not-before:{userId}`
       key synchronously, inside the same operation that changes Postgres — not via the async event
       (design: [ADR-004](../adr/ADR-004-H-1-remediation.md); not yet implemented)
@@ -780,23 +782,28 @@ additive to (not a replacement for) each source document's own design.
 - [ ] Refresh tokens and API keys are hashed with a fast cryptographic hash, not Argon2id
 
 **Authorization**
+
 - [ ] Every write endpoint's field-level updates are implemented as an explicit allow-list, never a raw merge
 - [ ] A permission removal cannot ship without a preceding audit-log-based usage check
 
 **API security**
+
 - [ ] Idempotency-key support exists on live game-event recording at minimum
 - [ ] `page` query parameter has an enforced upper bound or the endpoint uses cursor pagination
 - [ ] Every third-party webhook consumer verifies the webhook's signature before acting on it
 
 **Infrastructure**
+
 - [ ] A dependency vulnerability scan runs in CI with a defined patch SLA
 - [ ] A managed WAF/edge layer sits in front of the application in every real environment
 - [ ] A scheduled job verifies cross-schema ID references still resolve
 
 **Storage**
+
 - [ ] Signed upload policies enforce a maximum content length at the storage layer, not only at request time
 
 **Observability**
+
 - [ ] Public health endpoints return a bare status code with no dependency-level detail
 - [ ] `/metrics` is confirmed unreachable from outside the monitoring network in every environment
 
@@ -804,26 +811,26 @@ additive to (not a replacement for) each source document's own design.
 
 ## Final Security Readiness Score
 
-| Category | Score (0–10) | Rationale |
-|---|---|---|
-| Authentication design | 7 | Strong core mechanism (Argon2id, TOTP, refresh rotation); edge-case gaps (H-1–H-4) |
-| Authorization design | 6 | Sound RBAC model undermined by unverifiable execution context (C-1) |
-| API contract security | 7 | Strong versioning/inventory discipline; SSRF/idempotency/webhook gaps |
-| Event-driven architecture | 4 | No producer authentication at any stage (C-2) — the single lowest-scoring area |
-| Infrastructure hardening | 5 | Good app-level design; Redis unhardened (C-3), no edge layer (M-6) |
-| Storage security | 8 | Well-reasoned public/private resolution; one enforcement gap |
-| Observability & audit | 8 | Genuinely strong audit-log and correlation design; minor disclosure gaps |
+| Category                  | Score (0–10) | Rationale                                                                          |
+| ------------------------- | ------------ | ---------------------------------------------------------------------------------- |
+| Authentication design     | 7            | Strong core mechanism (Argon2id, TOTP, refresh rotation); edge-case gaps (H-1–H-4) |
+| Authorization design      | 6            | Sound RBAC model undermined by unverifiable execution context (C-1)                |
+| API contract security     | 7            | Strong versioning/inventory discipline; SSRF/idempotency/webhook gaps              |
+| Event-driven architecture | 4            | No producer authentication at any stage (C-2) — the single lowest-scoring area     |
+| Infrastructure hardening  | 5            | Good app-level design; Redis unhardened (C-3), no edge layer (M-6)                 |
+| Storage security          | 8            | Well-reasoned public/private resolution; one enforcement gap                       |
+| Observability & audit     | 8            | Genuinely strong audit-log and correlation design; minor disclosure gaps           |
 
 **Overall Security Readiness Score: 6.1 / 10 — Design shows strong security judgment in most
 areas; three unresolved Critical findings (module-boundary trust, event-bus trust, Redis hardening)
 must be closed before implementation begins.**
 
-This score reflects a *design*, not a deployed system — it is expected to rise substantially once
+This score reflects a _design_, not a deployed system — it is expected to rise substantially once
 the Required Architecture Changes above are incorporated, since none of the Critical or High
 findings require abandoning any existing design decision, only completing one.
 
 ---
 
-*This document should be revisited and re-scored after the Required Architecture Changes are
+_This document should be revisited and re-scored after the Required Architecture Changes are
 incorporated into their respective source documents, and again before any production go-live
-decision.*
+decision._

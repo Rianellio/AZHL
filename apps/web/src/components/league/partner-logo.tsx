@@ -25,7 +25,7 @@ export function PartnerLogo({ partner }: { partner: Partner }) {
           className="h-full w-full object-contain"
         />
       </div>
-      <span className="text-center text-xs font-semibold uppercase tracking-wide text-foreground-secondary">
+      <span className="text-foreground-secondary text-center text-xs font-semibold uppercase tracking-wide">
         {partner.name}
       </span>
     </div>

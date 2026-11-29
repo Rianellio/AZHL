@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  formatCount,
-  formatGoalsAgainstAverage,
-  formatSavePercentage,
-} from "./stat-format";
+import { formatCount, formatGoalsAgainstAverage, formatSavePercentage } from "./stat-format";
 
 describe("stat-format", () => {
   describe("formatCount", () => {

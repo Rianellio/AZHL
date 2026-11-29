@@ -88,5 +88,5 @@ against guesses, and guesses about unfinished product requirements are far more 
 wrong — and far more expensive to unwind — than a missing folder boundary would be to add later.
 So: structure is cheap now and expensive later, and gets built early. Logic shaped by
 requirements that don't exist yet is expensive now and gets deferred to its actual phase — see
-[future-services.md](./future-services.md) for what's being deliberately *not* decided yet
+[future-services.md](./future-services.md) for what's being deliberately _not_ decided yet
 versus what's already planned in detail for when those phases arrive.

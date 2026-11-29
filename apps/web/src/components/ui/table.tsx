@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="w-full overflow-x-auto rounded-lg border border-border-subtle">
+    <div className="border-border-subtle w-full overflow-x-auto rounded-lg border">
       <table className={cn("w-full border-collapse text-sm", className)} {...props} />
     </div>
   );
@@ -16,7 +16,7 @@ export function TableHead({ className, ...props }: React.HTMLAttributes<HTMLTabl
 }
 
 export function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className={cn("divide-y divide-border-subtle", className)} {...props} />;
+  return <tbody className={cn("divide-border-subtle divide-y", className)} {...props} />;
 }
 
 export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {

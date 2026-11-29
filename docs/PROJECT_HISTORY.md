@@ -4,7 +4,7 @@ A chronological record of how AZHL was actually built, reconstructed from git hi
 modification timestamps (git commit metadata for committed work; filesystem mtimes for the
 substantial uncommitted body of work that follows it — noted explicitly per entry). This is an
 engineering log, not a narrative summary: each entry states what changed, why, and what it
-established for later work. For the *current* state this history led to, see
+established for later work. For the _current_ state this history led to, see
 [PROJECT_STATE.md](./PROJECT_STATE.md). For the reasoning behind any specific decision named
 below, see its ADR in [DECISIONS.md](./DECISIONS.md).
 
@@ -17,6 +17,7 @@ below, see its ADR in [DECISIONS.md](./DECISIONS.md).
 everything real that exists today.
 
 What this commit established:
+
 - The pnpm + Turborepo monorepo shape (ADR-001): `apps/{web,admin,mobile-api}`,
   `packages/{database,types,utils,ui,config}`.
 - The full `.claude/` knowledge base as it existed at Phase 0/1 completion — 16 documents plus 12
@@ -72,6 +73,7 @@ reconstructed from filesystem modification timestamps. This is the single larges
 unrecorded engineering work in the project.
 
 ### 2026-07-24 — Mock-data infrastructure, hero section, first Phase 2 services
+
 The session that began this expansion first solved a real design problem: the approved AZHL
 mockups included UI sections (player stats, team news, partners) with no backing Prisma model.
 Rather than blocking on a schema that was out of scope for the current roadmap phase, the decision
@@ -79,15 +81,17 @@ was made (ADR-706) to build `apps/web/src/lib/mock/*` — deterministic, ID-seed
 explicitly firewalled from ever being imported by `lib/server/services/*` or `app/api/**`
 ([PROJECT_RULES.md](./PROJECT_RULES.md) R-104/R-105). `mock/README.md`, `mock/seed-hash.ts`
 (the seeding utility every later generator depends on), and `mock/partners.ts` were the first
-three files, immediately followed by the first *real* Phase 2 service work:
+three files, immediately followed by the first _real_ Phase 2 service work:
 `player.service.ts` and `team.service.ts` — both genuine Prisma-backed services, not mock,
 established the same session. The `hero.tsx`/`hero-visual.tsx` components and the first
 `players/page.tsx` were also built this day.
 
 ### 2026-07-25 — Teams directory page
+
 `teams/page.tsx` — the team-listing page, consuming `team.service.ts` from the day before.
 
 ### 2026-07-26 — Team detail, player detail, and their supporting components
+
 The largest single day of this expansion. Real team-brand-logo assets (`buta.png`, `gala.png`,
 `qartal.png`, `ulduz.png`) were added, alongside `team-logos.ts` (a lookup helper) and
 `team-logo.tsx`. `teams/[slug]/page.tsx` (team detail) and `players/[id]/page.tsx` (player
@@ -100,10 +104,12 @@ doesn't support (`player-bio.ts`, `player-stats.ts`, `rink-positions.ts`). Suppo
 modification most likely backfilling richer data to support the new pages).
 
 ### 2026-07-27 — Brand identity
+
 `apps/web/public/brand/azhl-logo.png` (the league's own logo, distinct from team logos) and
 `hero-logo.tsx` — the smallest day of this span, focused on brand asset integration.
 
 ### 2026-07-28 — League page, schedule calendar, stats page, contacts page
+
 The final day of this expansion, closing out four more Phase 2/3-adjacent surfaces in one session:
 `league/page.tsx`, `schedule-calendar.tsx` (a richer schedule view than Phase 1's `ScheduleList`),
 `stats/page.tsx` with `stat-leaderboard-card.tsx` and a new `goalie-stats.ts` mock generator, and
@@ -118,7 +124,7 @@ last time before this document's creation: `globals.css`, `schedule/page.tsx`,
 [KNOWN_ISSUES.md AZ-A1](./KNOWN_ISSUES.md#az-a1--frontend-built-ahead-of-the-documented-roadmap-phase)
 for the resulting process-integrity issue this creates, and
 [IMPLEMENTATION_ORDER.md](./IMPLEMENTATION_ORDER.md) §3–§4 for how Phase 2/3 are now redefined in
-terms of *remaining* (mock-data-replacement) work rather than from-scratch work.
+terms of _remaining_ (mock-data-replacement) work rather than from-scratch work.
 
 ---
 
@@ -126,7 +132,7 @@ terms of *remaining* (mock-data-replacement) work rather than from-scratch work.
 
 A single continuous session (15:57 through 22:55, over 7 hours) produced eight large architecture
 documents plus an independent security review of them — the second-largest body of unrecorded work
-in the project, and the one that most changed the *shape* of AZHL's documented (if not yet built)
+in the project, and the one that most changed the _shape_ of AZHL's documented (if not yet built)
 future.
 
 **Why this session happened:** `.claude/architecture.md` (from `baf42c0`) established the Phase
@@ -174,7 +180,7 @@ security review, run against all eight documents above, scored against OWASP ASV
 OWASP Top 10, and the OWASP API Security Top 10. Found 3 Critical, 6 High, 8 Medium, and 5 Low
 severity findings — overall readiness score 6.1/10 — concentrated in one central theme: the modular
 monolith's core promise ("modules must never communicate directly") is enforced entirely by
-*convention* in the documents as written, with no *technical* control preventing a module from
+_convention_ in the documents as written, with no _technical_ control preventing a module from
 fabricating authorization or forging an event's origin. See
 [KNOWN_ISSUES.md](./KNOWN_ISSUES.md#security) for every finding, and ADR-408 in
 [DECISIONS.md](./DECISIONS.md) for the one finding (M-5, refresh-token hashing) that reads as a

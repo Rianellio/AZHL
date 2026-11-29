@@ -57,14 +57,14 @@ export type ApiResponse<T> = ApiSuccess<T> | ApiError;
 
 ## Status codes
 
-| Status | Meaning | Example |
-|---|---|---|
-| `200` | Successful read | `GET /api/v1/standings` |
-| `201` | Resource created (future write endpoints, Phase 4+) | `POST /api/v1/news` (admin, future) |
-| `400` | Malformed request (bad query param shape) | `?page=notanumber` |
-| `404` | Resource not found | `GET /api/v1/news/does-not-exist` |
-| `422` | Well-formed request, semantically invalid (validation failure on a future write) | Missing required field on create |
-| `500` | Unhandled/unexpected error | Database unreachable |
+| Status | Meaning                                                                          | Example                             |
+| ------ | -------------------------------------------------------------------------------- | ----------------------------------- |
+| `200`  | Successful read                                                                  | `GET /api/v1/standings`             |
+| `201`  | Resource created (future write endpoints, Phase 4+)                              | `POST /api/v1/news` (admin, future) |
+| `400`  | Malformed request (bad query param shape)                                        | `?page=notanumber`                  |
+| `404`  | Resource not found                                                               | `GET /api/v1/news/does-not-exist`   |
+| `422`  | Well-formed request, semantically invalid (validation failure on a future write) | Missing required field on create    |
+| `500`  | Unhandled/unexpected error                                                       | Database unreachable                |
 
 Route handlers must not return `200` with an `error` body, or a non-2xx with a `data` body — pick
 the status that matches the branch of `ApiResponse<T>` being returned.

@@ -11,9 +11,9 @@ motion... never as decoration") rather than incidental polish.
 Two named easing curves, two duration bands — everything animated in AZHL picks from this set
 rather than inventing a one-off duration/curve per component:
 
-| Token | Duration | Cubic-bezier | Character | Usage |
-|---|---|---|---|---|
-| `ease-out-quick` | 150ms | `cubic-bezier(0.4, 0, 0.2, 1)` | Snappy, physical, immediate | Hover, press/active, focus ring appearance, toggle/switch state, tooltip show |
+| Token                | Duration  | Cubic-bezier                    | Character                    | Usage                                                                                                   |
+| -------------------- | --------- | ------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `ease-out-quick`     | 150ms     | `cubic-bezier(0.4, 0, 0.2, 1)`  | Snappy, physical, immediate  | Hover, press/active, focus ring appearance, toggle/switch state, tooltip show                           |
 | `ease-out-cinematic` | 400-600ms | `cubic-bezier(0.16, 1, 0.3, 1)` | Fast start, long soft settle | Page transitions, section/hero entrances, data reveals (standings rows staggering in, a score updating) |
 
 `ease-out-quick` mirrors direct manipulation — the user pressed something, the response is
@@ -46,11 +46,7 @@ export function SectionReveal({ children }: { children: React.ReactNode }) {
     <motion.div
       initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={
-        shouldReduceMotion
-          ? { duration: 0 }
-          : { duration: 0.5, ease: [0.16, 1, 0.3, 1] }
-      }
+      transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
     >
       {children}
     </motion.div>
@@ -92,7 +88,7 @@ a stated product pillar and a janky "cinematic" entrance is worse than no entran
 
 ## Glassmorphism and blur — performance angle
 
-[design-system.md](./design-system.md#glassmorphism) covers *where* glassmorphism is allowed
+[design-system.md](./design-system.md#glassmorphism) covers _where_ glassmorphism is allowed
 (nav bar, score overlays) and forbidden (article bodies, tables, cards, any large content
 surface). The performance reason belongs here: `backdrop-filter: blur(...)` is one of the most
 expensive properties a browser can composite, because it has to sample and blur everything behind

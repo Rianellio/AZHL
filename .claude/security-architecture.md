@@ -49,10 +49,10 @@ Auth.js's own cookie session (§7). Conflating the two would mean reinventing se
 badly; keeping them separate means each does the thing it's actually good at.
 
 - **Algorithm: RS256 (asymmetric), not HS256.** A symmetric secret (HS256) would have to be shared
-  with every service that needs to *verify* a token, which is fine for one monolith but becomes a
+  with every service that needs to _verify_ a token, which is fine for one monolith but becomes a
   real liability the moment a module is extracted per
   [backend-architecture.md](./backend-architecture.md) §5 — every extracted service would hold a
-  secret capable of *forging* tokens, not just checking them. RS256 means only Identity holds the
+  secret capable of _forging_ tokens, not just checking them. RS256 means only Identity holds the
   private signing key; every other module/service verifies with the public key alone, which is
   safe to distribute widely.
 - **Claims:** `sub` (userId), `roles` (current role names, embedded so most requests don't need a
@@ -88,7 +88,7 @@ badly; keeping them separate means each does the thing it's actually good at.
 
 Fully schema-designed already in [database-erd.md](./database-erd.md) §4
 (`identity.refresh_tokens` — hashed storage, `revoked_at`, one row per device). This section adds
-the *behavioral* policy on top of that shape.
+the _behavioral_ policy on top of that shape.
 
 - **Rotation on every use.** Each call to `POST /v1/auth/refresh`
   ([api-specification.md](./api-specification.md) §2) issues a **new** refresh token and
@@ -148,17 +148,17 @@ operational details those left open.
   [backend-architecture.md](./backend-architecture.md) §12 — restated here because permission
   strings are as much a security artifact as a data model one; a typo'd permission string that
   silently never matches anything is a security bug (a check that always fails closed is safe;
-  one that's misspelled on both the check *and* the grant side and happens to match is an accident,
+  one that's misspelled on both the check _and_ the grant side and happens to match is an accident,
   not a design).
 - **Additive by default, same discipline as API versioning**
   ([api-specification.md](./api-specification.md) §1.1): adding a new permission string is always
-  safe; *removing* one from a role that's currently relied on is the kind of change that needs the
+  safe; _removing_ one from a role that's currently relied on is the kind of change that needs the
   same care as a breaking API change — audit who currently exercises it (via `audit_logs`, §14)
   before removing.
 - **No resource-instance-level permissions in Phase 1's design** — permissions are checked at the
-  *type* level ("can this user publish news at all") plus the `Self`/ownership check
+  _type_ level ("can this user publish news at all") plus the `Self`/ownership check
   ([api-specification.md](./api-specification.md) §1.3) for "is this specifically their own
-  resource." A finer per-instance ACL system (e.g. "this editor can only edit *this* team's news")
+  resource." A finer per-instance ACL system (e.g. "this editor can only edit _this_ team's news")
   is real future scalability territory, deliberately not designed now since nothing in the current
   product shape needs it — adding it later is a `permissions`/`role_permissions` schema extension,
   not a redesign.
@@ -195,13 +195,13 @@ operational details those left open.
 Extends [backend-architecture.md](./backend-architecture.md) §8/§16's Redis sliding-window limiter
 with concrete tiering:
 
-| Endpoint class | Example | Limit posture |
-|---|---|---|
-| Auth — credential-guessing surface | `POST /v1/auth/login` | Strictest — a handful of attempts per IP *and* per account per minute, whichever is hit first, to blunt both distributed and targeted brute force |
-| Auth — abuse-prone but not guessable | `POST /v1/auth/register`, `/v1/auth/verify-email`, `password_reset_requested` | Strict, per-IP and per-email, to stop signup spam and reset-email flooding of a real user |
-| Authenticated writes | `POST/PATCH/DELETE` under `Role: EDITOR+`/`ADMIN` | Moderate, per-user — these callers are identified and accountable (§14), so limits exist to blunt automation/bugs, not malice specifically |
-| Public reads | `GET /v1/teams`, `/v1/standings`, etc. | Generous, per-IP — the goal is protecting shared capacity from a runaway client, not gatekeeping legitimate traffic |
-| Third-party API key (Future) | any `API Key`-level call | Per-key, tier-configurable — a paid/trusted key gets a higher ceiling than a free one, enforced at the same middleware layer, not a separate system |
+| Endpoint class                       | Example                                                                       | Limit posture                                                                                                                                       |
+| ------------------------------------ | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth — credential-guessing surface   | `POST /v1/auth/login`                                                         | Strictest — a handful of attempts per IP _and_ per account per minute, whichever is hit first, to blunt both distributed and targeted brute force   |
+| Auth — abuse-prone but not guessable | `POST /v1/auth/register`, `/v1/auth/verify-email`, `password_reset_requested` | Strict, per-IP and per-email, to stop signup spam and reset-email flooding of a real user                                                           |
+| Authenticated writes                 | `POST/PATCH/DELETE` under `Role: EDITOR+`/`ADMIN`                             | Moderate, per-user — these callers are identified and accountable (§14), so limits exist to blunt automation/bugs, not malice specifically          |
+| Public reads                         | `GET /v1/teams`, `/v1/standings`, etc.                                        | Generous, per-IP — the goal is protecting shared capacity from a runaway client, not gatekeeping legitimate traffic                                 |
+| Third-party API key (Future)         | any `API Key`-level call                                                      | Per-key, tier-configurable — a paid/trusted key gets a higher ceiling than a free one, enforced at the same middleware layer, not a separate system |
 
 A limited request always returns `429 RATE_LIMITED` with a `Retry-After` header — never a silent
 drop, so a well-behaved client can back off correctly instead of hammering a wall. Rate-limit
@@ -229,7 +229,7 @@ section's design assumes rather than re-derives.
   same `jti`-blocklist machinery §1 already needs for mobile — and the browser path has no
   bandwidth-cost reason to avoid a DB lookup the way a mobile client does, so there's no real
   upside to giving up instant revocation for it.
-- **Why not pure Postgres, no cache:** at scale, a session check on *every* request hitting
+- **Why not pure Postgres, no cache:** at scale, a session check on _every_ request hitting
   Postgres directly is exactly the kind of avoidable load
   [backend-architecture.md](./backend-architecture.md) §8 already flags Redis for.
 - **Shape:** session data cached in Redis keyed by session token, TTL matching the session's own
@@ -239,7 +239,7 @@ section's design assumes rather than re-derives.
   Postgres first, then invalidates/updates the Redis entry — Postgres is never allowed to disagree
   with the cache for longer than one write's round trip.
 - **Instant revocation property:** deleting a Redis session key (on logout, on `user.deactivated`,
-  on suspected compromise) takes effect on the *next* request, unlike a JWT which remains valid
+  on suspected compromise) takes effect on the _next_ request, unlike a JWT which remains valid
   until `exp` — this is the concrete advantage a cookie-session + Redis-cache design has over pure
   JWT for the browser, and the reason the two auth mechanisms (§1 vs. this section) are
   deliberately not unified into one.
@@ -257,8 +257,8 @@ section's design assumes rather than re-derives.
   hand-rolled or shared salt.
 - **Pepper (defense in depth, optional but recommended):** an additional secret, held only in
   environment configuration (§16), mixed into the hash input alongside the per-password salt. A
-  stolen *database* dump alone is insufficient to crack any password without also having
-  compromised the *application's* secret store — a meaningfully higher bar than a DB leak alone.
+  stolen _database_ dump alone is insufficient to crack any password without also having
+  compromised the _application's_ secret store — a meaningfully higher bar than a DB leak alone.
 - **Never log, never include in any event payload or audit log detail** — `user.password_changed`
   (§Identity events, [event-catalog.md](./event-catalog.md)) carries only `userId`/`changedAt`,
   never the hash, by design already stated there and restated here as a hard security invariant,
@@ -314,8 +314,8 @@ doesn't apply.
   origin allowlist — **never** a wildcard `*` on any endpoint that reads a cookie or accepts
   credentials, without exception.
 - **Future public API, `Public`-level read-only `GET` endpoints**
-  ([api-specification.md](./api-specification.md) §1.3): a wildcard origin is acceptable *here
-  specifically* — these endpoints require no credential and expose nothing sensitive by definition
+  ([api-specification.md](./api-specification.md) §1.3): a wildcard origin is acceptable _here
+  specifically_ — these endpoints require no credential and expose nothing sensitive by definition
   (that's what `Public` means), so there's no cross-origin secret to protect. Drawing this
   distinction explicitly avoids both mistakes: blanket-wildcard CORS (unsafe for anything
   authenticated) and blanket-locked-down CORS (breaks the entire point of a public API for
@@ -363,7 +363,7 @@ Fully schema-designed in [database-erd.md](./database-erd.md) §11 and behaviora
 [event-catalog.md](./event-catalog.md) §12 (which events produce a row, which don't, and why) —
 this section adds the security framing on top:
 
-- **Audit logging is a *detective* control, not a *preventive* one** — it doesn't stop a bad
+- **Audit logging is a _detective_ control, not a _preventive_ one** — it doesn't stop a bad
   action, it makes sure a bad action is discoverable and attributable after the fact. RBAC (§3),
   rate limiting (§6), and input validation (§5) are the preventive controls; audit logs are what a
   Security Engineer reaches for during an investigation once something's already happened.
@@ -379,7 +379,7 @@ this section adds the security framing on top:
 ## 15. Secret management
 
 - **Never committed, ever** — restated as a hard rule from
-  [future-services.md](./future-services.md): `.env.example` documents variable *names* only; real
+  [future-services.md](./future-services.md): `.env.example` documents variable _names_ only; real
   values live exclusively in the hosting platform's secret store (Vercel today).
 - **Least-privilege scoping per module**, already designed in
   [backend-architecture.md](./backend-architecture.md) §6/§16 — a module's DB credential can only
@@ -390,15 +390,15 @@ this section adds the security framing on top:
   [ADR-003: Redis Security Architecture](../../docs/adr/ADR-003-redis-security.md) §13 — every
   Redis ACL credential and the Job Payload Encryption Key (JPEK) join the identical schedule
   (concretely: at minimum annually, or immediately on any suspected compromise) — and, critically,
-  the rotation *mechanism* is designed to require no full redeploy (secrets read at boot from the
+  the rotation _mechanism_ is designed to require no full redeploy (secrets read at boot from the
   platform's store, not baked into a build artifact), so rotating a secret is an operational
   action, not a release. Redis ACL credentials specifically use a brief dual-credential window
   during rotation (ADR-003 §13), since Redis has no separate grace-period mechanism of its own.
-- **Evolution path beyond plain env vars:** once rotation needs to happen *without* a redeploy at
+- **Evolution path beyond plain env vars:** once rotation needs to happen _without_ a redeploy at
   all (a live key-rotation event, for instance), or once the number of secrets/environments grows
   past what a flat env-var list manages comfortably, a dedicated secrets manager (Vercel's own
   encrypted env storage today; AWS Secrets Manager/HashiCorp Vault if infrastructure ever moves
-  beyond Vercel) is the natural next step — not a redesign, an upgrade of *where* the same env-var
+  beyond Vercel) is the natural next step — not a redesign, an upgrade of _where_ the same env-var
   contract's values are sourced from.
 
 ---
@@ -426,7 +426,7 @@ development / self-hosted-parity** counterpart to the Cloudinary adapter already
 the existing local Postgres, so a developer can build/test Media features without holding real
 Cloudinary credentials. It implements the same `MediaStorage` interface; nothing about the Media
 module's own code needs to know which adapter is active. If a future requirement ever makes a
-self-hosted object store the *production* choice instead of Cloudinary (data residency, cost at
+self-hosted object store the _production_ choice instead of Cloudinary (data residency, cost at
 scale), the same security posture below applies there too, not just in local dev.
 
 - **Never use the root/admin credential for application access.** MinIO's root user is for
@@ -483,7 +483,7 @@ Extends the signed-direct-upload flow already designed in
 
 ## 19. Future: OAuth
 
-Already the *primary*, not just future, web authentication mechanism per
+Already the _primary_, not just future, web authentication mechanism per
 [architecture.md](./architecture.md)'s Auth.js decision — "future" here means "not yet configured
 with a live provider," not "not yet designed."
 
@@ -492,7 +492,7 @@ with a live provider," not "not yet designed."
   `identity.accounts` row (already in [database-erd.md](./database-erd.md)) linked to one `users`
   row — adding a provider is configuration, not a schema change.
 - **Trust the provider's verified-email flag, not just the email address it returns** — an OAuth
-  provider's profile email must be checked as *provider-verified* before it's trusted to link to
+  provider's profile email must be checked as _provider-verified_ before it's trusted to link to
   (or create) an AZHL account with that email; an unverified email from a provider is treated the
   same as an unverified local signup.
 - **Account linking:** if a user signs up with email/password and later uses OAuth with the same
@@ -514,8 +514,8 @@ rather than each staff member holding an individually-managed AZHL password.
   not-yet-made organizational choice (which IdP the league itself standardizes on).
 - **Layers on top of the existing Identity/RBAC model, not beside it** — an SSO-authenticated staff
   member still resolves to a normal `identity.users` row with normal `user_roles`
-  ([database-erd.md](./database-erd.md)); SSO changes *how a session is established*, never *what
-  authority a session carries*. This avoids ever building a second, parallel permissions system for
+  ([database-erd.md](./database-erd.md)); SSO changes _how a session is established_, never _what
+  authority a session carries_. This avoids ever building a second, parallel permissions system for
   "SSO users" that needs to be kept in sync with the primary one.
 
 ---
@@ -551,7 +551,7 @@ cover on their own.
   individually, without affecting any other device.
 - **Biometric unlock is a local convenience layer, not a server-side auth mechanism.** Face
   ID/fingerprint gates access to a refresh token already stored in the device's secure
-  enclave/keystore — it decides *whether this device's owner may use the token right now*, and
+  enclave/keystore — it decides _whether this device's owner may use the token right now_, and
   never replaces the server-side validation the token itself still goes through on every refresh.
 - **Certificate pinning** (pinning the mobile app to AZHL's known API TLS certificate) is a
   worthwhile hardening step against man-in-the-middle interception on untrusted networks (public

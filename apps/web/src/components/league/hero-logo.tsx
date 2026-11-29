@@ -30,7 +30,7 @@ export function HeroLogo() {
         width={1124}
         height={798}
         priority
-        className="relative z-10 h-auto w-full object-contain drop-shadow-[0_25px_50px_rgba(0,0,0,0.95)] drop-shadow-[0_0_20px_rgba(47,143,255,0.25)]"
+        className="relative z-10 h-auto w-full object-contain drop-shadow-[0_0_20px_rgba(47,143,255,0.25)] drop-shadow-[0_25px_50px_rgba(0,0,0,0.95)]"
       />
     </div>
   );

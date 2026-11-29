@@ -63,11 +63,11 @@ tier means.
 
 ### 2.1 Priority tiers
 
-| Tier | Meaning | Applies to |
-|---|---|---|
-| **P0 — Live** | Sub-second delivery matters; feeds an actively-open live-game UI | `game.started`, `game.goal_scored`, `game.penalty_called` |
-| **P1 — High** | Should process within seconds; user- or trust-impacting | `game.finished`, `game.postponed`, `player.transferred`, `user.password_reset_requested`, `notification.requested` |
-| **P2 — Normal** | Default — processes in the bus's normal throughput, no special latency guarantee | everything not listed above or below |
+| Tier            | Meaning                                                                          | Applies to                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **P0 — Live**   | Sub-second delivery matters; feeds an actively-open live-game UI                 | `game.started`, `game.goal_scored`, `game.penalty_called`                                                          |
+| **P1 — High**   | Should process within seconds; user- or trust-impacting                          | `game.finished`, `game.postponed`, `player.transferred`, `user.password_reset_requested`, `notification.requested` |
+| **P2 — Normal** | Default — processes in the bus's normal throughput, no special latency guarantee | everything not listed above or below                                                                               |
 
 No P3/"low" tier exists in this catalog — a live sports platform has no event where "processes
 whenever, hours later is fine" is actually true; if one is added later that genuinely fits that
@@ -75,15 +75,15 @@ description, add the tier then rather than forcing today's events into an unused
 
 ### 2.2 Retry policy tiers
 
-| Tier | Policy | Applies to |
-|---|---|---|
-| **RT-Live** | At most **1** immediate retry, no backoff, then drop (no DLQ) | every **P0** event |
-| **RT-Standard** | 3 attempts, exponential backoff (1s, 5s, 25s), then dead-letter queue + ops alert | the default — every event not listed under RT-Live or RT-Strict |
-| **RT-Strict** | 5 attempts, backoff up to a longer ceiling (1s, 5s, 25s, 2m, 10m), then DLQ + **page**, not just log | `user.password_reset_requested`, `user.registered` (its welcome-email/verification side effect), `notification.requested` for security-relevant topics |
+| Tier            | Policy                                                                                               | Applies to                                                                                                                                             |
+| --------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **RT-Live**     | At most **1** immediate retry, no backoff, then drop (no DLQ)                                        | every **P0** event                                                                                                                                     |
+| **RT-Standard** | 3 attempts, exponential backoff (1s, 5s, 25s), then dead-letter queue + ops alert                    | the default — every event not listed under RT-Live or RT-Strict                                                                                        |
+| **RT-Strict**   | 5 attempts, backoff up to a longer ceiling (1s, 5s, 25s, 2m, 10m), then DLQ + **page**, not just log | `user.password_reset_requested`, `user.registered` (its welcome-email/verification side effect), `notification.requested` for security-relevant topics |
 
-**Why P0 events get the *weakest* retry policy, not the strongest — this is deliberate, not an
-oversight.** A live game's UI needs its *next* update more than it needs a guaranteed-delivered
-*old* one — retrying a stale goal-scored event with backoff risks delivering out-of-order state to
+**Why P0 events get the _weakest_ retry policy, not the strongest — this is deliberate, not an
+oversight.** A live game's UI needs its _next_ update more than it needs a guaranteed-delivered
+_old_ one — retrying a stale goal-scored event with backoff risks delivering out-of-order state to
 a screen the user is watching live. The correct backstop for a dropped P0 event isn't
 retry-until-success, it's **client-side reconciliation**: every P0 consumer (a live scoreboard
 component, a live game page) also polls the authoritative current game state on a short interval
@@ -116,8 +116,8 @@ safe rather than lossy.
   `SET`, per [backend-architecture.md](./backend-architecture.md) §8) before acting, and skips if
   already seen. This alone handles Kafka's at-least-once redelivery (Stage 3).
 - **Business-key idempotency (stronger, for specific events):** envelope-ID dedup only catches
-  *exact* redelivery of the *same* message. It does **not** catch a producer that, after a partial
-  failure, publishes a *new* event (new `id`) describing the *same* underlying fact. Events whose
+  _exact_ redelivery of the _same_ message. It does **not** catch a producer that, after a partial
+  failure, publishes a _new_ event (new `id`) describing the _same_ underlying fact. Events whose
   side effect is user-visible and annoying to duplicate (most notably anything feeding
   `notification.requested`/`notification.sent`) additionally dedup on a **business key** — e.g.
   `(userId, topic, referenceId)` for a notification, so a user is never sent "your team just
@@ -126,10 +126,10 @@ safe rather than lossy.
 
 ### 2.5 Persistence
 
-| Tier | Meaning |
-|---|---|
-| **Durable-independent** | The underlying fact already lives in a real table, independent of the bus — losing the *event* only delays/loses a *side effect* (a notification, a cache refresh), never the fact itself, and §2.3's reconciliation job closes even that gap |
-| **Bus-only** | The event itself is the only record of "this happened"; nothing independently durable backs it |
+| Tier                    | Meaning                                                                                                                                                                                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Durable-independent** | The underlying fact already lives in a real table, independent of the bus — losing the _event_ only delays/loses a _side effect_ (a notification, a cache refresh), never the fact itself, and §2.3's reconciliation job closes even that gap |
+| **Bus-only**            | The event itself is the only record of "this happened"; nothing independently durable backs it                                                                                                                                                |
 
 Marked per event below. Nearly everything in this catalog is **durable-independent**, because
 nearly every event corresponds to a row already being written in
@@ -145,12 +145,12 @@ Worth flagging on its own, since it's semantically different from every other ev
 catalog even though it travels the same `EventBus`. `game.finished` announces a fact that already
 happened — Game Operations doesn't care what (if anything) happens next. `notification.requested`
 is different: another module publishes it specifically **because** it wants the Notifications
-module to do something (decide channel, compose a message, send it). That's a *command* wearing
-an *event*'s clothing — a common, generally-fine pattern (it keeps the publishing module from
+module to do something (decide channel, compose a message, send it). That's a _command_ wearing
+an _event_'s clothing — a common, generally-fine pattern (it keeps the publishing module from
 having a direct dependency on Notifications, preserving rule 1), but worth naming explicitly so a
 future reader doesn't assume every event in this catalog is equally "fire and forget, nobody's
 depending on this being acted on." `notification.requested` is the one exception where a
-publisher *does* have an expectation, even though the transport doesn't guarantee it the way a
+publisher _does_ have an expectation, even though the transport doesn't guarantee it the way a
 direct function call would.
 
 ---
@@ -158,6 +158,7 @@ direct function call would.
 ## 4. Event catalog — Identity
 
 ### `user.registered`
+
 - **Producer:** Identity
 - **Consumers:** Notifications (welcome email), Analytics
 - **Payload:** `{ userId, email, displayName, registeredAt }`
@@ -166,12 +167,14 @@ direct function call would.
 - **Idempotency:** envelope-ID dedup sufficient — registration is a one-time fact per user
 
 ### `user.email_verified`
+
 - **Producer:** Identity
 - **Consumers:** Notifications, Analytics
 - **Payload:** `{ userId, verifiedAt }`
 - **Priority:** P2 · **Retry:** RT-Standard · **Persistence:** Durable-independent
 
 ### `user.password_reset_requested`
+
 - **Producer:** Identity
 - **Consumers:** Notifications (send the reset email — this is the other clear
   command-flavored event alongside `notification.requested`, see §3's reasoning)
@@ -186,12 +189,14 @@ direct function call would.
   tokens
 
 ### `user.password_changed`
+
 - **Producer:** Identity
 - **Consumers:** Notifications (security notice: "your password was changed"), Analytics
 - **Payload:** `{ userId, changedAt }` — never the password or its hash, obviously
 - **Priority:** P1 · **Retry:** RT-Strict · **Persistence:** Durable-independent
 
 ### `user.roles_changed`
+
 - **Producer:** Identity
 - **Consumers:** Analytics (audit trail — a role change is exactly the kind of thing
   `analytics.audit_logs` exists for, per [database-erd.md](./database-erd.md) §11)
@@ -200,6 +205,7 @@ direct function call would.
   (`identity.user_roles` already committed)
 
 ### `user.deactivated`
+
 - **Producer:** Identity
 - **Consumers:** Notifications (cancel any pending sends to this user), Analytics
 - **Payload:** `{ userId, deactivatedAt }`
@@ -211,12 +217,14 @@ direct function call would.
 ## 5. Event catalog — Competition
 
 ### `team.created`
+
 - **Producer:** Competition
 - **Consumers:** Statistics (initialize a zeroed standings row for the current season), Analytics
 - **Payload:** `{ teamId, leagueId, name, slug, abbreviation, createdAt }`
 - **Priority:** P2 · **Retry:** RT-Standard · **Persistence:** Durable-independent
 
 ### `team.updated`
+
 - **Producer:** Competition
 - **Consumers:** Analytics; no other module holds a denormalized copy of team display data today
   (per [backend-architecture.md](./backend-architecture.md) rule 2, anything needing current team
@@ -224,11 +232,12 @@ direct function call would.
   future consumer (e.g. a CDN cache-invalidation module) is exactly the kind of thing this bus
   exists to make addable without touching Competition
 - **Payload:** `{ teamId, changedFields: string[], updatedAt }` — a diff-shaped payload (changed
-  field names only, not full before/after) since most consumers only care *that* something
+  field names only, not full before/after) since most consumers only care _that_ something
   changed, not the specifics; a consumer needing detail reads live via rule 2
 - **Priority:** P2 · **Retry:** RT-Standard · **Persistence:** Durable-independent
 
 ### `team.deactivated`
+
 - **Producer:** Competition
 - **Consumers:** Statistics, Notifications (nothing to send here today, but a folded team is
   exactly the kind of fact a future "league news" auto-post would want), Analytics
@@ -236,18 +245,21 @@ direct function call would.
 - **Priority:** P2 · **Retry:** RT-Standard · **Persistence:** Durable-independent
 
 ### `player.created`
+
 - **Producer:** Competition
 - **Consumers:** Statistics (initialize a zeroed season-stats row), Analytics
 - **Payload:** `{ playerId, personId, teamId, jerseyNumber, position, createdAt }`
 - **Priority:** P2 · **Retry:** RT-Standard · **Persistence:** Durable-independent
 
 ### `player.updated`
+
 - **Producer:** Competition
 - **Consumers:** Analytics
 - **Payload:** `{ playerId, changedFields: string[], updatedAt }`
 - **Priority:** P2 · **Retry:** RT-Standard · **Persistence:** Durable-independent
 
 ### `player.transferred`
+
 - **Producer:** Competition
 - **Consumers:** Statistics (re-attribute in-progress season stats to the new team where the
   product wants that — a real design decision for whoever implements this, not decided here),
@@ -257,18 +269,21 @@ direct function call would.
   Durable-independent
 
 ### `player.retired`
+
 - **Producer:** Competition
 - **Consumers:** Statistics, Notifications, Analytics
 - **Payload:** `{ playerId, retiredAt }`
 - **Priority:** P2 · **Retry:** RT-Standard · **Persistence:** Durable-independent
 
 ### `coach.assigned`
+
 - **Producer:** Competition
 - **Consumers:** Notifications, Analytics
 - **Payload:** `{ coachId, personId, teamId, assignedAt }`
 - **Priority:** P2 · **Retry:** RT-Standard · **Persistence:** Durable-independent
 
 ### `season.started`
+
 - **Producer:** Competition
 - **Consumers:** Statistics (create zeroed standings rows for every team), Notifications,
   Analytics
@@ -277,6 +292,7 @@ direct function call would.
   platform flips on this one event) · **Retry:** RT-Standard · **Persistence:** Durable-independent
 
 ### `season.finished`
+
 - **Producer:** Competition
 - **Consumers:** Statistics (finalize/freeze final standings), Content (auto-draft a season-recap
   prompt for an editor — a real, small, useful automation), Notifications, Analytics
@@ -284,12 +300,14 @@ direct function call would.
 - **Priority:** P1 · **Retry:** RT-Standard · **Persistence:** Durable-independent
 
 ### `sponsor.added`
+
 - **Producer:** Competition
 - **Consumers:** Analytics
 - **Payload:** `{ sponsorId, name, tier, teamId (nullable), addedAt }`
 - **Priority:** P2 · **Retry:** RT-Standard · **Persistence:** Durable-independent
 
 ### `sponsor.removed`
+
 - **Producer:** Competition
 - **Consumers:** Analytics
 - **Payload:** `{ sponsorId, removedAt }`
@@ -300,12 +318,14 @@ direct function call would.
 ## 6. Event catalog — Game Operations
 
 ### `game.created`
+
 - **Producer:** Game Operations
 - **Consumers:** Notifications (schedule announcement, if the product wants that), Analytics
 - **Payload:** `{ gameId, seasonId, homeTeamId, awayTeamId, startTime, venue, createdAt }`
 - **Priority:** P2 · **Retry:** RT-Standard · **Persistence:** Durable-independent
 
 ### `game.started`
+
 - **Producer:** Game Operations
 - **Consumers:** Notifications (optional "game is live" push), Analytics — and, per
   [backend-architecture.md](./backend-architecture.md) §8, the Realtime Gateway, which relays it to
@@ -315,23 +335,26 @@ direct function call would.
   already updated to `LIVE`)
 
 ### `game.finished`
+
 - **Producer:** Game Operations
 - **Consumers:** Statistics (recompute standings/season stats), Notifications, Analytics
 - **Payload:** `{ gameId, seasonId, homeTeamId, homeTeamName, awayTeamId, awayTeamName, homeScore, awayScore, finishedAt }`
   — team names are denormalized into the payload (not just IDs) precisely so Notifications can
   compose "Qartal 4, Ulduz 2 — Final" without a synchronous callback into Competition, per
   [backend-architecture.md](./backend-architecture.md) rule 3/4
-- **Priority:** P1 · **Retry:** RT-Standard (not RT-Live — by the time a game is *finished*, the
+- **Priority:** P1 · **Retry:** RT-Standard (not RT-Live — by the time a game is _finished_, the
   live-latency argument no longer applies; a slightly-delayed standings recompute is fine) ·
   **Persistence:** Durable-independent
 
 ### `game.postponed`
+
 - **Producer:** Game Operations
 - **Consumers:** Notifications, Analytics
 - **Payload:** `{ gameId, previousStartTime, reason (optional, free text), postponedAt }`
 - **Priority:** P1 · **Retry:** RT-Standard · **Persistence:** Durable-independent
 
 ### `game.goal_scored`
+
 - **Producer:** Game Operations
 - **Consumers:** Notifications (live-alert subscribers), Analytics, Realtime Gateway (§8 fan-out,
   same as `game.started`)
@@ -339,10 +362,11 @@ direct function call would.
   — again denormalized (`playerName`) for the same reason as `game.finished`
 - **Priority:** **P0** · **Retry:** RT-Live · **Persistence:** Durable-independent
   (`game_operations.game_events` row already committed, per
-  [database-erd.md](./database-erd.md) §6 — this is the canonical example of "losing the *event*
-  never loses the *fact*")
+  [database-erd.md](./database-erd.md) §6 — this is the canonical example of "losing the _event_
+  never loses the _fact_")
 
 ### `game.penalty_called`
+
 - **Producer:** Game Operations
 - **Consumers:** Notifications, Analytics, Realtime Gateway
 - **Payload:** `{ gameId, gameEventId, teamId, playerId, playerName, infraction, minutes, period, gameClock, occurredAt }`
@@ -352,11 +376,12 @@ direct function call would.
 
 ## 7. Event catalog — Statistics
 
-Statistics is mostly a *consumer* (§6's events are what it reacts to), but it publishes its own
+Statistics is mostly a _consumer_ (§6's events are what it reacts to), but it publishes its own
 events after recomputing a read model — the "I've changed, anyone who cached me should refresh"
 signal, which is what makes it a real CQRS read-model owner rather than a dead end.
 
 ### `standings.updated`
+
 - **Producer:** Statistics
 - **Consumers:** Analytics; a future edge-cache-invalidation module (`/standings`'s ISR tag,
   per [architecture.md](./architecture.md)'s revalidation strategy, is exactly what this event
@@ -367,12 +392,14 @@ signal, which is what makes it a real CQRS read-model owner rather than a dead e
   `statistics.standings` rows themselves, already written before this publishes)
 
 ### `player_season_stats.updated`
+
 - **Producer:** Statistics
 - **Consumers:** Analytics, future cache-invalidation
 - **Payload:** `{ seasonId, playerId, updatedAt }`
 - **Priority:** P2 · **Retry:** RT-Standard · **Persistence:** Bus-only
 
 ### `goalie_season_stats.updated`
+
 - **Producer:** Statistics
 - **Consumers:** Analytics, future cache-invalidation
 - **Payload:** `{ seasonId, playerId, updatedAt }`
@@ -383,6 +410,7 @@ signal, which is what makes it a real CQRS read-model owner rather than a dead e
 ## 8. Event catalog — Content
 
 ### `news.published`
+
 - **Producer:** Content
 - **Consumers:** Notifications (breaking-news push/email to subscribed fans), Analytics
 - **Payload:** `{ articleId, slug, title, excerpt, categoryIds, publishedAt }`
@@ -390,12 +418,14 @@ signal, which is what makes it a real CQRS read-model owner rather than a dead e
   RT-Standard · **Persistence:** Durable-independent
 
 ### `news.updated`
+
 - **Producer:** Content
 - **Consumers:** Analytics
 - **Payload:** `{ articleId, changedFields: string[], updatedAt }`
 - **Priority:** P2 · **Retry:** RT-Standard · **Persistence:** Durable-independent
 
 ### `news.unpublished`
+
 - **Producer:** Content
 - **Consumers:** Notifications (retract a not-yet-delivered push if one is still queued —
   a real, small race worth designing for explicitly: check the BullMQ job for the corresponding
@@ -408,6 +438,7 @@ signal, which is what makes it a real CQRS read-model owner rather than a dead e
 ## 9. Event catalog — Media
 
 ### `media.uploaded`
+
 - **Producer:** Media
 - **Consumers:** Content (attach to an article, if the upload was initiated from that flow),
   Analytics
@@ -415,6 +446,7 @@ signal, which is what makes it a real CQRS read-model owner rather than a dead e
 - **Priority:** P2 · **Retry:** RT-Standard · **Persistence:** Durable-independent
 
 ### `media.deleted`
+
 - **Producer:** Media
 - **Consumers:** Content (detach any reference to a now-removed asset), Analytics
 - **Payload:** `{ assetId, deletedAt }`
@@ -425,16 +457,18 @@ signal, which is what makes it a real CQRS read-model owner rather than a dead e
 ## 10. Event catalog — Notifications
 
 ### `notification.requested`
-*(see §3 — this is the command-flavored one)*
+
+_(see §3 — this is the command-flavored one)_
+
 - **Producer:** any module wanting a user notified (Competition, Game Operations, Content, Identity
   — never Notifications itself)
 - **Consumers:** Notifications (the only consumer, by design — it decides channel/template/opt-in
   status and enqueues the actual send via its own BullMQ queue,
   [backend-architecture.md](./backend-architecture.md) §9)
 - **Payload:** `{ userId, topic (e.g. "game.finished", "news.published"), referenceId (the ID of
-  the thing this is about — a gameId, an articleId), context (small object with just enough
-  denormalized data to compose a message — team names, article title), requestedAt }`
-- **Priority:** P1 · **Retry:** RT-Strict · **Persistence:** Bus-only (this event *is* the request
+the thing this is about — a gameId, an articleId), context (small object with just enough
+denormalized data to compose a message — team names, article title), requestedAt }`
+- **Priority:** P1 · **Retry:** RT-Strict · **Persistence:** Bus-only (this event _is_ the request
   — there's no independent "request" row; what gets persisted is the resulting `notifications` row
   once Notifications acts on it)
 - **Idempotency:** **business-key**, `(userId, topic, referenceId)` — this is the event where
@@ -443,6 +477,7 @@ signal, which is what makes it a real CQRS read-model owner rather than a dead e
   document is trying to design away
 
 ### `notification.sent`
+
 - **Producer:** Notifications
 - **Consumers:** Analytics
 - **Payload:** `{ notificationId, userId, channel: "email"|"push", topic, sentAt }`
@@ -450,55 +485,56 @@ signal, which is what makes it a real CQRS read-model owner rather than a dead e
   (`notifications.notifications` row already committed)
 
 ### `notification.failed`
+
 - **Producer:** Notifications
 - **Consumers:** Analytics (and, practically, an ops alert — a failed send after
   `notification.requested`'s own RT-Strict exhaustion is exactly the kind of thing worth paging on
   if it clusters, per §2.3)
 - **Payload:** `{ notificationId, userId, channel, topic, reason, failedAt }`
-- **Priority:** P2 · **Retry:** RT-Standard (this event *reports* a failure, it doesn't need its
+- **Priority:** P2 · **Retry:** RT-Standard (this event _reports_ a failure, it doesn't need its
   own aggressive retry — the failure already happened) · **Persistence:** Durable-independent
 
 ---
 
 ## 11. Full catalog index
 
-| Event | Producer | Priority | Retry | Persistence |
-|---|---|---|---|---|
-| `user.registered` | Identity | P1 | RT-Strict | Durable-independent |
-| `user.email_verified` | Identity | P2 | RT-Standard | Durable-independent |
-| `user.password_reset_requested` | Identity | P1 | RT-Strict | Bus-only |
-| `user.password_changed` | Identity | P1 | RT-Strict | Durable-independent |
-| `user.roles_changed` | Identity | P2 | RT-Standard | Durable-independent |
-| `user.deactivated` | Identity | P2 | RT-Standard | Durable-independent |
-| `team.created` | Competition | P2 | RT-Standard | Durable-independent |
-| `team.updated` | Competition | P2 | RT-Standard | Durable-independent |
-| `team.deactivated` | Competition | P2 | RT-Standard | Durable-independent |
-| `player.created` | Competition | P2 | RT-Standard | Durable-independent |
-| `player.updated` | Competition | P2 | RT-Standard | Durable-independent |
-| `player.transferred` | Competition | P1 | RT-Standard | Durable-independent |
-| `player.retired` | Competition | P2 | RT-Standard | Durable-independent |
-| `coach.assigned` | Competition | P2 | RT-Standard | Durable-independent |
-| `season.started` | Competition | P1 | RT-Standard | Durable-independent |
-| `season.finished` | Competition | P1 | RT-Standard | Durable-independent |
-| `sponsor.added` | Competition | P2 | RT-Standard | Durable-independent |
-| `sponsor.removed` | Competition | P2 | RT-Standard | Durable-independent |
-| `game.created` | Game Operations | P2 | RT-Standard | Durable-independent |
-| `game.started` | Game Operations | **P0** | RT-Live | Durable-independent |
-| `game.finished` | Game Operations | P1 | RT-Standard | Durable-independent |
-| `game.postponed` | Game Operations | P1 | RT-Standard | Durable-independent |
-| `game.goal_scored` | Game Operations | **P0** | RT-Live | Durable-independent |
-| `game.penalty_called` | Game Operations | **P0** | RT-Live | Durable-independent |
-| `standings.updated` | Statistics | P2 | RT-Standard | Bus-only |
-| `player_season_stats.updated` | Statistics | P2 | RT-Standard | Bus-only |
-| `goalie_season_stats.updated` | Statistics | P2 | RT-Standard | Bus-only |
-| `news.published` | Content | P1 | RT-Standard | Durable-independent |
-| `news.updated` | Content | P2 | RT-Standard | Durable-independent |
-| `news.unpublished` | Content | P1 | RT-Standard | Durable-independent |
-| `media.uploaded` | Media | P2 | RT-Standard | Durable-independent |
-| `media.deleted` | Media | P2 | RT-Standard | Durable-independent |
-| `notification.requested` | *(any module)* | P1 | RT-Strict | Bus-only |
-| `notification.sent` | Notifications | P2 | RT-Standard | Durable-independent |
-| `notification.failed` | Notifications | P2 | RT-Standard | Durable-independent |
+| Event                           | Producer        | Priority | Retry       | Persistence         |
+| ------------------------------- | --------------- | -------- | ----------- | ------------------- |
+| `user.registered`               | Identity        | P1       | RT-Strict   | Durable-independent |
+| `user.email_verified`           | Identity        | P2       | RT-Standard | Durable-independent |
+| `user.password_reset_requested` | Identity        | P1       | RT-Strict   | Bus-only            |
+| `user.password_changed`         | Identity        | P1       | RT-Strict   | Durable-independent |
+| `user.roles_changed`            | Identity        | P2       | RT-Standard | Durable-independent |
+| `user.deactivated`              | Identity        | P2       | RT-Standard | Durable-independent |
+| `team.created`                  | Competition     | P2       | RT-Standard | Durable-independent |
+| `team.updated`                  | Competition     | P2       | RT-Standard | Durable-independent |
+| `team.deactivated`              | Competition     | P2       | RT-Standard | Durable-independent |
+| `player.created`                | Competition     | P2       | RT-Standard | Durable-independent |
+| `player.updated`                | Competition     | P2       | RT-Standard | Durable-independent |
+| `player.transferred`            | Competition     | P1       | RT-Standard | Durable-independent |
+| `player.retired`                | Competition     | P2       | RT-Standard | Durable-independent |
+| `coach.assigned`                | Competition     | P2       | RT-Standard | Durable-independent |
+| `season.started`                | Competition     | P1       | RT-Standard | Durable-independent |
+| `season.finished`               | Competition     | P1       | RT-Standard | Durable-independent |
+| `sponsor.added`                 | Competition     | P2       | RT-Standard | Durable-independent |
+| `sponsor.removed`               | Competition     | P2       | RT-Standard | Durable-independent |
+| `game.created`                  | Game Operations | P2       | RT-Standard | Durable-independent |
+| `game.started`                  | Game Operations | **P0**   | RT-Live     | Durable-independent |
+| `game.finished`                 | Game Operations | P1       | RT-Standard | Durable-independent |
+| `game.postponed`                | Game Operations | P1       | RT-Standard | Durable-independent |
+| `game.goal_scored`              | Game Operations | **P0**   | RT-Live     | Durable-independent |
+| `game.penalty_called`           | Game Operations | **P0**   | RT-Live     | Durable-independent |
+| `standings.updated`             | Statistics      | P2       | RT-Standard | Bus-only            |
+| `player_season_stats.updated`   | Statistics      | P2       | RT-Standard | Bus-only            |
+| `goalie_season_stats.updated`   | Statistics      | P2       | RT-Standard | Bus-only            |
+| `news.published`                | Content         | P1       | RT-Standard | Durable-independent |
+| `news.updated`                  | Content         | P2       | RT-Standard | Durable-independent |
+| `news.unpublished`              | Content         | P1       | RT-Standard | Durable-independent |
+| `media.uploaded`                | Media           | P2       | RT-Standard | Durable-independent |
+| `media.deleted`                 | Media           | P2       | RT-Standard | Durable-independent |
+| `notification.requested`        | _(any module)_  | P1       | RT-Strict   | Bus-only            |
+| `notification.sent`             | Notifications   | P2       | RT-Standard | Durable-independent |
+| `notification.failed`           | Notifications   | P2       | RT-Standard | Durable-independent |
 
 35 events total.
 
@@ -513,7 +549,7 @@ no other module's correctness would be affected"). It has no events of its own t
 sink, not a participant in the request-serving graph.
 
 **`analytics.audit_logs`** ([database-erd.md](./database-erd.md) §11) is populated from a specific
-*subset* of this catalog — not everything, only events representing a **write performed by an
+_subset_ of this catalog — not everything, only events representing a **write performed by an
 identifiable actor** worth being accountable for: `user.roles_changed`, `team.updated`,
 `player.transferred`, `news.published`/`updated`/`unpublished`, `media.uploaded`/`deleted`,
 `sponsor.added`/`removed`, and any future `ADMIN`/`EDITOR`-driven write. Purely system-derived

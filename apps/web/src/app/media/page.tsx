@@ -25,25 +25,29 @@ export default function MediaPage() {
         <T
           k="media.title"
           as="h1"
-          className="font-display text-4xl font-bold uppercase tracking-wide text-foreground-primary sm:text-5xl"
+          className="font-display text-foreground-primary text-4xl font-bold uppercase tracking-wide sm:text-5xl"
         />
         <T
           k="media.subtitle"
           as="p"
-          className="font-display text-lg font-semibold uppercase tracking-wide text-foreground-secondary"
+          className="font-display text-foreground-secondary text-lg font-semibold uppercase tracking-wide"
         />
-        <T k="media.description" as="p" className="text-sm leading-relaxed text-foreground-secondary sm:text-base" />
+        <T
+          k="media.description"
+          as="p"
+          className="text-foreground-secondary text-sm leading-relaxed sm:text-base"
+        />
       </div>
 
       <div className="mx-auto mt-12 w-full max-w-md sm:mt-16">
-        <Card className="transition-colors duration-300 hover:border-accent">
+        <Card className="hover:border-accent transition-colors duration-300">
           <CardContent className="flex flex-col items-center gap-6 p-8 text-center sm:p-10">
             {/* The actual @azerbaijan.icehockey Instagram avatar — NOT the AZHL website logo.
                 Resolved once from the account's own og:image and saved locally as a dedicated
                 asset (public/media/instagram-profile.jpg) rather than the site's brand mark,
                 per the explicit "must be the real profile photo, not a substitute" requirement.
                 Unmodified pixels — only a CSS circular crop/frame is applied here. */}
-            <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full border border-border-subtle bg-surface-overlay">
+            <div className="border-border-subtle bg-surface-overlay h-24 w-24 shrink-0 overflow-hidden rounded-full border">
               <Image
                 src="/media/instagram-profile.jpg"
                 alt="AZHL Instagram profile picture"
@@ -53,11 +57,15 @@ export default function MediaPage() {
               />
             </div>
             <div>
-              <h2 className="flex items-center justify-center gap-1.5 font-display text-lg font-bold uppercase tracking-wide text-foreground-primary">
-                <Instagram className="h-4 w-4 text-foreground-secondary" strokeWidth={1.75} aria-hidden="true" />
+              <h2 className="font-display text-foreground-primary flex items-center justify-center gap-1.5 text-lg font-bold uppercase tracking-wide">
+                <Instagram
+                  className="text-foreground-secondary h-4 w-4"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
                 Instagram
               </h2>
-              <p className="mt-1 text-sm text-foreground-secondary">@azhlofficial</p>
+              <p className="text-foreground-secondary mt-1 text-sm">@azhlofficial</p>
             </div>
             <Button asChild size="lg" className="w-full rounded-sm">
               <a href={LEAGUE_CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer">

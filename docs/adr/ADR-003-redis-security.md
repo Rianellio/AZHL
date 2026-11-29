@@ -40,6 +40,7 @@ different sensitivity, durability, and availability requirements, and only then 
 can safely share fate and which cannot.
 
 This decision must:
+
 - Preserve the Modular Monolith architecture exactly as designed.
 - Provide technical enforcement (authentication, ACLs, network policy), not a hardening checklist
   a deploy might forget to apply.
@@ -67,16 +68,16 @@ One Redis ACL user per workload, each restricted to a specific key-prefix patter
 command set — never the default/admin user, which is reserved for a separate, manually-invoked
 break-glass credential never embedded in application configuration:
 
-| ACL user | Key prefix | Commands (representative, not exhaustive) | Workload |
-|---|---|---|---|
-| `azhl-session` | `session:*` | GET, SET, DEL, EXPIRE | Session cache (§5 Tier A) |
-| `azhl-revocation` | `revocation:*` | SET, EXISTS, DEL | JWT/session revocation blocklist (Tier A) |
-| `azhl-ratelimit` | `ratelimit:*` | INCR, EXPIRE, GET | Rate limiting (Tier A) |
-| `azhl-bullmq` | `bull:*` | Standard BullMQ command set **plus explicit per-script-hash `EVAL`/`EVALSHA` allowances** (Redis ACL supports allow-listing specific script SHA1 hashes, not a blanket `+eval`) | Queues (Tier B) |
-| `azhl-lock` | `lock:*` | SET (NX), DEL | Distributed locks (Tier B) |
-| `azhl-idempotency` | `idempotency:*` | SET (NX, EX), EXISTS | Event/job dedup (Tier B) |
-| `azhl-pubsub` | `live:*` channels | PUBLISH, SUBSCRIBE | Realtime fan-out (Tier B) |
-| `azhl-cache` | `cache:*` | GET, SET, DEL, EXPIRE | General read-through cache (Tier C) |
+| ACL user           | Key prefix        | Commands (representative, not exhaustive)                                                                                                                                       | Workload                                  |
+| ------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `azhl-session`     | `session:*`       | GET, SET, DEL, EXPIRE                                                                                                                                                           | Session cache (§5 Tier A)                 |
+| `azhl-revocation`  | `revocation:*`    | SET, EXISTS, DEL                                                                                                                                                                | JWT/session revocation blocklist (Tier A) |
+| `azhl-ratelimit`   | `ratelimit:*`     | INCR, EXPIRE, GET                                                                                                                                                               | Rate limiting (Tier A)                    |
+| `azhl-bullmq`      | `bull:*`          | Standard BullMQ command set **plus explicit per-script-hash `EVAL`/`EVALSHA` allowances** (Redis ACL supports allow-listing specific script SHA1 hashes, not a blanket `+eval`) | Queues (Tier B)                           |
+| `azhl-lock`        | `lock:*`          | SET (NX), DEL                                                                                                                                                                   | Distributed locks (Tier B)                |
+| `azhl-idempotency` | `idempotency:*`   | SET (NX, EX), EXISTS                                                                                                                                                            | Event/job dedup (Tier B)                  |
+| `azhl-pubsub`      | `live:*` channels | PUBLISH, SUBSCRIBE                                                                                                                                                              | Realtime fan-out (Tier B)                 |
+| `azhl-cache`       | `cache:*`         | GET, SET, DEL, EXPIRE                                                                                                                                                           | General read-through cache (Tier C)       |
 
 No application-facing ACL user is ever granted `KEYS`, `FLUSHALL`, `FLUSHDB`, `CONFIG`, `SHUTDOWN`,
 or unrestricted `EVAL` — commands capable of enumerating or destroying data outside a user's own
@@ -110,11 +111,11 @@ Three tiers, defined by sensitivity **and**, independently, by a genuine operati
 (§10) that would exist even absent any security concern at all — two separate justifications
 pointing at the same design, which is a stronger basis for the decision than either alone:
 
-| Tier | Workloads | Sensitivity | Eviction posture needed |
-|---|---|---|---|
-| **A — Security-critical** | Session cache, revocation blocklist, rate limiting | High — directly gates authentication/abuse-prevention | Must never silently evict (§10) |
-| **B — Operational** | BullMQ queues, distributed locks, idempotency dedup, realtime Pub/Sub | Medium — carries business data and, transiently, sensitive fields (§6–§8) | Must never silently evict (§10) |
-| **C — Cache** | General read-through cache of already-public data ([`backend-architecture.md`](../../.claude/backend-architecture.md) §8 point 1) | Low — losing it costs a Postgres round trip, nothing more | Designed to be evicted (§10) |
+| Tier                      | Workloads                                                                                                                         | Sensitivity                                                               | Eviction posture needed         |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------- |
+| **A — Security-critical** | Session cache, revocation blocklist, rate limiting                                                                                | High — directly gates authentication/abuse-prevention                     | Must never silently evict (§10) |
+| **B — Operational**       | BullMQ queues, distributed locks, idempotency dedup, realtime Pub/Sub                                                             | Medium — carries business data and, transiently, sensitive fields (§6–§8) | Must never silently evict (§10) |
+| **C — Cache**             | General read-through cache of already-public data ([`backend-architecture.md`](../../.claude/backend-architecture.md) §8 point 1) | Low — losing it costs a Postgres round trip, nothing more                 | Designed to be evicted (§10)    |
 
 **Stage 1 deployment: a minimum of two physical Redis instances**, not one, and not the maximum
 possible granularity either — `azhl-redis-critical` (Tiers A+B together) and `azhl-redis-cache`
@@ -132,7 +133,7 @@ Stated explicitly, per workload, rather than left implicit:
 
 - **Tier A:** session identifiers (not full session content — the session row itself stays in
   Postgres per [`security-architecture.md`](../../.claude/security-architecture.md) §7), JWT `jti`
-  values (not secrets, but security *state* — their presence/absence *is* the revocation decision),
+  values (not secrets, but security _state_ — their presence/absence _is_ the revocation decision),
   rate-limit keys (IP addresses, user IDs — PII-adjacent, low sensitivity, still enumerated here
   rather than assumed).
 - **Tier B:** BullMQ job payloads, which may include, per
@@ -149,10 +150,10 @@ Stated explicitly, per workload, rather than left implicit:
 **Minimized, not eliminated — the async job-queue architecture makes some transit through Redis
 unavoidable, so the design's job is to shrink the exposure, not pretend it away.**
 
-The reset token's *primary* record is a hash (never the raw value) in
+The reset token's _primary_ record is a hash (never the raw value) in
 `identity.verification_tokens` ([`database-erd.md`](../../.claude/database-erd.md) §4) — the same
 hash-not-plaintext pattern already required for refresh tokens. Because only the hash is
-persisted, and the *recipient's email* must contain a working link with the *raw* token, the raw
+persisted, and the _recipient's email_ must contain a working link with the _raw_ token, the raw
 value necessarily exists somewhere between mint time (Identity) and send time (Notifications) —
 and per [`backend-architecture.md`](../../.claude/backend-architecture.md) rule 3, that hop is an
 asynchronous event → job transition, not a synchronous call, so it genuinely does cross Redis.
@@ -208,7 +209,7 @@ Persistence posture follows §5's tiers, not a single platform-wide setting:
   losing this data on restart means re-validating from the real source of truth, not losing data
   that existed nowhere else.
 - **`azhl-redis-critical`, Tier B workloads (BullMQ):** AOF persistence enabled — an in-flight job
-  *is* the primary record of pending work; losing it on restart means losing real work, unlike
+  _is_ the primary record of pending work; losing it on restart means losing real work, unlike
   Tier A. The resulting AOF file inherits whatever field-level encryption (§8) already protects a
   sensitive job field, and the underlying storage volume uses the hosting provider's disk
   encryption at rest — the same expectation already stated for
@@ -252,7 +253,7 @@ a contained, controllable condition.
   already identified as open and which the requester of this ADR explicitly scoped out ("do not
   address High/Medium findings yet"). What this ADR does establish, as a general orientation
   consistent with [`security-architecture.md`](../../.claude/security-architecture.md)'s stated
-  fail-closed philosophy: a security-relevant check's *default* posture should favor fail-closed
+  fail-closed philosophy: a security-relevant check's _default_ posture should favor fail-closed
   unless a specific, documented reason argues otherwise — H-2 is where that specific decision for
   the revocation check gets made, not here.
 
@@ -263,7 +264,7 @@ honesty [ADR-001](./ADR-001-inter-module-trust.md) §9 and [ADR-002](./ADR-002-e
 §11 already apply to their own domains:
 
 - **`azhl-redis-cache` compromised:** low impact. Only already-public data is exposed or
-  tamperable; worst case is serving stale or incorrect *public* information (an integrity concern,
+  tamperable; worst case is serving stale or incorrect _public_ information (an integrity concern,
   not a confidentiality one) until the cache is flushed and rebuilt from Postgres.
 - **`azhl-redis-critical` compromised:** high impact, but bounded by design, not unbounded. An
   attacker could: read session identifiers (mitigated by Postgres remaining the actual session
@@ -311,17 +312,17 @@ alerting tiers (§10 of that document) with Redis-specific triggers:
 
 ### 15. How this changes between local development, staging, and production
 
-| | Local development | Staging | Production |
-|---|---|---|---|
-| Instances | 1 (docker-compose), both tiers logically separated by ACL/prefix within it, for simplicity | 2, mirroring production | 2 (minimum), per §5 |
-| Auth | ACL, required | ACL, required | ACL, required |
-| TLS | Not required (loopback/compose-internal only) | Required | Required |
-| Network isolation | N/A (local) | Private network, mirrors prod | Private network, firewalled |
-| Persistence/eviction | Mirrors tier design for realism, relaxed rigor acceptable | Full production posture | Full production posture (§9, §10) |
-| HA | None needed | Present if affordable, not required | Required for `azhl-redis-critical` (§11) |
+|                      | Local development                                                                          | Staging                             | Production                               |
+| -------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------- | ---------------------------------------- |
+| Instances            | 1 (docker-compose), both tiers logically separated by ACL/prefix within it, for simplicity | 2, mirroring production             | 2 (minimum), per §5                      |
+| Auth                 | ACL, required                                                                              | ACL, required                       | ACL, required                            |
+| TLS                  | Not required (loopback/compose-internal only)                                              | Required                            | Required                                 |
+| Network isolation    | N/A (local)                                                                                | Private network, mirrors prod       | Private network, firewalled              |
+| Persistence/eviction | Mirrors tier design for realism, relaxed rigor acceptable                                  | Full production posture             | Full production posture (§9, §10)        |
+| HA                   | None needed                                                                                | Present if affordable, not required | Required for `azhl-redis-critical` (§11) |
 
-Staging deliberately mirrors production's *security* posture as closely as practical (ACLs, TLS,
-network isolation) even where its *availability* posture can be lighter (no HA required) — the
+Staging deliberately mirrors production's _security_ posture as closely as practical (ACLs, TLS,
+network isolation) even where its _availability_ posture can be lighter (no HA required) — the
 point of staging is catching a Redis-security misconfiguration before it reaches production, which
 only works if staging is a genuine analog of production's trust boundaries, not a weaker
 approximation of them.
@@ -336,11 +337,11 @@ own guarantees:
 - [ADR-001](./ADR-001-inter-module-trust.md)'s in-process Principal propagation
   (`AsyncLocalStorage`) never touches Redis at all — it is pure in-process memory. Redis becomes
   relevant to ADR-001 only at its own cross-process boundary (the Internal Principal Token), which
-  is exactly where ADR-001 already applies cryptographic signing *independent of* whatever hardens
+  is exactly where ADR-001 already applies cryptographic signing _independent of_ whatever hardens
   Redis itself.
 - Because both the Internal Principal Token (ADR-001) and the Provenance Claim (ADR-002) are
   **signed, not merely stored as trusted data**, a worst-case `azhl-redis-critical` compromise
-  (§12) lets an attacker *read* genuine in-flight tokens but **cannot forge new ones** — forgery
+  (§12) lets an attacker _read_ genuine in-flight tokens but **cannot forge new ones** — forgery
   requires the private signing key, which is never stored in Redis, only held by the composition
   root. This ADR's contribution is narrowing that residual "read a genuine token during its short
   validity window" risk (via network isolation, ACLs, and — for the one case that needs it,

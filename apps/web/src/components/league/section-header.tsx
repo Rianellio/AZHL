@@ -13,14 +13,14 @@ export function SectionHeader({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="mb-4 flex items-center justify-between border-b border-border-subtle pb-3">
-      <h2 className="font-display text-xl font-bold uppercase tracking-wide text-foreground-primary">
+    <div className="border-border-subtle mb-4 flex items-center justify-between border-b pb-3">
+      <h2 className="font-display text-foreground-primary text-xl font-bold uppercase tracking-wide">
         {t(titleKey)}
       </h2>
       {action && (
         <Link
           href={action.href}
-          className="text-xs font-semibold uppercase tracking-wide text-accent transition-colors duration-150 hover:text-accent-hover"
+          className="text-accent hover:text-accent-hover text-xs font-semibold uppercase tracking-wide transition-colors duration-150"
         >
           {t(action.labelKey)}
         </Link>

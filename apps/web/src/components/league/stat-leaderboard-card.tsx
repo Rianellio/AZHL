@@ -39,11 +39,11 @@ export function StatLeaderboardCard({
   return (
     <Card>
       <CardContent className="flex flex-col gap-4 p-6">
-        <div className="flex items-center justify-between border-b border-border-subtle pb-3">
-          <h3 className="font-display text-base font-bold uppercase tracking-wide text-foreground-primary">
+        <div className="border-border-subtle flex items-center justify-between border-b pb-3">
+          <h3 className="font-display text-foreground-primary text-base font-bold uppercase tracking-wide">
             {t(titleKey)}
           </h3>
-          <span className="text-xs font-semibold uppercase tracking-wide text-foreground-tertiary">
+          <span className="text-foreground-tertiary text-xs font-semibold uppercase tracking-wide">
             {t(abbreviationKey)}
           </span>
         </div>
@@ -52,26 +52,32 @@ export function StatLeaderboardCard({
           <ol className="flex flex-col gap-3">
             {entries.map((entry, index) => (
               <li key={entry.id} className="flex items-center gap-3">
-                <span className="w-4 text-xs font-semibold text-foreground-tertiary">{index + 1}</span>
+                <span className="text-foreground-tertiary w-4 text-xs font-semibold">
+                  {index + 1}
+                </span>
                 <TeamLogo teamSlug={entry.teamSlug} teamName={entry.teamName} size={24} />
                 <div className="flex flex-1 flex-col leading-tight">
-                  <span className="text-sm font-medium text-foreground-primary">{entry.primary}</span>
+                  <span className="text-foreground-primary text-sm font-medium">
+                    {entry.primary}
+                  </span>
                   {entry.positionKey ? (
-                    <span className="text-xs text-foreground-tertiary">
+                    <span className="text-foreground-tertiary text-xs">
                       {t(entry.positionKey)} — {entry.teamName}
                     </span>
                   ) : (
                     entry.secondaryTeamName && (
-                      <span className="text-xs text-foreground-tertiary">{entry.secondaryTeamName}</span>
+                      <span className="text-foreground-tertiary text-xs">
+                        {entry.secondaryTeamName}
+                      </span>
                     )
                   )}
                 </div>
-                <span className="font-display text-base font-bold text-accent">{entry.value}</span>
+                <span className="font-display text-accent text-base font-bold">{entry.value}</span>
               </li>
             ))}
           </ol>
         ) : (
-          <p className="text-sm leading-relaxed text-foreground-secondary">{t(emptyMessageKey)}</p>
+          <p className="text-foreground-secondary text-sm leading-relaxed">{t(emptyMessageKey)}</p>
         )}
       </CardContent>
     </Card>

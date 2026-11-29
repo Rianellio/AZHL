@@ -25,7 +25,11 @@ export default async function SchedulePage({
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-16">
-      <T k="schedule.title" as="h1" className="mb-2 font-display text-4xl font-bold text-foreground-primary" />
+      <T
+        k="schedule.title"
+        as="h1"
+        className="font-display text-foreground-primary mb-2 text-4xl font-bold"
+      />
       <ScheduleSubtitle minYear={minYear} maxYear={maxYear} />
       <ScheduleList games={games} initialTeamSlug={team} />
     </div>

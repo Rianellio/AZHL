@@ -7,7 +7,7 @@ this page summarizes; [DECISIONS.md](./DECISIONS.md), [PROJECT_HISTORY.md](./PRO
 [IMPLEMENTATION_ORDER.md](./IMPLEMENTATION_ORDER.md), [KNOWN_ISSUES.md](./KNOWN_ISSUES.md), and
 [PROJECT_RULES.md](./PROJECT_RULES.md) hold the full record.
 
-*Last verified against the repository: 2026-08-01.*
+_Last verified against the repository: 2026-08-01._
 
 ---
 
@@ -81,7 +81,7 @@ Full file-level detail with timestamps: [PROJECT_HISTORY.md](./PROJECT_HISTORY.m
   backend architecture:** unforgeable module authorization context, Event Bus publisher
   authentication, and Redis hardening. See
   [KNOWN_ISSUES.md AZ-S1–AZ-S3](./KNOWN_ISSUES.md#security). These do not block current Phase
-  1/2/3 frontend work — they block *starting* Phase 4/5's backend implementation.
+  1/2/3 frontend work — they block _starting_ Phase 4/5's backend implementation.
 - **Roadmap/reality drift** ([KNOWN_ISSUES.md AZ-A1](./KNOWN_ISSUES.md#az-a1--frontend-built-ahead-of-the-documented-roadmap-phase))
   needs a Product Manager decision before Phase 2/3 can be meaningfully marked "in progress" or
   "done" against any acceptance criteria.
@@ -135,7 +135,7 @@ attempted, and none of the infrastructure to attempt one exists yet:
 - Design-only documents (`backend-architecture.md` and its 7 siblings) carry known, reviewed
   defects (3 Critical, 6 High, 8 Medium, 5 Low security findings) that must be corrected in the
   documents themselves before implementation begins — see [KNOWN_ISSUES.md](./KNOWN_ISSUES.md#security).
-  This is debt in the *design*, not the running system, since nothing built yet is affected.
+  This is debt in the _design_, not the running system, since nothing built yet is affected.
 - `database-erd.md`'s own self-flagged gap: player/coach/staff roster history isn't season-scoped
   (ADR-106) — a known, deliberately deferred design incompleteness, not a bug.
 

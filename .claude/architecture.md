@@ -7,16 +7,16 @@ introduces.
 
 ## Stack
 
-| Layer | Choice | Notes |
-|---|---|---|
-| Framework | Next.js 15, App Router, TypeScript | RSC-first; client components are the exception, not the default |
-| Database | PostgreSQL + Prisma | Schema lives in `packages/database`, see [database-guidelines.md](./database-guidelines.md) |
-| Styling | Tailwind CSS v4 + shadcn/ui (Radix primitives) | Themed per [design-system.md](./design-system.md) |
-| Animation | `motion` (Framer Motion successor) | Tokens and rules in [animation-guidelines.md](./animation-guidelines.md) |
-| Fonts | Self-hosted variable fonts via `next/font` | No external font requests, zero layout shift |
-| Auth | Auth.js | Scaffolded now, wired to real dashboards in Phase 4 |
-| Package management | pnpm workspaces + Turborepo | Enabled via Corepack, no global install required |
-| Rendering strategy | ISR (time-based + on-demand `revalidateTag`) | Not experimental PPR — see [Revalidation strategy](#revalidation-strategy) |
+| Layer              | Choice                                         | Notes                                                                                       |
+| ------------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Framework          | Next.js 15, App Router, TypeScript             | RSC-first; client components are the exception, not the default                             |
+| Database           | PostgreSQL + Prisma                            | Schema lives in `packages/database`, see [database-guidelines.md](./database-guidelines.md) |
+| Styling            | Tailwind CSS v4 + shadcn/ui (Radix primitives) | Themed per [design-system.md](./design-system.md)                                           |
+| Animation          | `motion` (Framer Motion successor)             | Tokens and rules in [animation-guidelines.md](./animation-guidelines.md)                    |
+| Fonts              | Self-hosted variable fonts via `next/font`     | No external font requests, zero layout shift                                                |
+| Auth               | Auth.js                                        | Scaffolded now, wired to real dashboards in Phase 4                                         |
+| Package management | pnpm workspaces + Turborepo                    | Enabled via Corepack, no global install required                                            |
+| Rendering strategy | ISR (time-based + on-demand `revalidateTag`)   | Not experimental PPR — see [Revalidation strategy](#revalidation-strategy)                  |
 
 ## Monorepo layout
 
@@ -75,7 +75,7 @@ Two consumers, one implementation:
    self-fetch, no `fetch('/api/v1/...')` from the server. This is the whole point of RSC: the
    render pass and the data access happen in the same server context, so calling a service
    function is just a function call, not a network round trip.
-2. **Route handlers** under `app/api/v1/*` call the *same* service functions and adapt the
+2. **Route handlers** under `app/api/v1/*` call the _same_ service functions and adapt the
    result into the REST response shape defined in [api-guidelines.md](./api-guidelines.md).
    This is the versioned contract that `apps/mobile-api` and, later, `apps/admin` will consume
    once they're real.

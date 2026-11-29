@@ -41,21 +41,20 @@ The Phase 1 domain vocabulary. Each takes a DTO (or array of DTOs) from `package
 and renders it — no service calls, no Prisma, ever (see
 [coding-standards.md](./coding-standards.md#services-are-the-source-of-truth)):
 
-| Component | Props (shape) | Notes |
-|---|---|---|
-| `StandingsTable` | `standings: StandingDTO[]` | Sortable-looking but statically ranked by `rank` (server-computed); see accessibility rules below |
-| `ScheduleList` | `games: GameDTO[]`, optional `filter` | Groups by date; each row links to the game center |
-| `ScoreCard` | `game: GameDTO` | Used both as a compact schedule-row score and the game-center hero; status-driven color (see below) |
-| `StatTile` | `label: string`, `value: string \| number`, optional `trend` | Generic numeric callout used across standings/box score |
-| `ArticleCard` | `article: NewsArticleDTO` | News list item; cover image optional (falls back to a text-only card) |
+| Component        | Props (shape)                                                | Notes                                                                                               |
+| ---------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `StandingsTable` | `standings: StandingDTO[]`                                   | Sortable-looking but statically ranked by `rank` (server-computed); see accessibility rules below   |
+| `ScheduleList`   | `games: GameDTO[]`, optional `filter`                        | Groups by date; each row links to the game center                                                   |
+| `ScoreCard`      | `game: GameDTO`                                              | Used both as a compact schedule-row score and the game-center hero; status-driven color (see below) |
+| `StatTile`       | `label: string`, `value: string \| number`, optional `trend` | Generic numeric callout used across standings/box score                                             |
+| `ArticleCard`    | `article: NewsArticleDTO`                                    | News list item; cover image optional (falls back to a text-only card)                               |
 
 ### `packages/ui` — promoted, cross-app primitives
 
 Stays intentionally near-empty until a second real app exists. Today it holds exactly one
 component, `Button`, kept there as the **pattern example** (per its
 [README](../packages/ui/README.md)) so the promotion shape — `cva` variants, Radix `Slot` for
-`asChild`, tokens instead of hardcoded colors — is settled before `apps/admin` needs it in Phase
-4. **The promotion rule: a component moves from `apps/web/src/components/*` to `packages/ui` only
+`asChild`, tokens instead of hardcoded colors — is settled before `apps/admin` needs it in Phase 4. **The promotion rule: a component moves from `apps/web/src/components/*` to `packages/ui` only
 once 2+ apps genuinely consume it.** Do not pre-emptively promote `StandingsTable` or any other
 `league/` component just because it "feels reusable" — `apps/admin` and `apps/mobile-api` are
 scaffolds with no rendering surface yet, so there is no second consumer to justify the move. When
