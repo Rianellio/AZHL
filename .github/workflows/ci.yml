@@ -33,7 +33,11 @@ jobs:
       # databases (they never touch DATABASE_URL's database). Required: suites fail without it in CI.
       TEST_DATABASE_URL: postgresql://azhl:azhl_dev@localhost:5432/postgres
     steps:
+      # Full history: commitlint lints the PR's commit range (base..head), which a shallow
+      # (depth 1) checkout doesn't contain — "fatal: Invalid revision range".
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -53,7 +57,11 @@ jobs:
 
       - name: Lint commit messages (PRs only)
         if: github.event_name == 'pull_request'
-        run: pnpm dlx commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }}
+        # The repository's lockfile-pinned commitlint (devDependency), never an unpinned download.
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
 
       - name: Prisma generate
         run: pnpm --filter @azhl/database prisma:generate
