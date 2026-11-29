@@ -4,6 +4,7 @@
  * names the deployment target it is meant for; it must match the database's identity.
  *
  *   pnpm --filter @azhl/database roster:import --target <name> [--manifest <version>] [--reconciliation <file>] [--json <new file>]
+ *   (versions: 2026-27-draft-v1 [default], 2026-27-draft-v2 — apply them in order)
  *   pnpm --filter @azhl/database roster:import --target <name> --apply --plan <checksum> [--reconciliation <file>]
  *   pnpm --filter @azhl/database roster:import --target <name> --verify
  *   pnpm --filter @azhl/database roster:import --target <name> --write-reconciliation-template <new file>
@@ -19,6 +20,7 @@ import { parseArgs } from "node:util";
 import {
   EMPTY_RECONCILIATION,
   ROSTER_2026_27_DRAFT_V1,
+  ROSTER_2026_27_DRAFT_V2,
   applyRosterAdoption,
   applyRosterImport,
   assertDeploymentTarget,
@@ -42,8 +44,13 @@ import {
   runCli,
 } from "./cli-common";
 
+// Every version stays importable: a fresh database applies them in order (v1, then each
+// successor). Re-running the latest applied version is a no-op; a superseded one is refused. The
+// default stays the first version so that ordered bootstrap (and its historical tests) never
+// change meaning.
 const MANIFESTS: Record<string, RosterManifest> = {
   [ROSTER_2026_27_DRAFT_V1.version]: ROSTER_2026_27_DRAFT_V1,
+  [ROSTER_2026_27_DRAFT_V2.version]: ROSTER_2026_27_DRAFT_V2,
 };
 
 const { values } = parseArgs({

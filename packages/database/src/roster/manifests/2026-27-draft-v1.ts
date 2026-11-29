@@ -80,8 +80,8 @@ const GALA: ManifestPlayer[] = [
   { importKey: "azhl-p0038", fullName: "Togrul Rahimov", team: "GAL", jersey: provisional(78), position: "D", shoots: "L", line: null, rosterStatus: "ACTIVE" },
 ];
 
-// BUTA has no permanent goaltender: a goaltender from a team that isn't BUTA's opponent is
-// assigned per match. Never add a placeholder or duplicate goaltender here.
+// As of v1, BUTA had no permanent goaltender (a goaltender from a team that isn't BUTA's opponent
+// was assigned per match); v2 adds BUTA's assigned goaltender. Never add a placeholder here.
 // prettier-ignore
 const BUTA: ManifestPlayer[] = [
   { importKey: "azhl-p0039", fullName: "Alexander Blinov", team: "BUT", jersey: null, position: "LW", shoots: "L", line: 1, rosterStatus: "ACTIVE" },

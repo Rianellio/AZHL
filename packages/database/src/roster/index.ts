@@ -19,3 +19,4 @@ export * from "./adopt";
 export * from "./file-boundary";
 export * from "./report";
 export { ROSTER_2026_27_DRAFT_V1 } from "./manifests/2026-27-draft-v1";
+export { ROSTER_2026_27_DRAFT_V2 } from "./manifests/2026-27-draft-v2";

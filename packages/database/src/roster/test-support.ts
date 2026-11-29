@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { PrismaClient } from "@prisma/client";
 import { applyRosterImport, planRosterImport } from "./apply";
 import { ROSTER_2026_27_DRAFT_V1 } from "./manifests/2026-27-draft-v1";
+import { ROSTER_2026_27_DRAFT_V2 } from "./manifests/2026-27-draft-v2";
 import { setDeploymentTarget, readDeploymentTarget } from "./target";
 import { EMPTY_RECONCILIATION, type ReconciliationFile, type RosterManifest } from "./types";
 import { parseManifest } from "./validate-manifest";
@@ -287,6 +288,10 @@ export async function listTestDatabases(): Promise<string[]> {
 export const TEST_TARGET = "azhl-it";
 export const V1: RosterManifest = parseManifest(
   JSON.parse(JSON.stringify(ROSTER_2026_27_DRAFT_V1)),
+);
+/** The current official roster: the successor of V1 (apply V1 first). */
+export const V2: RosterManifest = parseManifest(
+  JSON.parse(JSON.stringify(ROSTER_2026_27_DRAFT_V2)),
 );
 
 export async function ensureTestTarget(prisma: PrismaClient, name = TEST_TARGET): Promise<void> {

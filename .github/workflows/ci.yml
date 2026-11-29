@@ -77,14 +77,17 @@ jobs:
 
       # Bootstrap the official roster through the same reviewed path operators use (the seed
       # creates no players and there is no unreviewed apply): stamp this disposable database's
-      # deployment identity, dry-run, apply exactly that plan, verify field by field, publish.
-      # The plan report goes to RUNNER_TEMP — operator reports never live inside the worktree.
-      - name: Import official roster (reviewed plan)
+      # deployment identity, then for each roster version in order (v1, then its successor v2):
+      # dry-run, apply exactly that plan. Verify field by field, publish.
+      # The plan reports go to RUNNER_TEMP — operator reports never live inside the worktree.
+      - name: Import official roster (reviewed plans, every version in order)
         run: |
           pnpm --filter @azhl/database roster:target --set azhl-ci --current none
-          pnpm --filter @azhl/database roster:import --target azhl-ci --json "$RUNNER_TEMP/roster-plan.json"
-          PLAN=$(node -p "require(process.env.RUNNER_TEMP + '/roster-plan.json').planChecksum")
-          pnpm --filter @azhl/database roster:import --target azhl-ci --apply --plan "$PLAN"
+          for VERSION in 2026-27-draft-v1 2026-27-draft-v2; do
+            pnpm --filter @azhl/database roster:import --target azhl-ci --manifest "$VERSION" --json "$RUNNER_TEMP/roster-plan-$VERSION.json"
+            PLAN=$(node -p "require(process.env.RUNNER_TEMP + '/roster-plan-$VERSION.json').planChecksum")
+            pnpm --filter @azhl/database roster:import --target azhl-ci --manifest "$VERSION" --apply --plan "$PLAN"
+          done
 
       - name: Verify and publish roster
         run: |

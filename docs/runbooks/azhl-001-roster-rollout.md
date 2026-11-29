@@ -26,14 +26,21 @@ docker compose up -d                                   # or any PostgreSQL; set 
 pnpm --filter @azhl/database prisma:deploy             # committed migrations only
 pnpm db:seed                                           # league, season, teams, fixtures, standings — no players
 roster:target --set azhl-local --current none          # this database's deployment identity
-roster:import --target azhl-local --json /tmp/plan.json   # dry-run; note the PLAN CHECKSUM
-roster:import --target azhl-local --apply --plan <PLAN CHECKSUM>
+# Every roster version in order — 2026-27-draft-v1, then its successor 2026-27-draft-v2:
+roster:import --target azhl-local --manifest 2026-27-draft-v1 --json /tmp/plan-v1.json   # dry-run; note the PLAN CHECKSUM
+roster:import --target azhl-local --manifest 2026-27-draft-v1 --apply --plan <PLAN CHECKSUM>
+roster:import --target azhl-local --manifest 2026-27-draft-v2 --json /tmp/plan-v2.json
+roster:import --target azhl-local --manifest 2026-27-draft-v2 --apply --plan <PLAN CHECKSUM>
 roster:import --target azhl-local --verify
 roster:publication --target azhl-local publish --reason "local bootstrap"
 ```
 
 There is no unreviewed apply (the former `--fresh-database` mode is gone): CI runs exactly this
-plan → apply → verify → publish sequence on its disposable database (`.github/workflows/ci.yml`).
+plan → apply sequence for each version, then verify → publish, on its disposable database
+(`.github/workflows/ci.yml`). A successor can only be applied on top of its previous version
+(`--manifest` defaults to `2026-27-draft-v1`, the first). Re-running the latest applied version
+is a no-op; re-running a superseded version is refused (it no longer describes the roster) and
+writes nothing.
 
 ## 2. Deployment-target identity
 
@@ -145,8 +152,15 @@ the approved corrections since the last manifest import (e.g. confirmed numbers)
 difference is drift: it fails `--verify`, blocks imports and number batches, and blocks
 publishing. Fix drift with a reviewed operation (or a recovery), never by hand.
 
-Expected for `2026-27-draft-v1`: QAR 12 / ULD 13 / GAL 13 / BUT 12 players; goaltenders 1/1/1/0;
-3 reserves; 13 confirmed and 37 provisional numbers; 0 active rows without an import key.
+Expected for `2026-27-draft-v2` (current): 55 players — QAR 14 / ULD 14 / GAL 14 / BUT 13;
+goaltenders 1/1/1/1; 3 reserves; 46 confirmed and 9 provisional numbers (provisional numbers are
+never shown publicly); 0 active rows without an import key. (Historical `2026-27-draft-v1`: QAR 12
+/ ULD 13 / GAL 13 / BUT 12; goaltenders 1/1/1/0; 13 confirmed and 37 provisional numbers.)
+
+**Applying v2 to an existing v1 database** (e.g. a published preview):
+`roster:publication … maintenance`, then the v2 dry-run and reviewed apply (`--manifest
+2026-27-draft-v2`), `--verify`, `roster:publication … publish`. Review that the plan creates
+exactly azhl-p0051…p0055, updates no player row and changes only number fields.
 
 ## 8. Publication
 

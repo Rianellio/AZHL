@@ -196,14 +196,24 @@ dynamic responses is host-specific and must be verified on the real host (runboo
 zero line. The development-only mock generators (and the fabricated bio generator) were deleted:
 real players never receive generated values in any environment. Leaderboards render empty states.
 
-## Outstanding league data (as of 2026-27-draft-v1)
+## Outstanding league data (as of 2026-27-draft-v2)
 
-- **Jersey numbers:** 37 of 50 are provisional (all except ULDUZ's twelve and Ismail Yusifli #8).
-  Togrul Rahimov #78 and Rashid Rahimov #18 are unverified old-website hints.
+`2026-27-draft-v2` (AZHL-001-D2, successor of v1) confirmed 33 more numbers and added
+azhl-p0051 … azhl-p0055: 55 players, 4 goaltenders, 46 confirmed numbers.
+
+- **Jersey numbers:** 9 of 55 are provisional placeholders, never shown publicly: Imran Nasibov,
+  Tamerlan Karimov, the five v2 players, and Togrul Rahimov #78 / Rashid Rahimov #18 (unverified
+  old-website hints).
 - **Positions/lines not supplied:** Tamerlan Karimov (position, number), Rustam Huseynli
   (reserve, position), Ellada Gadirova (reserve, position), Ramal Mammadov (D — side and line),
   Togrul Rahimov (D — side and line), Rashid Rahimov (F — exact position and line), Imran
-  Nasibov (reserve F — exact position). Goaltender handedness is unknown for all three goalies.
+  Nasibov (reserve F — exact position). New in v2, only the listed facts are known: Abucamal
+  Mammadaliyev (BUTA G), Tarlan Cavanshirli (ULDUZ, left-handed), Nadir Mutallimov (QARTAL),
+  Kanan Bayramov (GALA), Jamal Amirbayov (QARTAL — the coach's latest suggestion). None is a
+  reserve or on a line. Goaltender handedness is unknown for all four goalies.
+- **Captaincy:** David Krajc (GALA) is an alternate captain ("A"). Recorded as a fact only — the
+  roster model has no captaincy field and none is shown; a captaincy feature is a separate
+  decision.
 - **Spelling discrepancies:** "Isayev" (original roster) vs "Isaev" (coach's number list) for
   Nurlan and Kamran — retained as Isayev provisionally. "Ismail Iusifli" (old demo database) vs
   "Ismail Yusifli" (roster) — same person, reconciled by explicit mapping only.
@@ -211,5 +221,7 @@ real players never receive generated values in any environment. Leaderboards ren
   repository and must be loaded with `roster:private-metadata`, never committed. Public age
   display is disabled for this release regardless of authorization.
 - **Portraits:** none (AZHL-003).
-- **BUTA goaltender:** no permanent goaltender by league rule; per-match assignment is a future
-  game-lineup feature that must not change anyone's primary season membership.
+- **BUTA goaltender:** BUTA has an assigned goaltender since v2 (Abucamal Mammadaliyev). The
+  earlier arrangement — a goaltender from a team that isn't BUTA's opponent assigned per match —
+  has not been explicitly cancelled; any per-match assignment is a future game-lineup feature
+  that must not change anyone's primary season membership.

@@ -46,7 +46,7 @@ type LineSlot = (typeof LINE_SLOTS)[number];
  * The players the league placed on `line`, by exact slot. Reserves, unassigned players and
  * imprecise positions (F/D) never fill a slot; an unfilled slot stays empty. The goaltender
  * slot is filled only when the team has exactly one permanent goaltender — a team without one
- * (BUTA) gets an empty crease, never a borrowed or invented goaltender.
+ * gets an empty crease, never a borrowed or invented goaltender.
  */
 export function officialLineup<
   T extends Pick<PlayerSummaryDTO, "position" | "line" | "rosterStatus">,
