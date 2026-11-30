@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { PlayerWithTeamDTO } from "@/lib/server/services/player.service";
 import type { SkaterStatLine } from "@/lib/player-stats";
 import { PlayerPortrait } from "@/components/league/player-portrait";
+import { portraitTeam } from "@/lib/portrait-team";
 import { positionTranslationKey } from "@/lib/i18n/position-key";
 import { useTranslation } from "@/lib/i18n/use-translation";
 
@@ -23,8 +24,10 @@ export function TopPlayerRow({
       className="border-border-subtle bg-surface-raised hover:border-accent flex items-center gap-3 border p-3 transition-colors duration-150"
     >
       <PlayerPortrait
-        portraitUrl={player.portraitUrl}
+        src={player.avatarUrl}
         name={player.fullName}
+        team={portraitTeam(player.team)}
+        decorative
         ratio="aspect-square"
         sizes="44px"
         iconClassName="h-4 w-4"

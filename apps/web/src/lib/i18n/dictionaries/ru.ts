@@ -277,6 +277,8 @@ export const ru = {
   "playerDetail.lineValue": "Звено {line}",
   "playerDetail.lineUnassigned": "Не назначено",
   "playerDetail.infoUnavailable": "Дополнительные сведения об игроке пока не опубликованы.",
+  "playerDetail.portraitAlt": "Официальный портрет: {name}",
+  "playerDetail.portraitUnavailable": "Официальное фото пока недоступно",
   "playerDetail.statsUnavailable": "Статистика игрока пока недоступна.",
   "playerDetail.recentTeamGamesNote":
     "Результаты команды игрока — участие игрока в конкретных матчах пока не учитывается.",

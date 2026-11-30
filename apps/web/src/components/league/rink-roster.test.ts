@@ -20,6 +20,7 @@ function player(fields: Partial<PlayerSummaryDTO>): PlayerWithTeamDTO {
     rosterStatus: "ACTIVE",
     shoots: null,
     portraitUrl: null,
+    avatarUrl: null,
     team: {
       id: "t",
       name: "Fictional Club",

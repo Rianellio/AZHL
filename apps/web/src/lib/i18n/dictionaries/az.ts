@@ -277,6 +277,8 @@ export const az = {
   "playerDetail.lineValue": "Xətt {line}",
   "playerDetail.lineUnassigned": "Təyin edilməyib",
   "playerDetail.infoUnavailable": "Oyunçu haqqında əlavə məlumat hələ dərc edilməyib.",
+  "playerDetail.portraitAlt": "{name} — rəsmi portret",
+  "playerDetail.portraitUnavailable": "Rəsmi foto hələ mövcud deyil",
   "playerDetail.statsUnavailable": "Oyunçu statistikası hələ mövcud deyil.",
   "playerDetail.recentTeamGamesNote":
     "Oyunçunun komandasının nəticələri — fərdi iştirak hələ izlənmir.",

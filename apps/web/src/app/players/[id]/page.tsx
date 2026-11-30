@@ -18,6 +18,7 @@ import { T } from "@/components/ui/t";
 import { positionTranslationKey } from "@/lib/i18n/position-key";
 import type { TranslationKey } from "@/lib/i18n/dictionaries";
 import { positionGroup } from "@/lib/roster";
+import { portraitTeam } from "@/lib/portrait-team";
 
 // Roster data is read live on every request (no Data Cache, no prerender): a published roster
 // change, an archival or a maintenance switch shows on the next request. See player.service.ts.
@@ -77,13 +78,17 @@ export default async function PlayerProfilePage({ params }: { params: Promise<{ 
   return (
     <div className="mx-auto max-w-7xl px-6 py-16">
       <div className="mb-14 grid grid-cols-1 gap-8 sm:grid-cols-[220px_1fr]">
+        {/* Official 800×1000 portrait at its native 4:5 ratio — the page's largest image. */}
         <PlayerPortrait
-          portraitUrl={player.portraitUrl}
+          src={player.portraitUrl}
           name={player.fullName}
-          ratio="aspect-[3/4]"
+          team={portraitTeam(player.team)}
+          ratio="aspect-[4/5]"
           sizes="220px"
           iconClassName="h-16 w-16"
           className="border-border-subtle w-full max-w-[220px] border"
+          priority
+          showCrest
         />
         <div className="flex flex-col justify-end gap-3">
           <div className="flex items-center gap-2">

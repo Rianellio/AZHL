@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import Image from "next/image";
 import { isSafePortraitPath } from "@azhl/utils";
 import type { PlayerSummaryDTO } from "@azhl/types";
-import { PlayerPortrait } from "@/components/league/player-portrait";
 import { HALF_RINK, RINK_SLOT_POSITION, legibleAccent } from "@/lib/rink-layout";
 import {
   FORMATION,
@@ -180,6 +180,7 @@ function PlayerTile({
   emptyNoteKey: TranslationKey | null;
 }) {
   const { t } = useTranslation();
+  const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
   const slotName = t(rinkSlotTranslationKey(slot));
 
   if (!player) {
@@ -207,7 +208,10 @@ function PlayerTile({
     number !== null
       ? `${player.fullName}, #${number}, ${slotName}`
       : `${player.fullName}, ${slotName}`;
-  const hasPortrait = isSafePortraitPath(player.portraitUrl);
+  // Compact 256×256 avatar only (never the full portrait). No photo, or a failed load, keeps
+  // the team-tinted number disc; the tile's aria-label already names the player.
+  const avatar = isSafePortraitPath(player.avatarUrl) ? player.avatarUrl : null;
+  const hasPortrait = avatar !== null && failedAvatar !== avatar;
   return (
     <Link
       href={playerHref(player)}
@@ -231,13 +235,14 @@ function PlayerTile({
         }}
       >
         {hasPortrait ? (
-          <PlayerPortrait
-            portraitUrl={player.portraitUrl}
-            name={player.fullName}
-            ratio="aspect-square"
+          <Image
+            src={avatar}
+            alt=""
+            fill
             sizes="64px"
-            iconClassName="h-6 w-6"
-            className="absolute inset-0 h-full w-full"
+            unoptimized // gated portrait route, never the optimizer cache (see PlayerPortrait)
+            onError={() => setFailedAvatar(avatar)}
+            className="object-cover"
           />
         ) : (
           <span

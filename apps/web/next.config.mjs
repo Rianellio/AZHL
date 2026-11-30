@@ -49,6 +49,16 @@ const nextConfig = {
     return config;
   },
   transpilePackages: ["@azhl/ui", "@azhl/utils", "@azhl/types", "@azhl/database"],
+  images: {
+    // The image optimizer may only read the repository's static image folders. Player portraits
+    // (/portraits/…) are publication-gated and withdrawable, so they must never enter the
+    // optimizer's own cache, which keeps serving a cached copy after its upstream returns 404
+    // (AZHL-004, .claude/player-registry.md §Portraits).
+    localPatterns: ["/brand/**", "/logos/**", "/partners/**", "/media/**"].map((pathname) => ({
+      pathname,
+      search: "",
+    })),
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

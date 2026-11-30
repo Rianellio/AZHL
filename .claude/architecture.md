@@ -80,6 +80,12 @@ Two consumers, one implementation:
    This is the versioned contract that `apps/mobile-api` and, later, `apps/admin` will consume
    once they're real.
 
+One deliberate exception outside `app/api/v1/*`: `app/portraits/[id]/[file]` (AZHL-004) is a
+binary asset route, not part of the JSON API — no response envelope, no versioning. It stays thin
+like any route handler (portrait lookup in `lib/server/portraits.ts`, publication gate in
+`player.service`) and exists because portraits are private storage objects that must pass the
+roster publication gate on every request ([player-registry.md](./player-registry.md) §Portraits).
+
 A service function is framework-agnostic: it takes plain arguments, returns plain data (DTOs
 from `packages/types`), and throws typed errors. It never imports `next/navigation`,
 `NextRequest`, or anything from `app/`.

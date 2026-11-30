@@ -10,7 +10,8 @@ export type RosterStatus = "ACTIVE" | "RESERVE";
 /**
  * Public roster entry — only what public pages render. Deliberately absent: birth dates,
  * import keys, reconciliation data and provisional jersey numbers (a provisional number is never
- * presented as official, so it never leaves the server).
+ * presented as official, so it never leaves the server). Official portrait URLs carry a random
+ * public id and a content hash, never the import key (AZHL-004).
  */
 export interface PlayerSummaryDTO {
   id: string;
@@ -23,8 +24,10 @@ export interface PlayerSummaryDTO {
   line: number | null;
   rosterStatus: RosterStatus;
   shoots: Handedness | null;
-  /** Site-relative portrait path, or null for the neutral placeholder. */
+  /** Site-relative large portrait (800×1000), or null for the team-themed placeholder. */
   portraitUrl: string | null;
+  /** Site-relative compact portrait (256×256) for small avatars, or null for the placeholder. */
+  avatarUrl: string | null;
 }
 
 /**

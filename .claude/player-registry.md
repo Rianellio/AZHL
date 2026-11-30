@@ -101,10 +101,85 @@ to that person in every season.
 
 ### Portraits
 
-`portraitUrl` is a nullable site-relative path: one leading slash, segments that never start
-with `.`, no backslash/scheme/query (CHECK, mirrored by `isSafePortraitPath` in `@azhl/utils`,
-which the renderer applies too). Missing or unsafe → neutral placeholder.
-The real portrait workflow (real photos, team backgrounds, storage) is AZHL-003.
+**Official portraits (AZHL-004).** Two production variants per player — `profile.webp`
+(800×1000, large: profile pages, roster cards) and `avatar.webp` (256×256, compact: lineup discs,
+squad tables, leader rows); never RAW/JPEG originals, master PNGs, cutouts or reports.
+
+- **Storage is never this repository** (it is public; git history can't forget a withdrawn
+  photo). `apps/web/src/lib/server/portrait-storage.mjs` is the one storage seam, shared by the
+  server and the operator CLI, with two adapters selected by environment (`.env.example`):
+  `PORTRAIT_STORAGE=filesystem` + `PORTRAIT_ASSET_DIR` (development; an operator-owned
+  directory outside the repository) and `PORTRAIT_STORAGE=s3` + `PORTRAIT_S3_*`
+  (production: a **private** S3-compatible bucket, SigV4 on node:crypto — no SDK). Unset → every
+  player gets the placeholder.
+- **Layout** (storage-architecture.md §2/§3/§6): `portraits/manifest.json` (import key → random
+  24-hex public id + 16-hex content hashes; private, never served) and immutable
+  `portraits/{publicId}/{variant}.{hash}.webp`. A replacement keeps the public id, uploads new
+  objects and switches the manifest; superseded objects stay (servers may still render their
+  URLs for a few minutes) until `--prune`, run 6+ minutes later. A public id claimed by two
+  import keys is dropped for both (never one player shown another's photo), and the CLI refuses
+  to write over a manifest with malformed or conflicting entries. The adapters refuse any other
+  key.
+- **Opaque, versioned URLs** `/portraits/{publicId}/{variant}.{hash}.webp`: never the import key,
+  a name or a number; the import key never reaches a DTO, HTML or RSC payload.
+- **Publication-gated delivery.** The route `app/portraits/[id]/[file]` serves only when the id,
+  variant and current hash match the manifest AND `isPortraitPublic` (`player.service`: current
+  season published or previewed, player ACTIVE and on it; one query for the whole visible set,
+  reused for 30 s) — checked before storage is read — AND
+  the bytes re-hash to the URL's version and are a valid variant. Maintenance, archival,
+  withdrawal, superseded versions, missing/corrupted objects and storage outages → 404.
+- **Caching cannot outlive a withdrawal.** Responses are `private, max-age=60, must-revalidate`
+  (browser only — no shared cache or CDN may keep a copy) and `X-Robots-Tag: noindex,
+noimageindex` (search engines must not keep withdrawn photos). A fetched manifest is fresh for
+  30 s, then served stale (≤ 5 min) while one background refresh runs, so neither a refresh nor a
+  storage outage adds latency to page renders; staleness can't expose a withdrawn photo because
+  the route reads (and re-hashes) the object on every request. Maintenance or archival reaches
+  portraits within the 30 s gate cache + 60 s browser cache. Portraits bypass the Next image
+  optimizer (`unoptimized`) and `images.localPatterns` refuses `/portraits` there, because the
+  optimizer's cache keeps serving a cached copy after its upstream returns 404 (verified; encoded
+  `..%2F` / `..%5C` variants are refused too). Withdrawal deletes the objects, so the route stops
+  at once. Trade-off: browsers receive the pre-sized variants (800w profile, 256w avatar) rather
+  than optimizer resizes.
+- **Still images only.** Import and delivery accept only a single still WebP bitstream (`VP8 `,
+  `VP8L`, optional `VP8X`/`ALPH`/`ICCP`); EXIF/XMP metadata (camera, GPS, capture time),
+  animation and unknown chunks are refused. The 27 approved files contain one plain `VP8` chunk.
+- **Fail-safe.** A missing/incomplete configuration, unreachable storage (5 s timeout, retried
+  after 5 s; the last good manifest is used meanwhile), an unparseable manifest or a malformed
+  entry never breaks a page: affected players get the placeholder and the error is logged
+  without credentials.
+- **Preview deployments.** `ROSTER_PUBLICATION_PREVIEW=1` also opens the portrait gate on that
+  deployment, so a preview deployment pointed at real portrait storage must be access-protected
+  (Vercel Deployment Protection) — or use a storage with no real photographs.
+- **Operations** (`apps/web/scripts/portraits.mjs`; storage from the same env, or `--store <dir>`;
+  no player or roster rows touched): `--source <AZHL-003 output> --mapping <players.csv>`
+  imports (validates exact sizes, complete WebP, size ceiling — all sources before any write);
+  `--remove <importKey>` withdraws (manifest first, then every object of that public id at once;
+  re-adding issues a new public id); `--check` verifies manifest, hashes and variants and lists
+  unreferenced objects; `--prune` deletes those; `--store <dir> --copy-to-env` copies a local
+  store into the configured storage keeping every id and hash.
+- **Wrong person or withdrawn consent:** always `--remove` (immediate), then re-import if a new
+  photo is approved (new public id) — never replace in place, because a replaced object stays
+  servable to servers still holding the previous manifest until `--prune` (~6 min).
+- **Credentials.** The deployed web app needs only `s3:GetObject` on `portraits/*` — give it a
+  read-only key (no List/Put/Delete). The write key (Get/Put/Delete on `portraits/*`, List with
+  prefix `portraits/`) is for operators running the CLI and never becomes a deployment
+  variable. One operator at a time: the CLI's manifest update is read-modify-write without a
+  lock (a lost update fails safe — `--check` then reports it).
+- **Filesystem stores must be outside every git work tree;** the adapter refuses a directory
+  inside one (a store under `apps/web/public` would also bypass the publication gate). S3
+  requests never follow redirects and reads are size-capped.
+- **Bucket versioning** (storage-architecture.md §6) must stay **off** for the portrait bucket,
+  or a noncurrent-version expiry of ≤1 day must be configured: otherwise a withdrawn photo
+  survives as a noncurrent version.
+
+Resolution order: official asset → operator-set `portraitUrl` (both sizes) → team-themed
+placeholder. `portraitUrl` is a nullable site-relative path: one leading slash, segments that
+never start with `.`, no backslash/scheme/query (CHECK, mirrored by `isSafePortraitPath` in
+`@azhl/utils`, which the renderer applies too). Missing, unsafe or failing to load → team-tinted
+placeholder (crest on large ones; the lineup keeps its number disc) — never another player's
+photo or a generated face. The load-failure fallback (`onError`) is verified in a real browser
+only: the web app has no DOM test environment, so automated tests cover the server-rendered
+markup, the store, the resolver and the gated route, not the client-side error transition.
 
 ## Field ownership
 
@@ -117,7 +192,7 @@ The real portrait workflow (real photos, team backgrounds, storage) is AZHL-003.
 | confirmed jersey number                          | `roster:numbers` / later manifest that changes it | never overwritten by a provisional value or a copied successor manifest             |
 | provisional jersey number                        | Deterministic allocator                           | kept once allocated                                                                 |
 | `birthDate`, `birthYear`, `ageDisplayAuthorized` | `roster:private-metadata`                         | never touched by the importer                                                       |
-| `portraitUrl`                                    | Media/operator workflow (AZHL-003)                | never touched by the importer                                                       |
+| `portraitUrl`                                    | Media/operator workflow (AZHL-003/004)            | never touched by the importer                                                       |
 | statistics                                       | Future statistics subsystem                       | none exist; UI shows "not available"                                                |
 
 Manifest semantics: `jersey: null` / `position: null` / `shoots: null` = **not asserted** (keeps
@@ -220,7 +295,8 @@ azhl-p0051 … azhl-p0055: 55 players, 4 goaltenders, 46 confirmed numbers.
 - **Biography:** no verified data is in the database. Two private facts exist outside the
   repository and must be loaded with `roster:private-metadata`, never committed. Public age
   display is disabled for this release regardless of authorization.
-- **Portraits:** none (AZHL-003).
+- **Portraits:** 27 of 55 players have official portraits (AZHL-004: QARTAL 8/14, ULDUZ 3/14,
+  GALA 6/14, BUTA 10/13); the other 28 show the team-themed placeholder.
 - **BUTA goaltender:** BUTA has an assigned goaltender since v2 (Abucamal Mammadaliyev). The
   earlier arrangement — a goaltender from a team that isn't BUTA's opponent assigned per match —
   has not been explicitly cancelled; any per-match assignment is a future game-lineup feature

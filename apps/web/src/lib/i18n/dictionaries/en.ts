@@ -300,6 +300,8 @@ export const en = {
   "playerDetail.lineValue": "Line {line}",
   "playerDetail.lineUnassigned": "Not assigned",
   "playerDetail.infoUnavailable": "Further player details haven't been published yet.",
+  "playerDetail.portraitAlt": "Official portrait of {name}",
+  "playerDetail.portraitUnavailable": "Official photo not yet available",
   "playerDetail.statsUnavailable": "Player statistics aren't available yet.",
   "playerDetail.recentTeamGamesNote":
     "Results of the player's team — individual appearances aren't tracked yet.",

@@ -10,6 +10,15 @@ already settled (the interface shape, Cloudinary as the Stage 1/Phase 5 concrete
 the local-dev/self-hosted-parity option) — only builds on top of it. Nothing here is authorized to
 provision ahead of its feature's phase in [roadmap.md](./roadmap.md).
 
+**First implemented slice (AZHL-004, official player portraits):** a narrow, read-mostly
+portrait store — not the general `MediaStorage`/`media_assets` pipeline — following §2/§3/§6/§7:
+a private S3-compatible bucket (no public-read policy; the app reads it with a scoped key and
+serves portraits only through its publication-gated route) with immutable, content-addressed
+keys, and a local-directory adapter for development. One deliberate deviation from §6: bucket
+versioning stays off for the portrait bucket (or noncurrent versions expire within a day), since a
+withdrawn photo must actually disappear. Details and env contract:
+[player-registry.md](./player-registry.md) §Portraits. Everything else here remains design only.
+
 Primary owner: **Backend Engineer** + **DevOps Engineer** agents, with **Security Engineer**
 reviewing §7/§8 before any real upload path ships (per
 [future-services.md](./future-services.md)'s existing Cloudinary go-live checklist).

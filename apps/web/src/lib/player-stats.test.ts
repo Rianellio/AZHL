@@ -23,6 +23,7 @@ const skater: PlayerWithTeamDTO = {
   rosterStatus: "ACTIVE",
   shoots: "L",
   portraitUrl: null,
+  avatarUrl: null,
   team,
 };
 const goalie: PlayerWithTeamDTO = { ...skater, id: "p2", position: "G", line: null };

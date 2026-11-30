@@ -40,3 +40,8 @@ roster-reconciliation*.json
 *.tsbuildinfo
 .env.vercel
 .claude/settings.json
+
+# AZHL-004: real player photographs and portrait manifests never belong in this public repository
+# (portrait storage lives outside every git work tree; see .claude/player-registry.md §Portraits).
+apps/web/public/portraits/
+**/portraits/manifest.json

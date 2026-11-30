@@ -8,6 +8,10 @@ import {
   type TestDatabase,
 } from "@azhl/database/testing";
 import type * as PlayerService from "./player.service";
+import { fakeStore } from "@/lib/server/portrait-fixtures";
+import type { PortraitManifest, PortraitStorage } from "@/lib/server/portrait-storage.mjs";
+import { resetPortraitCache } from "@/lib/server/portraits";
+import { removePortrait } from "../../../../scripts/portraits.mjs";
 
 // Next's data cache is a framework concern; the service logic under test is the query + mapping.
 vi.mock("next/cache", () => ({
@@ -16,6 +20,7 @@ vi.mock("next/cache", () => ({
 
 /** Fields a public roster DTO may carry — anything else is a leak. */
 const PUBLIC_FIELDS = [
+  "avatarUrl",
   "fullName",
   "id",
   "jerseyNumber",
@@ -33,6 +38,9 @@ describe.skipIf(!hasTestDatabase)("player.service against PostgreSQL", () => {
   let service: typeof PlayerService;
   let archivedId: string;
   let seasonId: string;
+  let portraitId: string;
+  let portraitStorage: PortraitStorage;
+  let portraitManifest: PortraitManifest;
   const idOf = async (importKey: string) =>
     (await db.prisma.player.findUniqueOrThrow({ where: { importKey } })).id;
   const publish = (state: "PUBLISHED" | "MAINTENANCE") =>
@@ -47,6 +55,14 @@ describe.skipIf(!hasTestDatabase)("player.service against PostgreSQL", () => {
 
   beforeAll(async () => {
     db = await createTestDatabase("web_service");
+    // A fictional official portrait for azhl-p0005, in a store outside the repository.
+    // azhl-p0901 / azhl-p0902 also have stored portraits but are never publicly visible.
+    const portraits = await fakeStore(["azhl-p0005", "azhl-p0901", "azhl-p0902"]);
+    portraitManifest = portraits.manifest;
+    process.env.PORTRAIT_STORAGE = "filesystem";
+    process.env.PORTRAIT_ASSET_DIR = portraits.dir!;
+    portraitStorage = portraits.storage;
+    portraitId = portraits.manifest.portraits["azhl-p0005"]!.id;
     await importReviewed(db.prisma);
     seasonId = (await db.prisma.season.findFirstOrThrow({ where: { label: "2026-27" } })).id;
     // An archived demo record, the way the reconciliation leaves it (since AZHL-001-R1 the
@@ -60,9 +76,22 @@ describe.skipIf(!hasTestDatabase)("player.service against PostgreSQL", () => {
       },
     });
     archivedId = archived.id;
+    // Players with an import key and a stored portrait who are NOT publicly visible: one archived,
+    // one active but without a membership in the current season.
+    await db.prisma.player.create({
+      data: {
+        fullName: "Archived Keyed",
+        importKey: "azhl-p0901",
+        status: "ARCHIVED",
+        archivedAt: new Date(),
+        archiveReason: "demo",
+      },
+    });
+    await db.prisma.player.create({ data: { fullName: "Off Roster", importKey: "azhl-p0902" } });
     // Fictional biography data.
     await db.prisma.player.update({
-      where: { importKey: "azhl-p0001" },
+      // azhl-p0007 has no official AZHL-004 portrait, so the stored path is what applies.
+      where: { importKey: "azhl-p0007" },
       data: { portraitUrl: "/players/fixture-portrait.webp" },
     });
     await db.prisma.player.update({
@@ -218,10 +247,107 @@ describe.skipIf(!hasTestDatabase)("player.service against PostgreSQL", () => {
     expect("authorizedAge" in service).toBe(false); // no public age computation exists
   });
 
-  it("passes a published portrait through and leaves others on the placeholder", async () => {
-    expect((await profile(await idOf("azhl-p0001")))!.portraitUrl).toBe(
-      "/players/fixture-portrait.webp",
+  it("resolves official portraits to opaque, content-versioned URLs, then a stored portrait, else the placeholder", async () => {
+    const official = await profile(await idOf("azhl-p0005"));
+    expect(official!.portraitUrl).toMatch(
+      new RegExp(`^/portraits/${portraitId}/profile[.][0-9a-f]{16}[.]webp$`),
     );
-    expect((await profile(await idOf("azhl-p0005")))!.portraitUrl).toBeNull();
+    expect(official!.avatarUrl).toMatch(
+      new RegExp(`^/portraits/${portraitId}/avatar[.][0-9a-f]{16}[.]webp$`),
+    );
+    expect(JSON.stringify(official)).not.toMatch(/azhl-p\d{4}/);
+    // No official photo: an operator-set portraitUrl serves both sizes.
+    expect(await profile(await idOf("azhl-p0007"))).toMatchObject({
+      portraitUrl: "/players/fixture-portrait.webp",
+      avatarUrl: "/players/fixture-portrait.webp",
+    });
+    // Neither: placeholder.
+    expect(await profile(await idOf("azhl-p0009"))).toMatchObject({
+      portraitUrl: null,
+      avatarUrl: null,
+    });
+  });
+
+  it("serves a portrait only while the player is publicly visible", async () => {
+    const { GET } = await import("@/app/portraits/[id]/[file]/route");
+    const url = (await profile(await idOf("azhl-p0005")))!.avatarUrl!;
+    const [, , id, file] = url.split("/");
+    const get = (fileName = file!, publicId = id!) =>
+      GET(new Request(`http://localhost${url}`), {
+        params: Promise.resolve({ id: publicId, file: fileName }),
+      });
+
+    const ok = await get();
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("content-type")).toBe("image/webp");
+    expect(ok.headers.get("cache-control")).toBe("private, max-age=60, must-revalidate");
+    expect(ok.headers.get("x-robots-tag")).toBe("noindex, noimageindex");
+
+    // Stale/guessed versions, the other variant's hash and the import key never resolve.
+    expect((await get(file!.replace(/\.[0-9a-f]{16}\./, ".0000000000000000."))).status).toBe(404);
+    expect((await get(file!.replace("avatar", "profile"))).status).toBe(404);
+    expect((await get(file!, "azhl-p0005")).status).toBe(404);
+
+    // Maintenance hides every portrait, including direct image requests (once the 30 s gate
+    // cache has expired — resetPortraitGateCache stands in for that).
+    await publish("MAINTENANCE");
+    service.resetPortraitGateCache();
+    try {
+      expect(await service.isPortraitPublic("azhl-p0005")).toBe(false);
+      expect((await get()).status).toBe(404);
+    } finally {
+      await publish("PUBLISHED");
+      service.resetPortraitGateCache();
+    }
+    expect((await get()).status).toBe(200);
+
+    // A stored portrait of an archived player, or of an active player without a membership in
+    // the current season, is never served — even with its exact, current URL.
+    for (const key of ["azhl-p0901", "azhl-p0902"]) {
+      expect(await service.isPortraitPublic(key)).toBe(false);
+      const entry = portraitManifest.portraits[key]!;
+      for (const variant of ["profile", "avatar"] as const)
+        expect((await get(`${variant}.${entry[variant]}.webp`, entry.id)).status).toBe(404);
+    }
+  });
+
+  it("refuses missing and corrupted objects, and stops serving a withdrawn portrait", async () => {
+    const { GET } = await import("@/app/portraits/[id]/[file]/route");
+    const { portraitUrl, avatarUrl } = (await profile(await idOf("azhl-p0005")))!;
+    const get = (url: string) => {
+      const [, , id, file] = url.split("/");
+      return GET(new Request(`http://localhost${url}`), {
+        params: Promise.resolve({ id: id!, file: file! }),
+      });
+    };
+    const keyOf = (url: string) => url.slice(1); // "/portraits/…" → "portraits/…"
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      expect((await get(portraitUrl!)).status).toBe(200);
+      // Corrupted object (same key, different bytes).
+      const original = (await portraitStorage.get(keyOf(portraitUrl!)))!;
+      const corrupted = Buffer.from(original);
+      corrupted[25] = corrupted[25]! ^ 0xff;
+      await portraitStorage.put(keyOf(portraitUrl!), corrupted, "image/webp");
+      expect((await get(portraitUrl!)).status).toBe(404);
+      await portraitStorage.put(keyOf(portraitUrl!), original, "image/webp");
+      expect((await get(portraitUrl!)).status).toBe(200);
+      // Missing object.
+      const avatar = (await portraitStorage.get(keyOf(avatarUrl!)))!;
+      await portraitStorage.delete(keyOf(avatarUrl!));
+      expect((await get(avatarUrl!)).status).toBe(404);
+      await portraitStorage.put(keyOf(avatarUrl!), avatar, "image/webp");
+      // Withdrawal: the URL stops resolving and the profile falls back to the placeholder.
+      await removePortrait({ storage: portraitStorage, key: "azhl-p0005" });
+      resetPortraitCache(); // = the manifest TTL elapsing
+      expect((await get(portraitUrl!)).status).toBe(404);
+      expect((await get(avatarUrl!)).status).toBe(404);
+      expect(await profile(await idOf("azhl-p0005"))).toMatchObject({
+        portraitUrl: null,
+        avatarUrl: null,
+      });
+    } finally {
+      errors.mockRestore();
+    }
   });
 });

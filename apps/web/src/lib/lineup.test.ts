@@ -25,6 +25,7 @@ function player(fields: Partial<PlayerSummaryDTO>): PlayerSummaryDTO {
     rosterStatus: "ACTIVE",
     shoots: null,
     portraitUrl: null,
+    avatarUrl: null,
     ...fields,
   };
 }

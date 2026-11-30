@@ -3,6 +3,7 @@ import type { PlayerProfileDTO, PlayerSummaryDTO, TeamSummaryDTO } from "@azhl/t
 import type { Team } from "@azhl/database";
 import { compareRosterOrder } from "@/lib/roster";
 import { getCurrentSeason } from "@/lib/server/services/season.service";
+import { loadPortraitIndex, resolvePortrait, type PortraitIndex } from "@/lib/server/portraits";
 
 /**
  * Public roster reads. The season `RosterMembership` is the single source of truth for team,
@@ -47,8 +48,9 @@ export interface PlayerProfileWithTeamDTO extends PlayerProfileDTO {
   team: TeamSummaryDTO;
 }
 
-/** Public columns only. Biography (birthDate, birthYear, ageDisplayAuthorized), import keys and
- * archive metadata are never loaded into the web process. */
+/** Public columns only. Biography (birthDate, birthYear, ageDisplayAuthorized) and archive
+ * metadata are never loaded into the web process. The import key is read only to resolve the
+ * player's official portrait (lib/server/portraits.ts) and is never copied into a DTO. */
 const ROSTER_SELECT = {
   teamId: true,
   jerseyNumber: true,
@@ -56,7 +58,9 @@ const ROSTER_SELECT = {
   position: true,
   line: true,
   rosterStatus: true,
-  player: { select: { id: true, fullName: true, shoots: true, portraitUrl: true } },
+  player: {
+    select: { id: true, importKey: true, fullName: true, shoots: true, portraitUrl: true },
+  },
   team: true,
 } as const;
 
@@ -69,6 +73,7 @@ type MembershipRow = {
   rosterStatus: PlayerSummaryDTO["rosterStatus"];
   player: {
     id: string;
+    importKey: string | null;
     fullName: string;
     shoots: PlayerSummaryDTO["shoots"];
     portraitUrl: string | null;
@@ -76,7 +81,7 @@ type MembershipRow = {
   team: Team;
 };
 
-function toPlayerWithTeamDTO(m: MembershipRow): PlayerWithTeamDTO {
+function toPlayerWithTeamDTO(m: MembershipRow, portraits: PortraitIndex): PlayerWithTeamDTO {
   return {
     id: m.player.id,
     fullName: m.player.fullName,
@@ -87,7 +92,7 @@ function toPlayerWithTeamDTO(m: MembershipRow): PlayerWithTeamDTO {
     line: m.line,
     rosterStatus: m.rosterStatus,
     shoots: m.player.shoots,
-    portraitUrl: m.player.portraitUrl,
+    ...resolvePortrait(portraits, m.player.importKey, m.player.portraitUrl),
     team: toTeamSummary(m.team),
   };
 }
@@ -130,11 +135,17 @@ export async function getPublishedSeasonId(): Promise<string | null> {
 export async function getAllPlayers(): Promise<RosterRead<PlayerWithTeamDTO[]>> {
   const seasonId = await getPublishedSeasonId();
   if (!seasonId) return { available: false };
-  const memberships = await prisma.rosterMembership.findMany({
-    where: { seasonId, player: VISIBLE_PLAYER },
-    select: ROSTER_SELECT,
-  });
-  return { available: true, data: sortRoster(memberships.map(toPlayerWithTeamDTO)) };
+  const [memberships, portraits] = await Promise.all([
+    prisma.rosterMembership.findMany({
+      where: { seasonId, player: VISIBLE_PLAYER },
+      select: ROSTER_SELECT,
+    }),
+    loadPortraitIndex(),
+  ]);
+  return {
+    available: true,
+    data: sortRoster(memberships.map((m) => toPlayerWithTeamDTO(m, portraits))),
+  };
 }
 
 /** A player's public profile by immutable id; `data: null` (→ not found) if archived or not on
@@ -144,19 +155,81 @@ export async function getPlayerById(
 ): Promise<RosterRead<PlayerProfileWithTeamDTO | null>> {
   const seasonId = await getPublishedSeasonId();
   if (!seasonId) return { available: false };
-  const membership = await prisma.rosterMembership.findFirst({
-    where: { playerId: id, seasonId, player: VISIBLE_PLAYER },
-    select: ROSTER_SELECT,
-  });
-  return { available: true, data: membership ? toPlayerWithTeamDTO(membership) : null };
+  const [membership, portraits] = await Promise.all([
+    prisma.rosterMembership.findFirst({
+      where: { playerId: id, seasonId, player: VISIBLE_PLAYER },
+      select: ROSTER_SELECT,
+    }),
+    loadPortraitIndex(),
+  ]);
+  return { available: true, data: membership ? toPlayerWithTeamDTO(membership, portraits) : null };
 }
 
 export async function getPlayersByTeamId(teamId: string): Promise<RosterRead<PlayerWithTeamDTO[]>> {
   const seasonId = await getPublishedSeasonId();
   if (!seasonId) return { available: false };
-  const memberships = await prisma.rosterMembership.findMany({
-    where: { seasonId, teamId, player: VISIBLE_PLAYER },
-    select: ROSTER_SELECT,
-  });
-  return { available: true, data: sortRoster(memberships.map(toPlayerWithTeamDTO)) };
+  const [memberships, portraits] = await Promise.all([
+    prisma.rosterMembership.findMany({
+      where: { seasonId, teamId, player: VISIBLE_PLAYER },
+      select: ROSTER_SELECT,
+    }),
+    loadPortraitIndex(),
+  ]);
+  return {
+    available: true,
+    data: sortRoster(memberships.map((m) => toPlayerWithTeamDTO(m, portraits))),
+  };
+}
+
+/**
+ * Portrait publication gate (AZHL-004): a player's official portrait may be served only while
+ * the player would be visible on a public roster page — the current season's roster is
+ * published (or previewed), the player is ACTIVE and has a membership in it. Archived players,
+ * players without a membership and every portrait during maintenance are refused.
+ *
+ * The visible set is read with ONE query and reused for PORTRAIT_GATE_TTL_MS, so image traffic
+ * never fans out into per-request database queries. A maintenance switch or an archival therefore
+ * reaches portraits within 30 s (plus the route's 60 s HTTP cache) — the same ~90 s bound as a
+ * withdrawal. A failed read is cached only briefly and denies everything (fail closed).
+ */
+export const PORTRAIT_GATE_TTL_MS = 30_000;
+const PORTRAIT_GATE_FAILURE_TTL_MS = 5_000;
+let portraitGate: { keys: ReadonlySet<string>; until: number } | null = null;
+let portraitGateInflight: Promise<ReadonlySet<string>> | null = null;
+
+async function readPublicPortraitKeys(): Promise<{ keys: ReadonlySet<string>; ttl: number }> {
+  try {
+    const seasonId = await getPublishedSeasonId();
+    if (!seasonId) return { keys: new Set(), ttl: PORTRAIT_GATE_TTL_MS };
+    const rows = await prisma.rosterMembership.findMany({
+      where: { seasonId, player: { ...VISIBLE_PLAYER, importKey: { not: null } } },
+      select: { player: { select: { importKey: true } } },
+    });
+    const keys = new Set(rows.flatMap((r) => (r.player.importKey ? [r.player.importKey] : [])));
+    return { keys, ttl: PORTRAIT_GATE_TTL_MS };
+  } catch {
+    return { keys: new Set(), ttl: PORTRAIT_GATE_FAILURE_TTL_MS };
+  }
+}
+
+export async function isPortraitPublic(importKey: string): Promise<boolean> {
+  if (portraitGate && portraitGate.until > Date.now()) return portraitGate.keys.has(importKey);
+  if (!portraitGateInflight) {
+    const pending: Promise<ReadonlySet<string>> = readPublicPortraitKeys()
+      .then(({ keys, ttl }) => {
+        if (portraitGateInflight === pending) portraitGate = { keys, until: Date.now() + ttl };
+        return keys;
+      })
+      .finally(() => {
+        if (portraitGateInflight === pending) portraitGateInflight = null;
+      });
+    portraitGateInflight = pending;
+  }
+  return (await portraitGateInflight).has(importKey);
+}
+
+/** Test-only: forget the cached portrait gate (as if PORTRAIT_GATE_TTL_MS had elapsed). */
+export function resetPortraitGateCache(): void {
+  portraitGate = null;
+  portraitGateInflight = null;
 }

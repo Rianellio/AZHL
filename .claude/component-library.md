@@ -49,6 +49,17 @@ and renders it — no service calls, no Prisma, ever (see
 | `StatTile`       | `label: string`, `value: string \| number`, optional `trend` | Generic numeric callout used across standings/box score                                             |
 | `ArticleCard`    | `article: NewsArticleDTO`                                    | News list item; cover image optional (falls back to a text-only card)                               |
 
+`PlayerPortrait` (`src`, `name`, `team?`, `ratio`, `sizes`, `iconClassName`, optional
+`className`, `imageClassName`, `decorative`, `priority`, `showCrest`) renders a player's official
+portrait or, when there is none, the path is unsafe or the image fails to load, a team-tinted
+placeholder (crest on large ones) in the same fixed-ratio box — never a broken image or another
+player's photo. Pass `player.portraitUrl` (800×1000) for large surfaces (profile page at 4:5,
+roster cards) and `player.avatarUrl` (256×256) for compact ones (squad tables, leader rows; the
+rink lineup renders the avatar itself and falls back to its number disc). Use `decorative` where
+the player's name is the adjacent link text. Portraits are always `unoptimized`: they come from
+the publication-gated `/portraits` route and must never enter the image optimizer's cache
+([player-registry.md](./player-registry.md) §Portraits).
+
 ### `packages/ui` — promoted, cross-app primitives
 
 Stays intentionally near-empty until a second real app exists. Today it holds exactly one

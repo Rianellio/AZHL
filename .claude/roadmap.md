@@ -58,8 +58,11 @@ in a deliberately narrow form (one primary membership per player per season; no 
 history, no `persons` table) so the real 2026-27 rosters could replace demo data. See
 [ADR-005](../docs/adr/ADR-005-season-roster-membership.md) and
 [player-registry.md](./player-registry.md). The two-line rink visual is implemented (AZHL-002:
-team pages show both official lines with a line selector); real portraits (AZHL-003) remain a
-separate follow-up.
+team pages show both official lines with a line selector). Official player portraits are
+implemented (AZHL-003 produced them, AZHL-004 integrated them: 27 of 55 players), which pulled a
+narrow slice of [storage-architecture.md](./storage-architecture.md) forward — a private
+portrait store and a publication-gated delivery route, not the general media pipeline (Phase 5).
+See [player-registry.md](./player-registry.md) §Portraits.
 
 ---
 

@@ -13,6 +13,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ReserveBadge } from "@/components/league/reserve-badge";
+import { PlayerPortrait } from "@/components/league/player-portrait";
+import { portraitTeam } from "@/lib/portrait-team";
 import { permanentGoaltenders } from "@/lib/roster";
 import { playerHref, squadSections, type SquadSection } from "@/lib/lineup";
 import { positionTranslationKey } from "@/lib/i18n/position-key";
@@ -126,14 +128,27 @@ export function FullSquad({ players }: { players: PlayerWithTeamDTO[] }) {
                       {player.jerseyNumber ?? UNAVAILABLE}
                     </TableCell>
                     <TableCell>
-                      <span className="flex flex-wrap items-center gap-2">
-                        <Link
-                          href={playerHref(player)}
-                          className="text-foreground-primary hover:text-accent font-medium"
-                        >
-                          {player.fullName}
-                        </Link>
-                        {player.rosterStatus === "RESERVE" && <ReserveBadge />}
+                      <span className="flex items-center gap-3">
+                        {/* Compact 256×256 avatar; the adjacent name link labels it. */}
+                        <PlayerPortrait
+                          src={player.avatarUrl}
+                          name={player.fullName}
+                          team={portraitTeam(player.team)}
+                          ratio="aspect-square"
+                          sizes="32px"
+                          iconClassName="h-4 w-4"
+                          className="h-8 w-8 shrink-0 rounded-full"
+                          decorative
+                        />
+                        <span className="flex flex-wrap items-center gap-2">
+                          <Link
+                            href={playerHref(player)}
+                            className="text-foreground-primary hover:text-accent font-medium"
+                          >
+                            {player.fullName}
+                          </Link>
+                          {player.rosterStatus === "RESERVE" && <ReserveBadge />}
+                        </span>
                       </span>
                     </TableCell>
                     <TableCell className="whitespace-normal">

@@ -5,6 +5,7 @@ import type { PlayerWithTeamDTO } from "@/lib/server/services/player.service";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlayerPortrait } from "@/components/league/player-portrait";
 import { ReserveBadge } from "@/components/league/reserve-badge";
+import { portraitTeam } from "@/lib/portrait-team";
 import { positionTranslationKey } from "@/lib/i18n/position-key";
 import { useTranslation } from "@/lib/i18n/use-translation";
 
@@ -14,12 +15,18 @@ export function PlayerCard({ player }: { player: PlayerWithTeamDTO }) {
   return (
     <Link href={`/players/${player.id}`} className="block">
       <Card className="hover:border-accent h-full overflow-hidden transition-colors duration-150">
+        {/* The large 4:5 portrait in the card's square frame, anchored to the top so the
+            face and crests stay in view. The name is the card's text, so the image is decorative. */}
         <PlayerPortrait
-          portraitUrl={player.portraitUrl}
+          src={player.portraitUrl}
           name={player.fullName}
+          team={portraitTeam(player.team)}
           ratio="aspect-square"
           sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw"
           iconClassName="h-10 w-10"
+          imageClassName="object-top"
+          decorative
+          showCrest
         />
         <CardContent className="flex flex-col gap-1 p-4">
           <span className="text-foreground-tertiary text-xs font-semibold uppercase tracking-wide">
