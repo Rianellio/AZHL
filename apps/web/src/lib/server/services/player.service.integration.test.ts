@@ -2,9 +2,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { setPublicationState } from "@azhl/database/roster";
 import {
   TEST_TARGET,
+  createAppIdentities,
   createTestDatabase,
   hasTestDatabase,
   importReviewed,
+  type AppIdentities,
   type TestDatabase,
 } from "@azhl/database/testing";
 import type * as PlayerService from "./player.service";
@@ -28,13 +30,17 @@ const PUBLIC_FIELDS = [
   "portraitUrl",
   "position",
   "rosterStatus",
+  "seasonStats",
   "shoots",
   "team",
   "teamId",
 ];
+/** A profile additionally carries consent-gated measurements (AZHL-003) — nothing else. */
+const PROFILE_FIELDS = [...PUBLIC_FIELDS, "measurements"].sort();
 
 describe.skipIf(!hasTestDatabase)("player.service against PostgreSQL", () => {
   let db: TestDatabase;
+  let identities: AppIdentities;
   let service: typeof PlayerService;
   let archivedId: string;
   let seasonId: string;
@@ -111,12 +117,16 @@ describe.skipIf(!hasTestDatabase)("player.service against PostgreSQL", () => {
       data: { birthYear: 2001, ageDisplayAuthorized: true },
     });
 
-    process.env.DATABASE_URL = db.url;
+    // The service runs as the restricted web login (deny-by-default grants, AZHL-003-R2), never
+    // as the owner — every public query here is proven to work under the deployment privileges.
+    identities = await createAppIdentities(db, "web_service");
+    process.env.DATABASE_URL = identities.webUrl;
     service = await import("./player.service");
   });
   afterAll(async () => {
     const { prisma } = await import("@/lib/server/db");
     await prisma.$disconnect();
+    await identities?.cleanup();
     await db?.drop();
   });
 
@@ -229,14 +239,14 @@ describe.skipIf(!hasTestDatabase)("player.service against PostgreSQL", () => {
       line: 1,
       shoots: "L",
     });
-    expect(Object.keys(yusifli!).sort()).toEqual(PUBLIC_FIELDS);
+    expect(Object.keys(yusifli!).sort()).toEqual(PROFILE_FIELDS);
   });
 
   it("never publishes an age — authorized, unauthorized, year-only or revoked (AZHL-001-02)", async () => {
     for (const key of ["azhl-p0002", "azhl-p0003", "azhl-p0004"]) {
       const p = await profile(await idOf(key));
       expect(p).not.toHaveProperty("age");
-      expect(Object.keys(p!).sort()).toEqual(PUBLIC_FIELDS);
+      expect(Object.keys(p!).sort()).toEqual(PROFILE_FIELDS);
       expect(JSON.stringify(p)).not.toMatch(/2000-06-15|birth|ageDisplay/i);
     }
     await db.prisma.player.update({

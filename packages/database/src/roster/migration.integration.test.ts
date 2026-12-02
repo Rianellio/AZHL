@@ -89,12 +89,33 @@ describe.skipIf(!hasTestDatabase)(
       });
 
       it("leaves games and standings byte-for-byte unchanged", async () => {
-        expect(await db.prisma.$queryRawUnsafe(`SELECT * FROM games ORDER BY id`)).toEqual(
+        // Every pre-existing column; later migrations only add columns (AZHL-003, checked below).
+        const columns = Object.keys((gamesBefore as Record<string, unknown>[])[0]!)
+          .map((c) => `"${c}"`)
+          .join(", ");
+        expect(await db.prisma.$queryRawUnsafe(`SELECT ${columns} FROM games ORDER BY id`)).toEqual(
           gamesBefore,
         );
         expect(await db.prisma.$queryRawUnsafe(`SELECT * FROM standings ORDER BY id`)).toEqual(
           standingsBefore,
         );
+      });
+
+      it("AZHL-003: confirms an already-played game on the calendar and invents nothing else", async () => {
+        expect(await db.prisma.game.findUniqueOrThrow({ where: { id: "g1" } })).toMatchObject({
+          stage: "REGULAR_SEASON",
+          calendarStatus: "CONFIRMED",
+          calendarNote: null,
+          legacyMatchNumber: null,
+          matchNumber: 1,
+        });
+        expect(await db.prisma.gameProtocol.count()).toBe(0);
+        expect(
+          await db.prisma.player.findMany({
+            where: { NOT: { heightCm: null } },
+            select: { id: true },
+          }),
+        ).toEqual([]);
       });
 
       it("keeps the old seed's destructive player delete from succeeding once rosters exist", async () => {
@@ -156,7 +177,8 @@ describe.skipIf(!hasTestDatabase)(
       it("bootstraps without generating any player", async () => {
         expect(await db.prisma.player.count()).toBe(0);
         expect(await db.prisma.team.count()).toBe(4);
-        expect(await db.prisma.game.count()).toBe(36);
+        // AZHL-003: the seed holds only the league-confirmed calendar (the 2026-12-01 opener).
+        expect(await db.prisma.game.count()).toBe(1);
       });
 
       it.each<[string, Record<string, unknown>, RegExp]>([

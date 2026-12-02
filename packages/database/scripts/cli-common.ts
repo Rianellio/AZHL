@@ -9,6 +9,7 @@ import {
   RosterValidationError,
   StalePlanError,
 } from "../src/roster";
+import { MatchPlanBlockedError, MatchValidationError } from "../src/matches";
 
 /** The real (symlink/junction-resolved) worktree root — the boundary for operator files. */
 export const REPOSITORY_ROOT = realpathSync.native(
@@ -74,6 +75,8 @@ const KNOWN_ERRORS = [
   PostconditionError,
   PrerequisiteError,
   InputFileError,
+  MatchValidationError,
+  MatchPlanBlockedError,
 ];
 
 /**

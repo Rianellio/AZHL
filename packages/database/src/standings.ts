@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 
 /**
  * AZHL standings rules, per the official 2026/27 regulation. The single implementation shared by
@@ -200,6 +200,14 @@ export async function recomputeStandings(
   seasonId: string,
   client: PrismaClient,
 ): Promise<ComputedStanding[]> {
+  return client.$transaction((tx) => recomputeStandingsInTransaction(seasonId, tx));
+}
+
+/** recomputeStandings inside a caller's transaction (match publication recomputes atomically). */
+export async function recomputeStandingsInTransaction(
+  seasonId: string,
+  client: Prisma.TransactionClient,
+): Promise<ComputedStanding[]> {
   const [allGames, existing] = await Promise.all([
     client.game.findMany({
       where: { seasonId },
@@ -244,15 +252,16 @@ export async function recomputeStandings(
 
   const standings = computeStandings(teamIds, finals, new Map(teams.map((t) => [t.id, t.name])));
 
-  await client.$transaction(
-    standings.map(({ teamId, ...stats }) =>
-      client.standing.upsert({
-        where: { seasonId_teamId: { seasonId, teamId } },
-        update: stats,
-        create: { seasonId, teamId, ...stats },
-      }),
-    ),
-  );
+  for (const { teamId, ...stats } of standings) {
+    await client.standing.upsert({
+      where: { seasonId_teamId: { seasonId, teamId } },
+      update: stats,
+      create: { seasonId, teamId, ...stats },
+    });
+  }
+  // Check the commit-time consistency triggers now (AZHL-003-R2): a Prisma interactive
+  // transaction would otherwise report success for a COMMIT the database refused.
+  await client.$executeRaw`SET CONSTRAINTS ALL IMMEDIATE`;
 
   return standings;
 }

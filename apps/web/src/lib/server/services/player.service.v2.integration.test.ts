@@ -8,9 +8,11 @@ import {
   TEST_TARGET,
   V1,
   V2,
+  createAppIdentities,
   createTestDatabase,
   hasTestDatabase,
   importReviewed,
+  type AppIdentities,
   type TestDatabase,
 } from "@azhl/database/testing";
 import type * as PlayerService from "./player.service";
@@ -23,6 +25,7 @@ describe.skipIf(!hasTestDatabase)(
   "player.service on the 2026-27-draft-v2 roster (AZHL-001-D2)",
   () => {
     let db: TestDatabase;
+    let identities: AppIdentities;
     let service: typeof PlayerService;
 
     beforeAll(async () => {
@@ -37,12 +40,16 @@ describe.skipIf(!hasTestDatabase)(
         state: "PUBLISHED",
         reason: "test",
       });
-      process.env.DATABASE_URL = db.url;
+      // The service runs as the restricted web login (deny-by-default grants, AZHL-003-R2), never
+      // as the owner — every public query here is proven to work under the deployment privileges.
+      identities = await createAppIdentities(db, "web_v2");
+      process.env.DATABASE_URL = identities.webUrl;
       service = await import("./player.service");
     });
     afterAll(async () => {
       const { prisma } = await import("@/lib/server/db");
       await prisma.$disconnect();
+      await identities?.cleanup();
       await db?.drop();
     });
 

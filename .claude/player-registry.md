@@ -193,7 +193,7 @@ markup, the store, the resolver and the gated route, not the client-side error t
 | provisional jersey number                        | Deterministic allocator                           | kept once allocated                                                                 |
 | `birthDate`, `birthYear`, `ageDisplayAuthorized` | `roster:private-metadata`                         | never touched by the importer                                                       |
 | `portraitUrl`                                    | Media/operator workflow (AZHL-003/004)            | never touched by the importer                                                       |
-| statistics                                       | Future statistics subsystem                       | none exist; UI shows "not available"                                                |
+| statistics                                       | Published match protocols (AZHL-003)              | never touched by the importer; derived on read                                      |
 
 Manifest semantics: `jersey: null` / `position: null` / `shoots: null` = **not asserted** (keeps
 what's stored); `line: null` = **unassigned** (authoritative — the official line document lists
@@ -267,9 +267,17 @@ dynamic responses is host-specific and must be verified on the real host (runboo
 
 ## Statistics
 
-`lib/player-stats.ts` returns `null` ("not available") for every player — distinct from a verified
-zero line. The development-only mock generators (and the fabricated bio generator) were deleted:
-real players never receive generated values in any environment. Leaderboards render empty states.
+Since AZHL-003, skater lines are derived from **published official match protocols** (regular
+season) — see [match-operations.md](./match-operations.md#statistics). `null` still means "not
+available" (no game of the player's team yet, or a FINAL game without a published protocol); games
+played stay "not available" until official lineups are recorded; goaltender lines don't exist yet.
+Real players never receive generated values in any environment.
+
+## Measurements
+
+Height/weight are private biography data loaded with `roster:private-metadata` and shown publicly
+only with recorded consent (adult personally, minor via parent/guardian) — see
+[match-operations.md](./match-operations.md#measurements-and-consent).
 
 ## Outstanding league data (as of 2026-27-draft-v2)
 

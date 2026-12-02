@@ -9,6 +9,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./roster": "./src/roster/index.ts",
+    "./matches": "./src/matches/index.ts",
     "./testing": "./src/roster/test-support.ts"
   },
   "scripts": {
@@ -26,7 +27,11 @@
     "roster:private-metadata": "tsx scripts/roster-private-metadata.ts",
     "roster:target": "tsx scripts/roster-target.ts",
     "roster:publication": "tsx scripts/roster-publication.ts",
-    "roster:recover": "tsx scripts/roster-recover.ts"
+    "roster:recover": "tsx scripts/roster-recover.ts",
+    "match:import": "tsx scripts/match-import.ts",
+    "match:publish": "tsx scripts/match-publish.ts",
+    "match:verify": "tsx scripts/match-verify.ts",
+    "calendar:reconcile": "tsx scripts/calendar-reconcile.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

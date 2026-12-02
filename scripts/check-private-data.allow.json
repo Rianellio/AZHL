@@ -1,0 +1,7 @@
+[
+  {
+    "path": "packages/database/src/roster/cli.integration.test.ts",
+    "rule": "database-url-with-credentials",
+    "reason": "Synthetic sentinel URL (user:<sentinel>@host) that the test proves is never echoed by the CLI error path."
+  }
+]

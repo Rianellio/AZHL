@@ -10,16 +10,17 @@
  * Only databases this module generated (azhl_it_*) are ever dropped.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import { applyRosterImport, planRosterImport } from "./apply";
 import { ROSTER_2026_27_DRAFT_V1 } from "./manifests/2026-27-draft-v1";
 import { ROSTER_2026_27_DRAFT_V2 } from "./manifests/2026-27-draft-v2";
 import { setDeploymentTarget, readDeploymentTarget } from "./target";
+import { recomputeStandingsInTransaction } from "../standings";
 import { EMPTY_RECONCILIATION, type ReconciliationFile, type RosterManifest } from "./types";
 import { parseManifest } from "./validate-manifest";
 
@@ -343,4 +344,94 @@ export async function rosterSnapshot(prisma: PrismaClient) {
     prisma.rosterOperation.findMany({ orderBy: { id: "asc" } }),
   ]);
   return JSON.parse(JSON.stringify({ players, memberships, operations })) as unknown;
+}
+
+/**
+ * Records a LEGACY final (a result without a protocol) the only consistent way: result and
+ * standings in one transaction — the commit-time triggers refuse standings that disagree with the
+ * FINAL regular-season games (AZHL-003-R2).
+ */
+export async function recordLegacyResult(
+  prisma: PrismaClient,
+  gameId: string,
+  data: Prisma.GameUpdateInput,
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const game = await tx.game.update({ where: { id: gameId }, data });
+    await recomputeStandingsInTransaction(game.seasonId, tx);
+  });
+}
+
+/** The repeatable grant script (prisma/roles/roster-role-grants.sql) for two given roles. */
+export async function applyGrantScript(
+  owner: PrismaClient,
+  roles: { web: string; operator: string },
+): Promise<void> {
+  const script = readFileSync(
+    path.join(PACKAGE_ROOT, "prisma", "roles", "roster-role-grants.sql"),
+    "utf8",
+  )
+    .replace(/:"web_role"/g, `"${roles.web}"`)
+    .replace(/:"operator_role"/g, `"${roles.operator}"`)
+    .replace(/--[^\n]*/g, "");
+  for (const statement of script.split(";").map((s) => s.trim()))
+    if (statement) await owner.$executeRawUnsafe(statement);
+}
+
+export type AppIdentities = {
+  roles: { web: string; operator: string };
+  webUrl: string;
+  operatorUrl: string;
+  web: PrismaClient;
+  operator: PrismaClient;
+  cleanup: () => Promise<void>;
+};
+
+/**
+ * Non-owner LOGIN roles for the web and operator identities of `database`, set up with exactly the
+ * documented grant script. Privilege tests use these logins for real statements, never only the
+ * catalog. Roles are cluster-wide, so every name is unique to this process and dropped afterwards.
+ */
+export async function createAppIdentities(
+  database: TestDatabase,
+  label: string,
+): Promise<AppIdentities> {
+  const suffix = `${label}_${process.pid}_${Date.now().toString(36)}`
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, "_");
+  const roles = { web: `azhl_it_web_${suffix}`, operator: `azhl_it_op_${suffix}` };
+  const password = "it-only-disposable";
+  for (const role of Object.values(roles))
+    await database.prisma.$executeRawUnsafe(
+      `CREATE ROLE "${role}" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD '${password}'`,
+    );
+  await applyGrantScript(database.prisma, roles);
+  const urlFor = (role: string) => {
+    const url = new URL(database.url);
+    url.username = role;
+    url.password = password;
+    return url.toString();
+  };
+  const webUrl = urlFor(roles.web);
+  const operatorUrl = urlFor(roles.operator);
+  const web = new PrismaClient({ datasources: { db: { url: webUrl } } });
+  const operator = new PrismaClient({ datasources: { db: { url: operatorUrl } } });
+  return {
+    roles,
+    webUrl,
+    operatorUrl,
+    web,
+    operator,
+    cleanup: async () => {
+      await web.$disconnect();
+      await operator.$disconnect();
+      for (const role of Object.values(roles)) {
+        await database.prisma.$executeRawUnsafe(
+          `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = '${role}'`,
+        );
+        await database.prisma.$executeRawUnsafe(`DROP OWNED BY "${role}"`);
+        await database.prisma.$executeRawUnsafe(`DROP ROLE "${role}"`);
+      }
+    },
+  };
 }

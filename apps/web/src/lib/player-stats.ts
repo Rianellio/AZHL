@@ -1,19 +1,22 @@
-import type { PlayerSummaryDTO } from "@azhl/types";
-
 /**
- * Player statistics source. AZHL has no statistics subsystem yet (planned: the
- * `statistics.*_season_stats` tables in .claude/database-erd.md §7), so every line is
- * `null` = "not available" — deliberately distinct from a verified all-zero line, and never a
- * generated value attached to a real person. When real statistics land, only these two functions
- * change; leaderboards, squad tables and profiles already handle both states.
+ * Player statistics source (AZHL-003). Skater lines are derived on the server from PUBLISHED
+ * official match protocols (`loadSeasonStatistics` in @azhl/database, attached to each player by
+ * player.service) — regular season only. `null` = "not available": no published game yet, or a
+ * FINAL game without a published protocol in scope. Games played is `null` until official
+ * lineups are recorded (it is never inferred from rosters or scoring). Goaltender statistics
+ * need saves/goals-against per goaltender, which protocols don't record yet — always null.
+ * Never a generated value attached to a real person.
  */
 
 export interface SkaterStatLine {
-  gamesPlayed: number;
+  /** null = participation not verified (no official lineups yet). */
+  gamesPlayed: number | null;
   goals: number;
   assists: number;
   points: number;
+  penalties: number;
   penaltyMinutes: number;
+  powerPlayGoals: number;
 }
 
 export interface GoalieStatLine {
@@ -26,10 +29,12 @@ export interface GoalieStatLine {
   shutouts: number;
 }
 
-export function getSkaterSeasonStats(_player: Pick<PlayerSummaryDTO, "id">): SkaterStatLine | null {
-  return null;
+export function getSkaterSeasonStats(player: {
+  seasonStats?: SkaterStatLine | null;
+}): SkaterStatLine | null {
+  return player.seasonStats ?? null;
 }
 
-export function getGoalieSeasonStats(_player: Pick<PlayerSummaryDTO, "id">): GoalieStatLine | null {
+export function getGoalieSeasonStats(_player: { id: string }): GoalieStatLine | null {
   return null;
 }

@@ -29,6 +29,7 @@ import {
   unrelatedDataSnapshot,
   waitForLockWait,
   type TestDatabase,
+  recordLegacyResult,
 } from "./test-support";
 import {
   EMPTY_RECONCILIATION,
@@ -135,10 +136,12 @@ describe.skipIf(!hasTestDatabase)("AZHL-001-R1 remediation (PostgreSQL)", () => 
         (p) => p.id,
       );
       // League activity committed after the import.
-      const game = await prisma().game.findFirstOrThrow({ where: { matchNumber: 2 } });
-      await prisma().game.update({
-        where: { id: game.id },
-        data: { status: "FINAL", homeScore: 5, awayScore: 3, decidedBy: "REGULATION" },
+      const game = await prisma().game.findFirstOrThrow({ where: { calendarStatus: "CONFIRMED" } });
+      await recordLegacyResult(prisma(), game.id, {
+        status: "FINAL",
+        homeScore: 5,
+        awayScore: 3,
+        decidedBy: "REGULATION",
       });
       await prisma().newsArticle.create({
         data: { slug: "after-import", title: "After", excerpt: "E", body: "B" },

@@ -118,7 +118,7 @@ export const az = {
   "fullSquad.colPlayer": "Oyunçu",
   "fullSquad.colLine": "Xətt",
   "fullSquad.statsNote":
-    "Oyunçu statistikası hələ qeydə alınmır — tire «məlumat yoxdur» deməkdir, sıfır yox.",
+    "Statistika dərc olunmuş rəsmi oyun protokollarına əsaslanır. Rəsmi heyətlər qeydə alınana qədər oyun sayı aparılmır — tire «məlumat yoxdur» deməkdir, sıfır yox.",
 
   "players.title": "Oyunçular",
   "players.subtitle": "Liqadakı bütün komandaların heyəti.",
@@ -190,7 +190,7 @@ export const az = {
 
   "stats.title": "STATİSTİKA",
   "stats.subtitle":
-    "Hücumçular, qapıçılar və komandalar üzrə liqa liderləri. Mövsüm hələ başlamayıb, ona görə göstəriləcək lider yoxdur.",
+    "Dərc olunmuş rəsmi oyun protokollarına əsasən müntəzəm çempionatın liderləri və komanda göstəriciləri.",
   "stats.players": "Oyunçular",
   "stats.teams": "Komandalar",
   "stats.goals": "Qollar",
@@ -203,9 +203,12 @@ export const az = {
   "stats.penaltyKill": "Əskiklikdə Oyun",
   "stats.abbrPP": "ÜO%",
   "stats.abbrPK": "ƏO%",
-  "stats.emptyGoals": "Qol liderləri yoxdur — təsdiqlənmiş oyunçu statistikası hələ aparılmır.",
-  "stats.emptyAssists": "Asist liderləri yoxdur — təsdiqlənmiş oyunçu statistikası hələ aparılmır.",
-  "stats.emptyPoints": "Xal liderləri yoxdur — təsdiqlənmiş oyunçu statistikası hələ aparılmır.",
+  "stats.emptyGoals":
+    "Hələ qol lideri yoxdur — təsdiqlənmiş oyunçu statistikası dərc olunmuş protokollardan gəlir.",
+  "stats.emptyAssists":
+    "Hələ asist lideri yoxdur — təsdiqlənmiş oyunçu statistikası dərc olunmuş protokollardan gəlir.",
+  "stats.emptyPoints":
+    "Hələ xal lideri yoxdur — təsdiqlənmiş oyunçu statistikası dərc olunmuş protokollardan gəlir.",
   "stats.emptyGoalies":
     "Qapıçı liderləri yoxdur — təsdiqlənmiş oyunçu statistikası hələ aparılmır.",
   "stats.emptyGoalsFor": "Hələ heç bir komanda qol vurmayıb — mövsüm başlamayıb.",
@@ -248,6 +251,24 @@ export const az = {
   "game.periodScores": "Dövrlər üzrə hesab",
   "game.colTotal": "Cəmi",
   "game.shots": "Qapıya zərbələr",
+  "game.stagePreseason": "Yoldaşlıq oyunu",
+  "game.scoringSummary": "Qollar",
+  "game.penaltySummary": "Cərimələr",
+  "game.powerPlayAbbr": "çoxluq",
+  "game.unassisted": "Asistsiz",
+  "game.penaltyMinutes": "{minutes} dəq",
+  "game.noGoals": "Qol vurulmayıb.",
+  "game.protocolNote": "Rəsmi oyun protokoluna əsasən.",
+  "playerDetail.powerPlayGoals": "Çoxluqda qollar",
+  "playerDetail.penalties": "Cərimələr",
+  "playerDetail.statsSourceNote":
+    "Müntəzəm çempionat, dərc olunmuş rəsmi oyun protokollarına əsasən. Oyun sayı rəsmi heyətlər qeydə alındıqdan sonra göstəriləcək.",
+  "playerDetail.height": "Boy",
+  "playerDetail.weight": "Çəki",
+  "playerDetail.heightValue": "{value} sm",
+  "playerDetail.weightValue": "{value} kq",
+  "teamDetail.shots": "Zərbələr: edilən / buraxılan",
+  "teamDetail.penaltyMinutes": "Cərimə dəqiqələri",
 
   "status.upcoming": "Gözlənilir",
   "status.live": "Canlı",

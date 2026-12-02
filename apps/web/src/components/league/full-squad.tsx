@@ -3,7 +3,12 @@
 import Link from "next/link";
 import type { PlayerWithTeamDTO } from "@/lib/server/services/player.service";
 import { getGoalieSeasonStats, getSkaterSeasonStats } from "@/lib/player-stats";
-import { formatCount, formatGoalsAgainstAverage, formatSavePercentage } from "@/lib/stat-format";
+import {
+  formatCount,
+  formatGamesPlayed,
+  formatGoalsAgainstAverage,
+  formatSavePercentage,
+} from "@/lib/stat-format";
 import {
   Table,
   TableBody,
@@ -188,7 +193,7 @@ function SkaterCells({ player }: { player: PlayerWithTeamDTO }) {
   const gp = stats.gamesPlayed;
   return (
     <>
-      <TableCell>{gp}</TableCell>
+      <TableCell>{formatGamesPlayed(gp)}</TableCell>
       <TableCell>{formatCount(stats.goals, gp)}</TableCell>
       <TableCell>{formatCount(stats.assists, gp)}</TableCell>
       <TableCell className="text-foreground-primary font-semibold">

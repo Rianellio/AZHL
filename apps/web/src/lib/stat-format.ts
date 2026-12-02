@@ -1,10 +1,17 @@
 /** Hockey stat display formatting. Every formatter takes the line's games played and returns an
- * em dash when it's zero — "no games yet" reads differently from "played, recorded nothing". */
+ * em dash when it's zero — "no games yet" reads differently from "played, recorded nothing".
+ * `null` games played = participation not verified (AZHL-003): counting stats from published
+ * protocols are still exact, so they are shown. */
 const NO_GAMES = "—";
 
 /** Counting stats (G, A, PTS, PIM, W, L, SO). */
-export function formatCount(value: number, gamesPlayed: number): string {
+export function formatCount(value: number, gamesPlayed: number | null): string {
   return gamesPlayed === 0 ? NO_GAMES : String(value);
+}
+
+/** Games played; "—" when participation isn't verified. */
+export function formatGamesPlayed(gamesPlayed: number | null): string {
+  return gamesPlayed === null ? NO_GAMES : String(gamesPlayed);
 }
 
 /** "2.45". */

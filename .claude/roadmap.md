@@ -73,6 +73,11 @@ See [player-registry.md](./player-registry.md) §Portraits.
 **Prerequisites:** Phase 2's player/team data; a game-event or stats data model built on top of
 Phase 1's `Game`/`Standing` models.
 
+**Status:** the data foundation is implemented (AZHL-003): match protocols and events, the
+statistics engine, competition classification and calendar reconciliation — see
+[match-operations.md](./match-operations.md). Playoffs, awards, history, goaltender statistics and
+the admin protocol UI (Phase 4) are not.
+
 **Primary agents:** Sports Data Engineer (stats computation correctness), Backend Engineer,
 Database Engineer, Frontend Engineer.
 

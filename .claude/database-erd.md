@@ -492,6 +492,10 @@ created. One typically causes the other; they are not the same object.
 - **Scalability:** rows-per-season is small and bounded (round-robin schedule size); no concern
   even after many seasons
 
+> **Implemented (AZHL-003) with deliberate differences** — protocol revisions, `public` schema,
+> real foreign keys, statistics computed on read, a verified-lineup table. The table of
+> differences is in [match-operations.md](./match-operations.md#differences-from-the-phase-3-design-database-erdmd-67).
+
 ### `game_events`
 
 - **Purpose:** the event-sourced log of everything that happened inside a game — goals, penalties,

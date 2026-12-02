@@ -42,10 +42,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22.13.0
-          
 
       # Corepack installs the pnpm version pinned in package.json's packageManager field.
-            # Update Corepack to support current package manager signatures.
+      # Update Corepack to support current package manager signatures.
       - name: Update Corepack
         run: npm install --global corepack@latest
 
@@ -94,6 +93,12 @@ jobs:
           pnpm --filter @azhl/database roster:import --target azhl-ci --verify
           pnpm --filter @azhl/database roster:publication --target azhl-ci publish --reason "CI bootstrap"
 
+      # AZHL-003-R2: no credentials or private operator data in anything Git would accept.
+      - name: Private data and credential guard
+        run: |
+          pnpm test:repo
+          pnpm check:private
+
       - name: Format check
         run: pnpm format:check
 
@@ -108,3 +113,61 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  # AZHL-003-R2: the production database version (Neon runs PostgreSQL 18), every PostgreSQL
+  # suite run sequentially (one file at a time, database package before web), and the built
+  # application checked over HTTP across publication transitions under the restricted web login.
+  postgres18-sequential:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: azhl
+          POSTGRES_PASSWORD: azhl_dev
+          POSTGRES_DB: azhl
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U azhl"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://azhl:azhl_dev@localhost:5432/azhl
+      TEST_DATABASE_URL: postgresql://azhl:azhl_dev@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+
+      - name: Update Corepack
+        run: npm install --global corepack@latest
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Prisma generate, migrate and seed
+        run: |
+          pnpm --filter @azhl/database prisma:generate
+          pnpm --filter @azhl/database prisma:deploy
+          pnpm db:seed
+
+      - name: Database suites (sequential)
+        run: pnpm --filter @azhl/database exec vitest run --no-file-parallelism --maxWorkers=1
+
+      - name: Web suites (sequential)
+        run: pnpm --filter @azhl/web exec vitest run --no-file-parallelism --maxWorkers=1
+
+      - name: Build
+        run: pnpm build
+
+      - name: Built application over HTTP (publish → correct → withdraw → consent)
+        env:
+          HTTP_RELEASE_CHECK: "1"
+        run: pnpm --filter @azhl/web exec vitest run src/http-release.e2e.test.ts

@@ -1,0 +1,29 @@
+{
+  "_comment": "Hand-written expected results of the published 2026-27 regular season (independent of the writer and the statistics engine). Source: the official 2026-12-01 QARTAL 5-4 ULDUZ results poster; league classification AZHL-003. Points: 2 regulation win, 2 shootout win, 1 shootout loss, 0 regulation loss.",
+  "standings": {
+    "QAR": { "gp": 1, "w": 1, "l": 0, "sow": 0, "sol": 0, "pts": 2, "gf": 5, "ga": 4 },
+    "ULD": { "gp": 1, "w": 0, "l": 1, "sow": 0, "sol": 0, "pts": 0, "gf": 4, "ga": 5 },
+    "GAL": { "gp": 0, "w": 0, "l": 0, "sow": 0, "sol": 0, "pts": 0, "gf": 0, "ga": 0 },
+    "BUT": { "gp": 0, "w": 0, "l": 0, "sow": 0, "sol": 0, "pts": 0, "gf": 0, "ga": 0 }
+  },
+  "scoring": {
+    "azhl-p0002": [0, 4, 4],
+    "azhl-p0015": [1, 3, 4],
+    "azhl-p0004": [2, 1, 3],
+    "azhl-p0005": [1, 1, 2],
+    "azhl-p0014": [2, 0, 2],
+    "azhl-p0007": [1, 0, 1],
+    "azhl-p0001": [1, 0, 1],
+    "azhl-p0020": [1, 0, 1],
+    "azhl-p0006": [0, 1, 1],
+    "azhl-p0003": [0, 1, 1]
+  },
+  "totals": {
+    "goals": 9,
+    "assists": 11,
+    "points": 20,
+    "penalties": 1,
+    "penaltyMinutes": 2,
+    "powerPlayGoals": 1
+  }
+}

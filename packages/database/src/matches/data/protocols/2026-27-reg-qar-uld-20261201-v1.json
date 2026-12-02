@@ -1,0 +1,223 @@
+{
+  "version": "2026-27-reg-qar-uld-20261201-v1",
+  "league": "azhl",
+  "season": "2026-27",
+  "game": {
+    "stage": "REGULAR_SEASON",
+    "home": "QAR",
+    "away": "ULD",
+    "start": "2026-12-01T21:45:00+04:00"
+  },
+  "source": "Official match results poster supplied by the league operator (AZHL-002); classified as a regular-season championship game by the league (AZHL-003) — the poster's FRIENDLY GAME label is incorrect.",
+  "correctionReason": null,
+  "result": {
+    "home": 5,
+    "away": 4,
+    "decidedBy": "REGULATION",
+    "periods": {
+      "home": [2, 3, 0],
+      "away": [2, 1, 1]
+    },
+    "shootout": null,
+    "shots": {
+      "home": 29,
+      "away": 15
+    }
+  },
+  "participants": null,
+  "events": [
+    {
+      "type": "GOAL",
+      "period": 1,
+      "clock": "00:22",
+      "team": "ULD",
+      "player": {
+        "importKey": "azhl-p0020",
+        "number": 79,
+        "ref": "Guseynov A."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0015",
+          "number": 7,
+          "ref": "Kazimov O."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "GOAL",
+      "period": 1,
+      "clock": "07:35",
+      "team": "QAR",
+      "player": {
+        "importKey": "azhl-p0007",
+        "number": 33,
+        "ref": "Guliyev E."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0006",
+          "number": 27,
+          "ref": "Abdulaev A."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "PENALTY",
+      "period": 1,
+      "clock": "17:09",
+      "team": "ULD",
+      "player": {
+        "importKey": "azhl-p0017",
+        "number": 43,
+        "ref": "Mammadov G."
+      },
+      "minutes": 2,
+      "infraction": "Tripping"
+    },
+    {
+      "type": "GOAL",
+      "period": 1,
+      "clock": "18:10",
+      "team": "QAR",
+      "player": {
+        "importKey": "azhl-p0005",
+        "number": 8,
+        "ref": "Yusifli I."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0004",
+          "number": 13,
+          "ref": "Kislov D."
+        },
+        {
+          "importKey": "azhl-p0002",
+          "number": 17,
+          "ref": "Volkov D."
+        }
+      ],
+      "strength": "POWER_PLAY"
+    },
+    {
+      "type": "GOAL",
+      "period": 1,
+      "clock": "19:30",
+      "team": "ULD",
+      "player": {
+        "importKey": "azhl-p0014",
+        "number": 99,
+        "ref": "Isaev N."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0015",
+          "number": 7,
+          "ref": "Kazimov O."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "GOAL",
+      "period": 2,
+      "clock": "23:10",
+      "team": "QAR",
+      "player": {
+        "importKey": "azhl-p0001",
+        "number": 37,
+        "ref": "Mirzoyev S."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0003",
+          "number": 22,
+          "ref": "Kobelev D."
+        },
+        {
+          "importKey": "azhl-p0002",
+          "number": 17,
+          "ref": "Volkov D."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "GOAL",
+      "period": 2,
+      "clock": "33:05",
+      "team": "QAR",
+      "player": {
+        "importKey": "azhl-p0004",
+        "number": 13,
+        "ref": "Kislov D."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0005",
+          "number": 8,
+          "ref": "Yusifli I."
+        },
+        {
+          "importKey": "azhl-p0002",
+          "number": 17,
+          "ref": "Volkov D."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "GOAL",
+      "period": 2,
+      "clock": "35:53",
+      "team": "QAR",
+      "player": {
+        "importKey": "azhl-p0004",
+        "number": 13,
+        "ref": "Kislov D."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0002",
+          "number": 17,
+          "ref": "Volkov D."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "GOAL",
+      "period": 2,
+      "clock": "37:15",
+      "team": "ULD",
+      "player": {
+        "importKey": "azhl-p0015",
+        "number": 7,
+        "ref": "Kazimov O."
+      },
+      "assists": [],
+      "strength": null
+    },
+    {
+      "type": "GOAL",
+      "period": 3,
+      "clock": "42:20",
+      "team": "ULD",
+      "player": {
+        "importKey": "azhl-p0014",
+        "number": 99,
+        "ref": "Isaev N."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0015",
+          "number": 7,
+          "ref": "Kazimov O."
+        }
+      ],
+      "strength": null
+    }
+  ]
+}

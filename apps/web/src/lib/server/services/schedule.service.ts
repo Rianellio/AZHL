@@ -1,4 +1,3 @@
-import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/server/db";
 import type { GameDTO, TeamSummaryDTO } from "@azhl/types";
 import type { Game, Team } from "@azhl/database";
@@ -20,7 +19,7 @@ function toTeamSummary(team: Team): TeamSummaryDTO {
 
 type GameWithTeams = Game & { homeTeam: Team; awayTeam: Team };
 
-function toGameDTO(game: GameWithTeams): GameDTO {
+export function toGameDTO(game: GameWithTeams): GameDTO {
   return {
     id: game.id,
     seasonId: game.seasonId,
@@ -45,32 +44,32 @@ function toGameDTO(game: GameWithTeams): GameDTO {
   };
 }
 
-/** Every game in the current season, ascending by start time. Filtering (team/date) happens client-side on this set — Phase 1's schedule is small enough that a second round-trip isn't worth the complexity. */
-export const getCurrentSeasonSchedule = unstable_cache(
-  async (): Promise<GameDTO[]> => {
-    const season = await prisma.season.findFirst({ where: { isCurrent: true } });
-    if (!season) return [];
+/**
+ * Every CONFIRMED game in the current season, ascending by start time. Deliberately uncached
+ * (AZHL-003-R2): results change through CLI publications that can't invalidate a Next data cache,
+ * and a stale score next to fresh standings or events would contradict the official record. The
+ * league is small; the routes reading this are dynamic. Filtering (team/date) happens client-side.
+ */
+export async function getCurrentSeasonSchedule(): Promise<GameDTO[]> {
+  const season = await prisma.season.findFirst({ where: { isCurrent: true } });
+  if (!season) return [];
 
-    const games = await prisma.game.findMany({
-      where: { seasonId: season.id },
-      orderBy: { startTime: "asc" },
-      include: { homeTeam: true, awayTeam: true },
-    });
+  // Only the league-confirmed calendar is public: VOIDED and UNCONFIRMED fixtures (AZHL-003
+  // calendar reconciliation) stay in the database but are never shown as authoritative.
+  const games = await prisma.game.findMany({
+    where: { seasonId: season.id, calendarStatus: "CONFIRMED" },
+    orderBy: { startTime: "asc" },
+    include: { homeTeam: true, awayTeam: true },
+  });
 
-    return games.map(toGameDTO);
-  },
-  ["schedule", "current-season"],
-  { tags: ["schedule"], revalidate: 60 },
-);
+  return games.map(toGameDTO);
+}
 
-export const getGameById = unstable_cache(
-  async (id: string): Promise<GameDTO | null> => {
-    const game = await prisma.game.findUnique({
-      where: { id },
-      include: { homeTeam: true, awayTeam: true },
-    });
-    return game ? toGameDTO(game) : null;
-  },
-  ["game-by-id"],
-  { tags: ["schedule"], revalidate: 60 },
-);
+/** A CONFIRMED game by id (metadata reads; the game center itself uses getGameCenter). */
+export async function getGameById(id: string): Promise<GameDTO | null> {
+  const game = await prisma.game.findUnique({
+    where: { id },
+    include: { homeTeam: true, awayTeam: true },
+  });
+  return game && game.calendarStatus === "CONFIRMED" ? toGameDTO(game) : null;
+}

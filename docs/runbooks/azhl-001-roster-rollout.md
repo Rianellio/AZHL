@@ -297,14 +297,24 @@ verbatim by the integration tests — run as the migration role after `prisma:de
 psql "<migration-role URL>" -v web_role=<web role> -v operator_role=<operator role>      -f packages/database/prisma/roles/roster-role-grants.sql
 ```
 
-- **web application role:** `SELECT` only on `players`, `roster_*`, `player_identity_repairs`,
-  `roster_deployment_target` (AZHL-001 has no public write path);
-- **roster operator role:** `SELECT` on `leagues`, `seasons`, `teams`; `SELECT, INSERT, UPDATE`
-  on `players`, `roster_memberships`, `roster_operations`, `roster_publications`,
+Since AZHL-003-R2 the script is **deny-by-default** and resets both roles on every run; the
+complete matrix (roster + match tables) is in
+[`.claude/match-operations.md` §Privileges](../../.claude/match-operations.md#privileges). In short:
+
+- **web application role:** column-level `SELECT` on `players` (`id`, `importKey`, `fullName`,
+  `status`, `shoots`, `portraitUrl` only — never biography, measurement, archive or legacy
+  columns); `SELECT` on `roster_memberships`, `roster_publications` and the league tables;
+  measurements only through `public_player_measurements` and match data only through the
+  published projections. No `roster_operations`, `player_identity_repairs`,
+  `roster_deployment_target`, consent log, base protocol tables or functions;
+- **operator role:** `SELECT` on `leagues`, `seasons`, `teams`; `SELECT, INSERT, UPDATE` on
+  `players`, `roster_memberships`, `roster_operations`, `roster_publications`,
   `roster_deployment_target`; `DELETE` on `roster_memberships` only (recovery); `INSERT` (only)
-  on `player_identity_repairs`; `USAGE` on the `roster_operations_sequence_seq` sequence; no
-  `TRUNCATE`, `TRIGGER` or `REFERENCES`; not a superuser, not a table owner;
-- **migration role:** owner; used only for `prisma:deploy` and the grant script.
+  on `player_identity_repairs`; `USAGE` on the `roster_operations_sequence_seq` sequence; plus the
+  match grants (azhl-003 runbook §7); no `TRUNCATE`, `TRIGGER` or `REFERENCES`; not a superuser,
+  not a table owner, not a member of the owner or of the web role;
+- **migration role (owner):** owns every object; used only for `prisma:deploy`, the seed and the
+  grant script.
 
 Identity repairs: the identity rules run with the owner's rights, so the operator needs no
 `SELECT` on `player_identity_repairs`. A repair row is accepted only inside the reviewed recovery

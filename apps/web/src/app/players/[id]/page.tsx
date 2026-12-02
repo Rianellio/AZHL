@@ -6,7 +6,12 @@ import Link from "next/link";
 import { getPlayerById } from "@/lib/server/services/player.service";
 import { getCurrentSeasonSchedule } from "@/lib/server/services/schedule.service";
 import { getGoalieSeasonStats, getSkaterSeasonStats } from "@/lib/player-stats";
-import { formatCount, formatGoalsAgainstAverage, formatSavePercentage } from "@/lib/stat-format";
+import {
+  formatCount,
+  formatGamesPlayed,
+  formatGoalsAgainstAverage,
+  formatSavePercentage,
+} from "@/lib/stat-format";
 import { PlayerPortrait } from "@/components/league/player-portrait";
 import { ReserveBadge } from "@/components/league/reserve-badge";
 import { StatTile } from "@/components/league/stat-tile";
@@ -43,8 +48,10 @@ export async function generateMetadata({
 /**
  * Public player profile. Renders only persisted, verified data: confirmed jersey number,
  * position (or "not confirmed"), official line and handedness when known. No age, birth date,
- * birth year, age category, physical data or citizenship — public age publication is disabled
- * for this release (AZHL-001-R1), and nothing else is verified.
+ * birth year, age category or citizenship — public age publication is disabled for this release
+ * (AZHL-001-R1). Height and weight appear only when publication consent is recorded (AZHL-003:
+ * the service reads them through the consent-gated view). Season statistics come from published
+ * official match protocols (regular season).
  */
 export default async function PlayerProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -64,7 +71,10 @@ export default async function PlayerProfilePage({ params }: { params: Promise<{ 
   const skaterStats = isGoalie ? null : getSkaterSeasonStats(player);
   const goalieStats = isGoalie ? getGoalieSeasonStats(player) : null;
   const posKey = positionTranslationKey(player.position);
-  const hasPublishedDetails = player.shoots !== null;
+  const measurements = player.measurements;
+  const hasPublishedDetails =
+    player.shoots !== null ||
+    (measurements !== null && (measurements.heightCm !== null || measurements.weightKg !== null));
 
   const recentTeamGames = schedule
     .filter(
@@ -130,6 +140,16 @@ export default async function PlayerProfilePage({ params }: { params: Promise<{ 
                 />
               </BioItem>
             )}
+            {measurements?.heightCm != null && (
+              <BioItem labelKey="playerDetail.height">
+                <T k="playerDetail.heightValue" vars={{ value: measurements.heightCm }} />
+              </BioItem>
+            )}
+            {measurements?.weightKg != null && (
+              <BioItem labelKey="playerDetail.weight">
+                <T k="playerDetail.weightValue" vars={{ value: measurements.weightKg }} />
+              </BioItem>
+            )}
           </dl>
           {!hasPublishedDetails && (
             <T
@@ -142,7 +162,7 @@ export default async function PlayerProfilePage({ params }: { params: Promise<{ 
       </div>
 
       <div className="flex flex-col gap-14">
-        {/* Season stats — "not available" until a statistics subsystem exists (lib/player-stats.ts) */}
+        {/* Season stats — regular season, from published official protocols (lib/player-stats.ts) */}
         <section>
           <SectionHeader titleKey="playerDetail.seasonStatistics" />
           {goalieStats ? (
@@ -173,8 +193,11 @@ export default async function PlayerProfilePage({ params }: { params: Promise<{ 
               />
             </div>
           ) : skaterStats ? (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-              <StatTile labelKey="standings.colGP" value={skaterStats.gamesPlayed} />
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+              <StatTile
+                labelKey="standings.colGP"
+                value={formatGamesPlayed(skaterStats.gamesPlayed)}
+              />
               <StatTile
                 labelKey="playerDetail.goals"
                 value={formatCount(skaterStats.goals, skaterStats.gamesPlayed)}
@@ -191,9 +214,20 @@ export default async function PlayerProfilePage({ params }: { params: Promise<{ 
                 labelKey="playerDetail.penaltyMinutes"
                 value={formatCount(skaterStats.penaltyMinutes, skaterStats.gamesPlayed)}
               />
+              <StatTile
+                labelKey="playerDetail.powerPlayGoals"
+                value={formatCount(skaterStats.powerPlayGoals, skaterStats.gamesPlayed)}
+              />
             </div>
           ) : (
             <EmptyState textKey="playerDetail.statsUnavailable" />
+          )}
+          {skaterStats && !goalieStats && (
+            <T
+              k="playerDetail.statsSourceNote"
+              as="p"
+              className="text-foreground-tertiary mt-3 text-xs"
+            />
           )}
         </section>
 

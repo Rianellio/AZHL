@@ -6,7 +6,9 @@ import { ScheduleList } from "@/components/league/schedule-list";
 import { ScheduleSubtitle } from "@/components/league/schedule-subtitle";
 import { T } from "@/components/ui/t";
 
-export const revalidate = 60;
+// Dynamic (AZHL-003-R2): results, standings and statistics change through CLI publications,
+// which no cache could be invalidated by — every request reads the committed state.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: serverT("meta.schedule"),

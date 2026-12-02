@@ -12,6 +12,7 @@ import { TeamLogo } from "@/components/league/team-logo";
 import { EmptyState } from "@/components/league/empty-state";
 import { StatLeaderboardCard } from "@/components/league/stat-leaderboard-card";
 import { topGoaliesBy, topSkatersBy } from "@/lib/stat-leaders";
+import { getCurrentSeasonTeamStats } from "@/lib/server/services/statistics.service";
 import { positionGroup } from "@/lib/roster";
 import { rosterSectionState } from "@/lib/lineup";
 import { RosterMaintenance } from "@/components/league/roster-maintenance";
@@ -36,10 +37,13 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ slu
   const team = await getTeamBySlug(slug);
   if (!team) notFound();
 
-  const [roster, standings] = await Promise.all([
+  const [roster, standings, teamStats] = await Promise.all([
     getPlayersByTeamId(team.id),
     getCurrentSeasonStandings(),
+    getCurrentSeasonTeamStats(),
   ]);
+  // Shots / PIM only when every regular-season game of the scope records them (AZHL-003).
+  const totals = teamStats?.get(team.id) ?? null;
   const players = roster.available ? roster.data : [];
   const rosterState = rosterSectionState(roster);
 
@@ -72,7 +76,7 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ slu
           )}
         </section>
 
-        {/* Team leaders — same nonzero-only rule as /stats, so this is an empty state until real stats exist */}
+        {/* Team leaders — same nonzero-only rule as /stats, from published protocols only */}
         <section>
           <SectionHeader titleKey="teamDetail.teamLeaders" />
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -134,6 +138,15 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ slu
                 labelKey="teamDetail.gfga"
                 value={`${standing.goalsFor} / ${standing.goalsAgainst}`}
               />
+              {totals?.shotsFor != null && totals.shotsAgainst != null && (
+                <StatTile
+                  labelKey="teamDetail.shots"
+                  value={`${totals.shotsFor} / ${totals.shotsAgainst}`}
+                />
+              )}
+              {totals?.penaltyMinutes != null && (
+                <StatTile labelKey="teamDetail.penaltyMinutes" value={totals.penaltyMinutes} />
+              )}
             </div>
           ) : (
             <EmptyState textKey="teamDetail.standingsWillAppear" />

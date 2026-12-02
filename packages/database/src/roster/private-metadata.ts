@@ -15,26 +15,70 @@ export { assertOutsideRepository } from "./file-boundary";
  *
  * Semantics per field: omitted = unchanged, null = explicitly cleared, value = set.
  *
+ * Measurements (AZHL-003, R2): heightCm / weightKg are private until publication consent is
+ * recorded. The effective decision is the latest by consent date (a revocation wins a same-day
+ * tie), and a grant is suspended when the player's date of birth or name no longer matches what
+ * it was given for (database view public_player_measurements).
+ * `measurementConsent` appends a GRANTED or REVOKED row to the consent log (never edited); who
+ * may grant is decided from the recorded date of birth (an adult personally, a minor's parent or
+ * guardian), so a grant needs a recorded date of birth. Consent is never assumed.
+ *
  * Scope: the command is season-scoped — every listed player must hold a membership in the named
  * season, checked under row locks inside the write transaction. Biography attributes belong to
  * the permanent identity, so a write legitimately applies to that person in every season.
  */
+
+export type MeasurementConsentInput = {
+  action: "GRANTED" | "REVOKED";
+  grantor?: "PLAYER" | "PARENT_OR_GUARDIAN";
+  consentDate: string;
+  evidenceReference: string;
+};
 
 export type PrivateMetadataEntry = {
   importKey: string;
   birthDate?: string | null;
   birthYear?: number | null;
   ageDisplayAuthorized?: boolean;
+  heightCm?: number | null;
+  weightKg?: number | null;
+  measurementConsent?: MeasurementConsentInput;
 };
 
 export type PrivateMetadataFile = {
   version: string;
   league: string;
   season: string;
+  /** Where the measurements in this file come from; required when the file sets any. */
+  measurementSource?: string;
   players: PrivateMetadataEntry[];
 };
 
-const ENTRY_KEYS = ["importKey", "birthDate", "birthYear", "ageDisplayAuthorized"];
+const ENTRY_KEYS = [
+  "importKey",
+  "birthDate",
+  "birthYear",
+  "ageDisplayAuthorized",
+  "heightCm",
+  "weightKg",
+  "measurementConsent",
+];
+
+export const MEASUREMENT_RANGES = {
+  heightCm: { min: 100, max: 230 },
+  weightKg: { min: 30, max: 200 },
+} as const;
+
+/** True when someone born on `birthDate` is 18 or older on `onDate` (both YYYY-MM-DD). */
+export function isAdultOn(birthDate: string, onDate: string): boolean {
+  // Same rule as the database (birthDate + 18 years <= onDate): a 29 February birthday turns 18
+  // on 28 February of a non-leap year there, so compare through Date arithmetic, not strings.
+  const born = new Date(`${birthDate}T00:00:00Z`);
+  const eighteenth = new Date(born);
+  eighteenth.setUTCFullYear(born.getUTCFullYear() + 18);
+  if (eighteenth.getUTCDate() !== born.getUTCDate()) eighteenth.setUTCDate(0);
+  return eighteenth.toISOString().slice(0, 10) <= onDate;
+}
 
 /** Today's calendar date in the league's time zone, as YYYY-MM-DD. */
 export function leagueCalendarDate(now: Date = new Date()): string {
@@ -67,12 +111,19 @@ export function parsePrivateMetadata(
       "expected an object",
     ]);
   const unsupportedTop = Object.keys(input).filter(
-    (key) => !["version", "league", "season", "players"].includes(key),
+    (key) => !["version", "league", "season", "measurementSource", "players"].includes(key),
   ).length;
   if (unsupportedTop > 0)
     problems.push(
-      `${unsupportedTop} unsupported top-level field(s) (allowed: version, league, season, players)`,
+      `${unsupportedTop} unsupported top-level field(s) (allowed: version, league, season, measurementSource, players)`,
     );
+  if (
+    input.measurementSource !== undefined &&
+    (typeof input.measurementSource !== "string" ||
+      input.measurementSource.trim().length === 0 ||
+      input.measurementSource.length > 200)
+  )
+    problems.push("measurementSource must be a non-empty description (at most 200 characters)");
   if (typeof input.version !== "string" || !/^[0-9]{4}-[0-9]{2}-[a-z0-9-]+$/.test(input.version))
     problems.push("version must look like 2026-27-private-001");
   if (typeof input.league !== "string") problems.push("league required");
@@ -130,6 +181,62 @@ export function parsePrivateMetadata(
           problems.push(`${where} (${raw.importKey}): ageDisplayAuthorized must be true or false`);
         else entry.ageDisplayAuthorized = raw.ageDisplayAuthorized;
       }
+      for (const field of ["heightCm", "weightKg"] as const) {
+        if (!(field in raw)) continue;
+        const { min, max } = MEASUREMENT_RANGES[field];
+        if (raw[field] === null) entry[field] = null;
+        else if (
+          !Number.isInteger(raw[field]) ||
+          (raw[field] as number) < min ||
+          (raw[field] as number) > max
+        )
+          problems.push(
+            `${where} (${raw.importKey}): ${field} must be an integer ${min}-${max} or null`,
+          );
+        else entry[field] = raw[field] as number;
+      }
+      if ("measurementConsent" in raw) {
+        const c = raw.measurementConsent;
+        const consentProblems: string[] = [];
+        if (!isRecord(c)) consentProblems.push("must be an object");
+        else {
+          if (c.action !== "GRANTED" && c.action !== "REVOKED")
+            consentProblems.push("action must be GRANTED or REVOKED");
+          if (
+            c.action === "GRANTED" &&
+            c.grantor !== "PLAYER" &&
+            c.grantor !== "PARENT_OR_GUARDIAN"
+          )
+            consentProblems.push("a grant names its grantor (PLAYER or PARENT_OR_GUARDIAN)");
+          if (c.action === "REVOKED" && c.grantor !== undefined)
+            consentProblems.push("a revocation has no grantor");
+          if (typeof c.consentDate !== "string" || !isRealCalendarDate(c.consentDate))
+            consentProblems.push("consentDate must be a real YYYY-MM-DD date");
+          else if (c.consentDate > today) consentProblems.push("consentDate is in the future");
+          if (
+            typeof c.evidenceReference !== "string" ||
+            c.evidenceReference.trim().length === 0 ||
+            c.evidenceReference.length > 120
+          )
+            consentProblems.push(
+              "evidenceReference must reference the consent record (at most 120 characters)",
+            );
+          const extra = Object.keys(c).filter(
+            (k) => !["action", "grantor", "consentDate", "evidenceReference"].includes(k),
+          ).length;
+          if (extra > 0) consentProblems.push(`${extra} unsupported field(s)`);
+        }
+        for (const p of consentProblems)
+          problems.push(`${where} (${raw.importKey}): measurementConsent ${p}`);
+        if (consentProblems.length === 0) entry.measurementConsent = c as MeasurementConsentInput;
+      }
+      if (
+        (typeof entry.heightCm === "number" || typeof entry.weightKg === "number") &&
+        input.measurementSource === undefined
+      )
+        problems.push(
+          `${where} (${raw.importKey}): measurements need the file-level measurementSource`,
+        );
       if (players.some((p) => p.importKey === entry.importKey))
         problems.push(`${where}: ${entry.importKey} listed twice`);
       players.push(entry);
@@ -141,6 +248,9 @@ export function parsePrivateMetadata(
     version: input.version as string,
     league: input.league as string,
     season: input.season as string,
+    ...(typeof input.measurementSource === "string"
+      ? { measurementSource: input.measurementSource }
+      : {}),
     players,
   };
 }
@@ -207,6 +317,8 @@ export async function planPrivateMetadata(
       birthDate: true,
       birthYear: true,
       ageDisplayAuthorized: true,
+      heightCm: true,
+      weightKg: true,
     },
   });
   const changes: PrivateMetadataPlan["changes"] = [];
@@ -231,9 +343,47 @@ export async function planPrivateMetadata(
     if (finalDate !== null && finalYear !== null && Number(finalDate.slice(0, 4)) !== finalYear) {
       blockers.push(`${entry.importKey}: resulting birthYear would disagree with birthDate`);
     }
-    const fields = (["birthDate", "birthYear", "ageDisplayAuthorized"] as const).filter(
-      (f) => entry[f] !== undefined,
-    );
+    const consent = entry.measurementConsent;
+    if (consent) {
+      // The same evidence is never recorded twice for a player (unique in the database too).
+      const duplicate = await db.playerMeasurementConsent.findFirst({
+        where: {
+          player: { importKey: entry.importKey },
+          evidenceReference: consent.evidenceReference,
+        },
+        select: { id: true },
+      });
+      if (duplicate) blockers.push(`${entry.importKey}: this consent evidence is already recorded`);
+    }
+    if (consent?.action === "GRANTED") {
+      // Mirrors measurement_consent_guard: who may consent follows from the recorded birth date.
+      if (finalDate === null)
+        blockers.push(`${entry.importKey}: measurement consent needs a recorded date of birth`);
+      else if ((consent.grantor === "PLAYER") !== isAdultOn(finalDate, consent.consentDate))
+        blockers.push(
+          `${entry.importKey}: the consent grantor is not permitted for this player's recorded age`,
+        );
+    }
+    const finalHeight = entry.heightCm !== undefined ? entry.heightCm : row.heightCm;
+    const finalWeight = entry.weightKg !== undefined ? entry.weightKg : row.weightKg;
+    if (
+      (entry.heightCm !== undefined || entry.weightKg !== undefined) &&
+      (finalHeight !== null || finalWeight !== null) &&
+      !file.measurementSource
+    )
+      blockers.push(
+        `${entry.importKey}: stored measurements need the file-level measurementSource`,
+      );
+    const fields = (
+      [
+        "birthDate",
+        "birthYear",
+        "ageDisplayAuthorized",
+        "heightCm",
+        "weightKg",
+        "measurementConsent",
+      ] as const
+    ).filter((f) => entry[f] !== undefined);
     if (fields.length > 0) changes.push({ importKey: entry.importKey, fields: [...fields] });
   }
   return { status: blockers.length > 0 ? "BLOCKED" : "READY", blockers, seasonId, changes };
@@ -267,8 +417,31 @@ export async function applyPrivateMetadata(
           ...(entry.ageDisplayAuthorized !== undefined
             ? { ageDisplayAuthorized: entry.ageDisplayAuthorized }
             : {}),
+          ...(entry.heightCm !== undefined ? { heightCm: entry.heightCm } : {}),
+          ...(entry.weightKg !== undefined ? { weightKg: entry.weightKg } : {}),
+          ...(entry.heightCm !== undefined || entry.weightKg !== undefined
+            ? {
+                measurementSource: file.measurementSource ?? null,
+                measurementsUpdatedAt: new Date(),
+              }
+            : {}),
         },
       });
+      if (entry.measurementConsent) {
+        const player = await tx.player.findUniqueOrThrow({
+          where: { importKey: entry.importKey },
+          select: { id: true },
+        });
+        await tx.playerMeasurementConsent.create({
+          data: {
+            playerId: player.id,
+            action: entry.measurementConsent.action,
+            grantor: entry.measurementConsent.grantor ?? null,
+            consentDate: new Date(`${entry.measurementConsent.consentDate}T00:00:00Z`),
+            evidenceReference: entry.measurementConsent.evidenceReference,
+          },
+        });
+      }
     }
     await tx.rosterOperation.create({
       data: {

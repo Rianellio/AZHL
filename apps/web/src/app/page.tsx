@@ -33,9 +33,9 @@ export default async function HomePage() {
     .slice(0, 3);
 
   const topStandings = standings.slice(0, 4);
-  // No statistics exist yet (lib/player-stats.ts returns "not available"), so this is an empty
-  // state — never a leaderboard of real people ranked by invented numbers. Only players with
-  // available stats and a nonzero point total qualify, exactly like /stats.
+  // Statistics come from published official protocols (AZHL-003) — never a leaderboard of real
+  // people ranked by invented numbers. Only players with available stats and a nonzero point
+  // total qualify, exactly like /stats.
   // While rosters are in maintenance there is nobody to rank; games and news stay available.
   const players = roster.available ? roster.data : [];
   const topPlayers = players

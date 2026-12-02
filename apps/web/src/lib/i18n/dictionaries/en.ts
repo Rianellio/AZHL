@@ -131,7 +131,7 @@ export const en = {
   "fullSquad.colPlayer": "Player",
   "fullSquad.colLine": "Line",
   "fullSquad.statsNote":
-    'Player statistics aren\'t recorded yet — a dash means "not available", not zero.',
+    'Statistics come from published official match protocols. Games played aren\'t recorded until official lineups are — a dash means "not available", not zero.',
 
   // Players list page
   "players.title": "Players",
@@ -208,7 +208,7 @@ export const en = {
   // Stats page
   "stats.title": "Statistics",
   "stats.subtitle":
-    "League leaders across skaters, goaltenders, and teams. The season hasn't started yet, so there are no leaders to show.",
+    "Regular-season leaders from published official match protocols, plus team totals.",
   "stats.players": "Players",
   "stats.teams": "Teams",
   "stats.goals": "Goals",
@@ -221,9 +221,12 @@ export const en = {
   "stats.penaltyKill": "Penalty Kill",
   "stats.abbrPP": "PP%",
   "stats.abbrPK": "PK%",
-  "stats.emptyGoals": "No goal leaders — verified player statistics aren't tracked yet.",
-  "stats.emptyAssists": "No assist leaders — verified player statistics aren't tracked yet.",
-  "stats.emptyPoints": "No point leaders — verified player statistics aren't tracked yet.",
+  "stats.emptyGoals":
+    "No goal leaders yet — no published protocol credits verified player statistics.",
+  "stats.emptyAssists":
+    "No assist leaders yet — no published protocol credits verified player statistics.",
+  "stats.emptyPoints":
+    "No point leaders yet — no published protocol credits verified player statistics.",
   "stats.emptyGoalies": "No goaltending leaders — verified player statistics aren't tracked yet.",
   "stats.emptyGoalsFor": "No teams have scored yet — the season hasn't started.",
   "stats.emptyGoalsAgainst": "No goals against yet — the season hasn't started.",
@@ -269,6 +272,24 @@ export const en = {
   "game.periodScores": "Score by period",
   "game.colTotal": "T",
   "game.shots": "Shots on goal",
+  "game.stagePreseason": "Friendly",
+  "game.scoringSummary": "Goals",
+  "game.penaltySummary": "Penalties",
+  "game.powerPlayAbbr": "PP",
+  "game.unassisted": "Unassisted",
+  "game.penaltyMinutes": "{minutes} min",
+  "game.noGoals": "No goals were scored.",
+  "game.protocolNote": "From the official match protocol.",
+  "playerDetail.powerPlayGoals": "PP goals",
+  "playerDetail.penalties": "Penalties",
+  "playerDetail.statsSourceNote":
+    "Regular season, from published official match protocols. Games played are shown once official lineups are recorded.",
+  "playerDetail.height": "Height",
+  "playerDetail.weight": "Weight",
+  "playerDetail.heightValue": "{value} cm",
+  "playerDetail.weightValue": "{value} kg",
+  "teamDetail.shots": "Shots for / against",
+  "teamDetail.penaltyMinutes": "Penalty minutes",
 
   // Game/game-card status labels
   "status.upcoming": "Upcoming",

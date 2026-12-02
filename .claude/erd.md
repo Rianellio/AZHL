@@ -107,6 +107,26 @@ field ownership: [player-registry.md](./player-registry.md).
 | `homeScore` / `awayScore`   | `Int?`            | null until the game has started                                |
 | `period`                    | `Int?`            | current period, null unless `LIVE`                             |
 
+Also (2026/27 regulation + AZHL-003): `stage` (`REGULAR_SEASON | PLAYOFF | PRESEASON`),
+`matchNumber` (official number, null until confirmed), `decidedBy`, shootout goals, period
+scores, shots, `startTimeConfirmed`, `calendarStatus` (`CONFIRMED | UNCONFIRMED | VOIDED`; only
+CONFIRMED is public; FINAL/LIVE ⇒ CONFIRMED), `calendarNote`, `legacyMatchNumber`. See
+[match-operations.md](./match-operations.md).
+
+### GameProtocol / GameEvent / GameParticipant / MatchOperation — IMPLEMENTED (AZHL-003)
+
+Immutable protocol revisions per game (`DRAFT → PUBLISHED → SUPERSEDED | WITHDRAWN`, one
+PUBLISHED per game), their goal/penalty events (stable player ids + number worn, period + cumulative
+clock, CHECK-enforced assist/clock rules) and verified lineups, plus an append-only operation log.
+Publishing copies the result onto `Game` and recomputes standings. Full rules:
+[match-operations.md](./match-operations.md).
+
+### Player measurements / PlayerMeasurementConsent — IMPLEMENTED (AZHL-003)
+
+`players.heightCm`, `weightKg`, `measurementSource`, `measurementsUpdatedAt` (private) and the
+append-only `player_measurement_consents` log; public reads only via the
+`public_player_measurements` view. See [match-operations.md](./match-operations.md).
+
 ### Standing — IMPLEMENTED (derived, never hand-edited)
 
 | Field                                       | Type            | Notes                                                                    |

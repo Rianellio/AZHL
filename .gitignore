@@ -45,3 +45,13 @@ roster-reconciliation*.json
 # (portrait storage lives outside every git work tree; see .claude/player-registry.md §Portraits).
 apps/web/public/portraits/
 **/portraits/manifest.json
+
+# AZHL-003-R2: personal audit notes and private operator inputs never belong in the release
+# (private files live outside every work tree; `pnpm check:private` enforces this in CI).
+/AZHL-*-audit.md
+*consent*.json
+*consent*.csv
+*measurement*.json
+*measurement*.csv
+*private-metadata*.json
+*.clixml

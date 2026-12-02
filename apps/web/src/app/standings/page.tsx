@@ -5,7 +5,9 @@ import { StandingsTable } from "@/components/league/standings-table";
 import { T } from "@/components/ui/t";
 import { EmptyState } from "@/components/league/empty-state";
 
-export const revalidate = 60;
+// Dynamic (AZHL-003-R2): results, standings and statistics change through CLI publications,
+// which no cache could be invalidated by — every request reads the committed state.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: serverT("meta.standings"),

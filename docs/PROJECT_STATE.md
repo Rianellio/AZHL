@@ -7,7 +7,8 @@ this page summarizes; [DECISIONS.md](./DECISIONS.md), [PROJECT_HISTORY.md](./PRO
 [IMPLEMENTATION_ORDER.md](./IMPLEMENTATION_ORDER.md), [KNOWN_ISSUES.md](./KNOWN_ISSUES.md), and
 [PROJECT_RULES.md](./PROJECT_RULES.md) hold the full record.
 
-_Last verified against the repository: 2026-08-01._
+_Last verified against the repository: 2026-08-01._ For the current data, roster and production
+migration status, see [AZHL_MASTER_STATUS.md](./AZHL_MASTER_STATUS.md).
 
 ---
 
@@ -46,6 +47,12 @@ phases above; they are different clocks.
 - **This documentation base itself** (`docs/PROJECT_STATE.md` and its five companion documents),
   created 2026-08-01 as the permanent, repository-resident replacement for chat-history-dependent
   project context.
+- **Phase 3 data foundation (AZHL-003, 2026-12-03, uncommitted):** competition classification
+  (regular season / preseason / playoff), calendar reconciliation of the superseded 2026-27
+  calendar, immutable match protocols with publication and corrections, the statistics engine,
+  and consent-gated player measurements — see `.claude/match-operations.md`. The 2026-12-01
+  QARTAL 5–4 ULDUZ championship opener is published locally. Current data/migration status:
+  [AZHL_MASTER_STATUS.md](./AZHL_MASTER_STATUS.md).
 
 Full detail: [PROJECT_HISTORY.md](./PROJECT_HISTORY.md).
 

@@ -5,8 +5,9 @@ import { positionTranslationKey } from "@/lib/i18n/position-key";
 import { formatSavePercentage } from "@/lib/stat-format";
 
 /** Leaderboard builders shared by /stats and the team page. Only players with available stats and
- * a nonzero value qualify — today no statistics exist, so every leaderboard is an empty state, and
- * it starts populating itself once real stats exist, with no code change needed. */
+ * a nonzero value qualify — statistics come from published official protocols (AZHL-003), so a
+ * leaderboard stays an empty state until a published game credits someone. Goaltender lines
+ * don't exist yet (protocols record no saves), so goalie leaderboards stay empty. */
 export function topSkatersBy(
   skaters: PlayerWithTeamDTO[],
   statKey: "goals" | "assists" | "points",

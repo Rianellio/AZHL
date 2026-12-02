@@ -42,6 +42,7 @@ function player(fields: Partial<PlayerSummaryDTO> & { photo?: string }): PlayerW
   const { photo, ...rest } = fields;
   return {
     id: `id-${seq}`,
+    seasonStats: null,
     fullName: `Fictional Player${seq}`,
     teamId: "t",
     jerseyNumber: null,
@@ -144,7 +145,15 @@ describe("portrait variants per surface", () => {
     const row = render(
       h(TopPlayerRow, {
         player: p,
-        stats: { gamesPlayed: 1, goals: 1, assists: 0, points: 1, penaltyMinutes: 0 },
+        stats: {
+          gamesPlayed: 1,
+          goals: 1,
+          assists: 0,
+          points: 1,
+          penalties: 0,
+          penaltyMinutes: 0,
+          powerPlayGoals: 0,
+        },
       }),
     );
     expect(sources(row)).toEqual([

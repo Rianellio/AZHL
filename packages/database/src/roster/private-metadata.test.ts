@@ -55,7 +55,7 @@ describe("private metadata parsing", () => {
     ["a non-ISO date", { birthDate: "14.07.2003" }, /real YYYY-MM-DD/],
     ["a future date", { birthDate: "2026-11-27" }, /in the future/],
     ["an inconsistent year", { birthDate: FICTIONAL_DATE, birthYear: 2004 }, /disagrees/],
-    ["an unsupported field", { heightCm: 180 }, /1 unsupported field\(s\) \(allowed: /],
+    ["an unsupported field", { nationality: "AZ" }, /1 unsupported field\(s\) \(allowed: /],
     ["a non-boolean authorization", { ageDisplayAuthorized: "yes" }, /true or false/],
   ])("rejects %s without echoing the value", (_label, fields, pattern) => {
     let message = "";

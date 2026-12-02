@@ -76,13 +76,15 @@ const settle = (p: Promise<unknown>) =>
 /** Matches PostgreSQL serialization failures (40001) as surfaced by Prisma. */
 const SERIALIZATION = /could not serialize|40001|P2034|write conflict/i;
 
+const PRE_AZHL003_SEED = "prisma/fixtures/seed-pre-azhl003.ts";
+
 /** A database at an earlier point of the migration history, then bootstrapped by the seed. */
 async function databaseAt(label: string, lastMigration: string): Promise<TestDatabase> {
   const db = await createTestDatabase(label, { migrate: false, seed: false });
   const schema = schemaAtMigration(lastMigration);
   try {
     migrate(db.url, schema.schemaPath);
-    seed(db.url);
+    seed(db.url, PRE_AZHL003_SEED); // the bootstrap of that era (today's seed needs today's schema)
   } catch (error) {
     await db.drop();
     throw error;
@@ -378,7 +380,9 @@ describe.skipIf(!hasTestDatabase)("AZHL-001-R2 remediation (PostgreSQL)", () => 
         `UPDATE players SET "fullName" = 'x' WHERE id = '${stray.id}'`,
       ])
         await expect(web.$executeRawUnsafe(statement)).rejects.toThrow(/permission denied/);
-      expect(await web.playerIdentityRepair.count()).toBe(1); // read access only
+      // AZHL-003-R2 (P0): identity repairs are private audit records — no web read either.
+      await expect(web.playerIdentityRepair.count()).rejects.toThrow(/permission denied/);
+      expect(await prisma().playerIdentityRepair.count()).toBe(1);
       // Even the owner can't rewrite the audit trail through row operations.
       await expect(
         prisma().$executeRawUnsafe(`UPDATE player_identity_repairs SET reason = 'edited'`),

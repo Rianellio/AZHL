@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { serverT } from "@/lib/i18n/server";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { getGameById } from "@/lib/server/services/schedule.service";
+import { getGameCenter } from "@/lib/server/services/game-protocol.service";
 import { Badge } from "@/components/ui/badge";
 import { LiveDot } from "@/components/ui/live-dot";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,11 +18,13 @@ import {
   TableHeaderCell,
   TableRow,
 } from "@/components/ui/table";
-import type { GameDTO } from "@azhl/types";
+import type { GameDTO, GameEventDTO, GameEventPlayerDTO } from "@azhl/types";
 import { isAwaitingResult } from "@/lib/game-status";
 import type { TranslationKey } from "@/lib/i18n/dictionaries";
 
-export const revalidate = 60;
+// Dynamic (AZHL-003): protocol events name players, so they follow the roster publication gate
+// and a correction or withdrawal must show on the next request, like the player pages.
+export const dynamic = "force-dynamic";
 
 const STATUS_LABEL_KEY: Record<string, TranslationKey> = {
   SCHEDULED: "status.upcoming",
@@ -42,8 +46,11 @@ export async function generateMetadata({
 
 export default async function GameCenterPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const game = await getGameById(id);
-  if (!game) notFound();
+  // Score and events from one database snapshot (never a score of one revision next to events
+  // of another).
+  const center = await getGameCenter(id);
+  if (!center) notFound();
+  const { game, events } = center;
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-16">
@@ -67,6 +74,11 @@ export default async function GameCenterPage({ params }: { params: Promise<{ id:
           </Badge>
         )}
         <span className="text-foreground-secondary text-sm">
+          {game.stage === "PRESEASON" && (
+            <>
+              <T k="game.stagePreseason" /> &middot;{" "}
+            </>
+          )}
           <GameDate iso={game.startTime} /> &middot;{" "}
           <GameTime iso={game.startTime} confirmed={game.startTimeConfirmed} />
         </span>
@@ -101,8 +113,126 @@ export default async function GameCenterPage({ params }: { params: Promise<{ id:
         </p>
       )}
 
+      {events && <ProtocolEvents game={game} events={events} />}
+
       <p className="text-foreground-secondary mt-6 text-sm">{game.venue}</p>
     </div>
+  );
+}
+
+function PlayerName({ player }: { player: GameEventPlayerDTO }) {
+  const label = (
+    <>
+      {player.number !== null && (
+        <span className="text-foreground-tertiary">#{player.number} </span>
+      )}
+      {player.name}
+    </>
+  );
+  return player.id ? (
+    <Link href={`/players/${player.id}`} className="hover:text-accent transition-colors">
+      {label}
+    </Link>
+  ) : (
+    label
+  );
+}
+
+/** Goals and penalties from the game's published official protocol (AZHL-003). */
+function ProtocolEvents({ game, events }: { game: GameDTO; events: GameEventDTO[] }) {
+  const teamName = (teamId: string) =>
+    teamId === game.homeTeam.id ? game.homeTeam.name : game.awayTeam.name;
+  const goals = events.filter((e) => e.type === "GOAL");
+  const penalties = events.filter((e) => e.type === "PENALTY");
+  const heading =
+    "font-display text-foreground-secondary mb-3 text-sm font-bold uppercase tracking-wide";
+  return (
+    <>
+      <section className="mt-8">
+        <T k="game.scoringSummary" as="h2" className={heading} />
+        {goals.length === 0 ? (
+          <T k="game.noGoals" as="p" className="text-foreground-secondary text-sm" />
+        ) : (
+          <ol className="border-border-subtle divide-border-subtle divide-y border">
+            {goals.map((goal, i) => (
+              <li
+                key={i}
+                className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-baseline sm:gap-4"
+              >
+                <span className="text-foreground-secondary w-32 shrink-0 whitespace-nowrap text-xs font-semibold uppercase tabular-nums tracking-wide">
+                  <T k="game.period" /> {goal.period} &middot; {goal.periodClock}
+                </span>
+                <span className="text-foreground-primary flex-1 text-sm">
+                  <span className="font-semibold">
+                    {goal.player && <PlayerName player={goal.player} />}
+                  </span>
+                  {goal.strength === "POWER_PLAY" && (
+                    <span className="text-accent ml-2 text-xs font-bold uppercase">
+                      <T k="game.powerPlayAbbr" />
+                    </span>
+                  )}
+                  <span className="text-foreground-secondary block text-xs sm:ml-2 sm:inline">
+                    {goal.assists.length > 0 ? (
+                      <>
+                        (
+                        {goal.assists.map((assist, j) => (
+                          <span key={j}>
+                            {j > 0 && ", "}
+                            <PlayerName player={assist} />
+                          </span>
+                        ))}
+                        )
+                      </>
+                    ) : (
+                      <T k="game.unassisted" />
+                    )}
+                  </span>
+                </span>
+                <span className="text-foreground-secondary text-xs">{teamName(goal.teamId)}</span>
+                {goal.score && (
+                  <span className="font-display text-foreground-primary text-sm font-bold tabular-nums sm:w-12 sm:text-right">
+                    {goal.score.away}:{goal.score.home}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      {penalties.length > 0 && (
+        <section className="mt-8">
+          <T k="game.penaltySummary" as="h2" className={heading} />
+          <ol className="border-border-subtle divide-border-subtle divide-y border">
+            {penalties.map((penalty, i) => (
+              <li
+                key={i}
+                className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-baseline sm:gap-4"
+              >
+                <span className="text-foreground-secondary w-32 shrink-0 whitespace-nowrap text-xs font-semibold uppercase tabular-nums tracking-wide">
+                  <T k="game.period" /> {penalty.period} &middot; {penalty.periodClock}
+                </span>
+                <span className="text-foreground-primary flex-1 text-sm">
+                  {penalty.player && (
+                    <span className="font-semibold">
+                      <PlayerName player={penalty.player} />
+                    </span>
+                  )}
+                  <span className="text-foreground-secondary ml-2 text-xs">
+                    {penalty.infraction} &middot;{" "}
+                    <T k="game.penaltyMinutes" vars={{ minutes: penalty.penaltyMinutes ?? 0 }} />
+                  </span>
+                </span>
+                <span className="text-foreground-secondary text-xs">
+                  {teamName(penalty.teamId)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      <T k="game.protocolNote" as="p" className="text-foreground-tertiary mt-3 text-xs" />
+    </>
   );
 }
 

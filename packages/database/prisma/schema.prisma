@@ -59,6 +59,8 @@ model Team {
   homeGames         Game[]             @relation("HomeTeam")
   awayGames         Game[]             @relation("AwayTeam")
   standings         Standing[]
+  gameEvents        GameEvent[]
+  gameParticipants  GameParticipant[]
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 
@@ -112,33 +114,45 @@ enum RosterStatus {
 /// One real individual — the permanent identity behind /players/{id}. Season-specific team,
 /// number, position and line live on RosterMembership. See .claude/player-registry.md.
 model Player {
-  id                   String                 @id @default(cuid())
+  id                    String                     @id @default(cuid())
   /// Opaque roster-manifest key (e.g. "azhl-p0005"). Immutable once set (DB trigger).
-  importKey            String?                @unique
-  fullName             String
-  status               PlayerStatus           @default(ACTIVE)
-  archivedAt           DateTime?
-  archiveReason        String?
+  importKey             String?                    @unique
+  fullName              String
+  status                PlayerStatus               @default(ACTIVE)
+  archivedAt            DateTime?
+  archiveReason         String?
   /// Calendar date — never a timestamp. Private: never exposed publicly.
-  birthDate            DateTime?              @db.Date
-  birthYear            Int?
-  shoots               Handedness?
+  birthDate             DateTime?                  @db.Date
+  birthYear             Int?
+  shoots                Handedness?
   /// Site-relative asset path ("/..."); null renders the neutral placeholder.
-  portraitUrl          String?
+  portraitUrl           String?
   /// League authorization to show an exact age derived from birthDate. Stored for a future
   /// authorized surface only — public age display is disabled for the initial release.
-  ageDisplayAuthorized Boolean                @default(false)
-  memberships          RosterMembership[]
-  identityRepairs      PlayerIdentityRepair[]
+  ageDisplayAuthorized  Boolean                    @default(false)
+  /// Private until publication consent is recorded (player_measurement_consents); public reads go
+  /// through the public_player_measurements view only. Loaded with roster:private-metadata.
+  heightCm              Int?                       @db.SmallInt
+  weightKg              Int?                       @db.SmallInt
+  /// Where the measurements came from; required whenever one is set (CHECK).
+  measurementSource     String?
+  measurementsUpdatedAt DateTime?
+  measurementConsents   PlayerMeasurementConsent[]
+  memberships           RosterMembership[]
+  eventsAsPlayer        GameEvent[]                @relation("GameEventPlayer")
+  eventsAsAssist1       GameEvent[]                @relation("GameEventAssist1")
+  eventsAsAssist2       GameEvent[]                @relation("GameEventAssist2")
+  gameParticipations    GameParticipant[]
+  identityRepairs       PlayerIdentityRepair[]
   /// DEPRECATED (pre-AZHL-001 columns, kept for expand/contract) — the app never reads these.
   /// Dropped by a follow-up contract migration once AZHL-001 is live in production.
   /// SET NULL: deleting a legacy team never deletes a permanent identity.
-  legacyTeam           Team?                  @relation(fields: [legacyTeamId], references: [id], onDelete: SetNull)
-  legacyTeamId         String?                @map("teamId")
-  legacyJerseyNumber   Int?                   @map("jerseyNumber")
-  legacyPosition       PlayerPosition?        @map("position")
-  createdAt            DateTime               @default(now())
-  updatedAt            DateTime               @updatedAt
+  legacyTeam            Team?                      @relation(fields: [legacyTeamId], references: [id], onDelete: SetNull)
+  legacyTeamId          String?                    @map("teamId")
+  legacyJerseyNumber    Int?                       @map("jerseyNumber")
+  legacyPosition        PlayerPosition?            @map("position")
+  createdAt             DateTime                   @default(now())
+  updatedAt             DateTime                   @updatedAt
 
   @@unique([legacyTeamId, legacyJerseyNumber])
   @@index([legacyTeamId])
@@ -283,9 +297,23 @@ enum GameStatus {
   POSTPONED
 }
 
+/// Competition category. Only REGULAR_SEASON games ever count toward standings; PRESEASON
+/// (friendly) and PLAYOFF statistics are always kept separate (see .claude/match-operations.md).
 enum GameStage {
   REGULAR_SEASON
   PLAYOFF
+  /// Friendly / preseason game.
+  PRESEASON
+}
+
+/// Whether a fixture is part of the league's confirmed calendar. Only CONFIRMED fixtures are
+/// public; a FINAL game is always CONFIRMED (CHECK). Nothing is deleted: an incorrect calendar
+/// entry is VOIDED with a note, and a fixture whose date the league hasn't confirmed stays
+/// UNCONFIRMED (never shown as authoritative).
+enum CalendarStatus {
+  CONFIRMED
+  UNCONFIRMED
+  VOIDED
 }
 
 /// No overtime in AZHL — a game tied after 3 periods goes straight to a shootout.
@@ -295,35 +323,50 @@ enum GameDecision {
 }
 
 model Game {
-  id                 String        @id @default(cuid())
-  season             Season        @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  id                 String           @id @default(cuid())
+  season             Season           @relation(fields: [seasonId], references: [id], onDelete: Cascade)
   seasonId           String
-  status             GameStatus    @default(SCHEDULED)
+  status             GameStatus       @default(SCHEDULED)
   startTime          DateTime
   venue              String
-  homeTeam           Team          @relation("HomeTeam", fields: [homeTeamId], references: [id])
+  homeTeam           Team             @relation("HomeTeam", fields: [homeTeamId], references: [id])
   homeTeamId         String
-  awayTeam           Team          @relation("AwayTeam", fields: [awayTeamId], references: [id])
+  awayTeam           Team             @relation("AwayTeam", fields: [awayTeamId], references: [id])
   awayTeamId         String
   homeScore          Int?
   awayScore          Int?
   period             Int?
-  stage              GameStage     @default(REGULAR_SEASON)
-  /// Official match number from the league calendar (unique per season + stage).
+  stage              GameStage        @default(REGULAR_SEASON)
+  /// Official match number from the league calendar (unique per season + stage). Null until the
+  /// league confirms the numbering.
   matchNumber        Int?
+  calendarStatus     CalendarStatus   @default(UNCONFIRMED)
+  /// Why a fixture is UNCONFIRMED or VOIDED (calendar reconciliation record).
+  calendarNote       String?
+  /// The match number this row carried in a superseded calendar — kept as a historical reference
+  /// after reconciliation released `matchNumber`.
+  legacyMatchNumber  Int?
+  /// True once any protocol has been published for this game (one-way, trigger). A
+  /// protocol-managed game is FINAL exactly when it has a PUBLISHED protocol whose result it
+  /// carries; FINAL games with this false are legacy results recorded without a protocol.
+  protocolManaged    Boolean          @default(false)
+  /// Stable fixture identity used by the seed calendar ("2026-27:REGULAR_SEASON:2026-12-01:QAR-ULD").
+  fixtureKey         String?          @unique
+  protocols          GameProtocol[]
+  matchOperations    MatchOperation[]
   /// Null until the game is FINAL.
   decidedBy          GameDecision?
   /// Goals in the shootout itself. The +1 the shootout winner gets is already in homeScore/awayScore.
   homeShootoutGoals  Int?
   awayShootoutGoals  Int?
-  homePeriodScores   Int[]         @default([])
-  awayPeriodScores   Int[]         @default([])
+  homePeriodScores   Int[]            @default([])
+  awayPeriodScores   Int[]            @default([])
   homeShots          Int?
   awayShots          Int?
   /// False until the league announces the face-off time; startTime then holds the date at 12:00 UTC.
-  startTimeConfirmed Boolean       @default(false)
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
+  startTimeConfirmed Boolean          @default(false)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
 
   @@unique([seasonId, stage, matchNumber])
   @@index([seasonId, startTime])
@@ -357,6 +400,199 @@ model Standing {
   @@unique([seasonId, teamId])
   @@index([seasonId, rank])
   @@map("standings")
+}
+
+enum ConsentAction {
+  GRANTED
+  REVOKED
+}
+
+/// Who gave consent. Determined from the recorded date of birth (trigger): an adult consents for
+/// themselves; a minor's consent must come from a parent or guardian.
+enum ConsentGrantor {
+  PLAYER
+  PARENT_OR_GUARDIAN
+}
+
+/// Append-only consent log for publishing a player's height/weight. The latest row decides;
+/// no row = private. A GRANTED row requires a recorded date of birth (trigger).
+model PlayerMeasurementConsent {
+  id                 String          @id @default(cuid())
+  /// Strict order — recordedAt can tie.
+  sequence           Int             @unique @default(autoincrement())
+  player             Player          @relation(fields: [playerId], references: [id], onDelete: Restrict)
+  playerId           String
+  action             ConsentAction
+  grantor            ConsentGrantor?
+  /// Calendar date the consent was given or withdrawn (Asia/Baku), never in the future.
+  consentDate        DateTime        @db.Date
+  /// Operator reference to the consent evidence (e.g. signed-form id) — never the document.
+  evidenceReference  String
+  /// Identity facts the consent was given for (set by trigger from the player row). When the
+  /// player's date of birth or name later differs, the consent is suspended (fail closed).
+  birthDateAtConsent DateTime?       @db.Date
+  fullNameAtConsent  String?
+  recordedAt         DateTime        @default(now())
+
+  @@unique([playerId, evidenceReference])
+  @@index([playerId, sequence])
+  @@map("player_measurement_consents")
+}
+
+/// Lifecycle of one protocol revision. At most one PUBLISHED revision per game (partial unique
+/// index); a correction is a new revision, and the one it replaces becomes SUPERSEDED.
+enum GameProtocolState {
+  DRAFT
+  PUBLISHED
+  SUPERSEDED
+  WITHDRAWN
+}
+
+/// One immutable revision of a game's official protocol (final score, period scores, shots,
+/// events, verified participants). Statistics are derived only from PUBLISHED revisions;
+/// publishing copies the result onto the Game row in the same transaction.
+model GameProtocol {
+  id                   String            @id @default(cuid())
+  game                 Game              @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  gameId               String
+  revision             Int
+  state                GameProtocolState @default(DRAFT)
+  /// Protocol file version (e.g. "2026-27-qar-uld-20261201-v1").
+  version              String
+  /// sha256 of the normalized protocol — the same content is never imported twice for a game.
+  inputChecksum        String
+  source               String
+  /// Required for every revision after the first.
+  correctionReason     String?
+  homeScore            Int
+  awayScore            Int
+  decidedBy            GameDecision
+  homePeriodScores     Int[]
+  awayPeriodScores     Int[]
+  homeShootoutGoals    Int?
+  awayShootoutGoals    Int?
+  homeShots            Int?
+  awayShots            Int?
+  /// True only when the source includes an official lineup; games played are derived from
+  /// participants, never from roster membership or scoring events.
+  participantsVerified Boolean           @default(false)
+  /// Normalized protocol input as imported (public facts only).
+  input                Json
+  events               GameEvent[]
+  participants         GameParticipant[]
+  operations           MatchOperation[]
+  createdAt            DateTime          @default(now())
+  publishedAt          DateTime?
+  supersededAt         DateTime?
+  withdrawnAt          DateTime?
+
+  @@unique([gameId, revision])
+  @@unique([gameId, inputChecksum])
+  @@map("game_protocols")
+}
+
+enum GameEventType {
+  GOAL
+  PENALTY
+}
+
+/// Null strength = not stated by the source (never assumed even-strength).
+enum GoalStrength {
+  EVEN
+  POWER_PLAY
+  SHORT_HANDED
+}
+
+/// An event inside one protocol revision. Immutable (trigger). Players are referenced by stable
+/// id with the jersey number they wore, so later roster changes never rewrite history.
+model GameEvent {
+  id                  String        @id @default(cuid())
+  protocol            GameProtocol  @relation(fields: [protocolId], references: [id], onDelete: Restrict)
+  protocolId          String
+  /// Order within the protocol (1-based).
+  sequence            Int
+  type                GameEventType
+  /// Regulation period 1–3 (no overtime in AZHL).
+  period              Int
+  /// Cumulative game clock in seconds (00:00–60:00); must fall inside `period` (CHECK).
+  gameClockSeconds    Int
+  team                Team          @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  teamId              String
+  /// Scorer or penalized player; null only for a bench penalty.
+  player              Player?       @relation("GameEventPlayer", fields: [playerId], references: [id], onDelete: Restrict)
+  playerId            String?
+  jerseyNumber        Int?
+  strength            GoalStrength?
+  assist1Player       Player?       @relation("GameEventAssist1", fields: [assist1PlayerId], references: [id], onDelete: Restrict)
+  assist1PlayerId     String?
+  assist1JerseyNumber Int?
+  assist2Player       Player?       @relation("GameEventAssist2", fields: [assist2PlayerId], references: [id], onDelete: Restrict)
+  assist2PlayerId     String?
+  assist2JerseyNumber Int?
+  penaltyMinutes      Int?
+  infraction          String?
+  createdAt           DateTime      @default(now())
+
+  @@unique([protocolId, sequence])
+  @@index([teamId])
+  @@index([playerId])
+  @@index([assist1PlayerId])
+  @@index([assist2PlayerId])
+  @@map("game_events")
+}
+
+enum ParticipantRole {
+  SKATER
+  GOALTENDER
+}
+
+/// A verified lineup entry of one protocol revision (immutable). Only present when the source
+/// lists the dressed players — the basis of games played.
+model GameParticipant {
+  id           String          @id @default(cuid())
+  protocol     GameProtocol    @relation(fields: [protocolId], references: [id], onDelete: Restrict)
+  protocolId   String
+  player       Player          @relation(fields: [playerId], references: [id], onDelete: Restrict)
+  playerId     String
+  team         Team            @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  teamId       String
+  jerseyNumber Int?
+  role         ParticipantRole
+  createdAt    DateTime        @default(now())
+
+  @@unique([protocolId, playerId])
+  @@unique([protocolId, teamId, jerseyNumber])
+  @@index([teamId])
+  @@index([playerId])
+  @@map("game_participants")
+}
+
+enum MatchOperationKind {
+  PROTOCOL_IMPORT
+  PROTOCOL_PUBLISH
+  PROTOCOL_WITHDRAW
+  CALENDAR_RECONCILE
+}
+
+/// Append-only audit log of match-data operations (DB trigger): who-what-when for every protocol
+/// import, publication, withdrawal and calendar reconciliation.
+model MatchOperation {
+  id           String             @id @default(cuid())
+  sequence     Int                @unique @default(autoincrement())
+  kind         MatchOperationKind
+  game         Game?              @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  gameId       String?
+  protocol     GameProtocol?      @relation(fields: [protocolId], references: [id], onDelete: Restrict)
+  protocolId   String?
+  targetName   String
+  planChecksum String
+  reason       String?
+  summary      Json
+  appliedAt    DateTime           @default(now())
+
+  @@index([gameId])
+  @@index([protocolId])
+  @@map("match_operations")
 }
 
 model NewsArticle {

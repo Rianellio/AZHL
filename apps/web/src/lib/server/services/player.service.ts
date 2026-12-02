@@ -4,6 +4,11 @@ import type { Team } from "@azhl/database";
 import { compareRosterOrder } from "@/lib/roster";
 import { getCurrentSeason } from "@/lib/server/services/season.service";
 import { loadPortraitIndex, resolvePortrait, type PortraitIndex } from "@/lib/server/portraits";
+import type { SkaterStatLine } from "@/lib/player-stats";
+import {
+  loadRegularSeasonPlayerStats,
+  type PlayerStatsIndex,
+} from "@/lib/server/services/statistics.service";
 
 /**
  * Public roster reads. The season `RosterMembership` is the single source of truth for team,
@@ -21,6 +26,11 @@ import { loadPortraitIndex, resolvePortrait, type PortraitIndex } from "@/lib/se
  * Deliberately uncached (no Data Cache, and the routes are dynamic): a published roster change,
  * an archival or a maintenance switch is visible on the next request. See
  * .claude/player-registry.md §Publication.
+ *
+ * AZHL-003: every DTO carries the player's regular-season line derived from PUBLISHED match
+ * protocols (`seasonStats`, null = not available), and the profile carries height/weight only
+ * through the consent-gated `public_player_measurements` view — the players columns themselves
+ * are never selected here.
  */
 
 export type RosterRead<T> = { available: true; data: T } | { available: false };
@@ -42,10 +52,21 @@ function toTeamSummary(team: Team): TeamSummaryDTO {
 
 export interface PlayerWithTeamDTO extends PlayerSummaryDTO {
   team: TeamSummaryDTO;
+  /** Regular-season line from published protocols; null = not available. */
+  seasonStats: SkaterStatLine | null;
+}
+
+/** Published measurements (consent recorded); each value null when not stored. */
+export interface PublicMeasurements {
+  heightCm: number | null;
+  weightKg: number | null;
 }
 
 export interface PlayerProfileWithTeamDTO extends PlayerProfileDTO {
   team: TeamSummaryDTO;
+  seasonStats: SkaterStatLine | null;
+  /** null unless the player's latest measurement consent is GRANTED. */
+  measurements: PublicMeasurements | null;
 }
 
 /** Public columns only. Biography (birthDate, birthYear, ageDisplayAuthorized) and archive
@@ -81,7 +102,11 @@ type MembershipRow = {
   team: Team;
 };
 
-function toPlayerWithTeamDTO(m: MembershipRow, portraits: PortraitIndex): PlayerWithTeamDTO {
+function toPlayerWithTeamDTO(
+  m: MembershipRow,
+  portraits: PortraitIndex,
+  stats: PlayerStatsIndex,
+): PlayerWithTeamDTO {
   return {
     id: m.player.id,
     fullName: m.player.fullName,
@@ -94,6 +119,7 @@ function toPlayerWithTeamDTO(m: MembershipRow, portraits: PortraitIndex): Player
     shoots: m.player.shoots,
     ...resolvePortrait(portraits, m.player.importKey, m.player.portraitUrl),
     team: toTeamSummary(m.team),
+    seasonStats: stats.lineFor(m.player.id, m.teamId),
   };
 }
 
@@ -135,16 +161,17 @@ export async function getPublishedSeasonId(): Promise<string | null> {
 export async function getAllPlayers(): Promise<RosterRead<PlayerWithTeamDTO[]>> {
   const seasonId = await getPublishedSeasonId();
   if (!seasonId) return { available: false };
-  const [memberships, portraits] = await Promise.all([
+  const [memberships, portraits, stats] = await Promise.all([
     prisma.rosterMembership.findMany({
       where: { seasonId, player: VISIBLE_PLAYER },
       select: ROSTER_SELECT,
     }),
     loadPortraitIndex(),
+    loadRegularSeasonPlayerStats(seasonId),
   ]);
   return {
     available: true,
-    data: sortRoster(memberships.map((m) => toPlayerWithTeamDTO(m, portraits))),
+    data: sortRoster(memberships.map((m) => toPlayerWithTeamDTO(m, portraits, stats))),
   };
 }
 
@@ -155,29 +182,52 @@ export async function getPlayerById(
 ): Promise<RosterRead<PlayerProfileWithTeamDTO | null>> {
   const seasonId = await getPublishedSeasonId();
   if (!seasonId) return { available: false };
-  const [membership, portraits] = await Promise.all([
+  const [membership, portraits, stats, measurements] = await Promise.all([
     prisma.rosterMembership.findFirst({
       where: { playerId: id, seasonId, player: VISIBLE_PLAYER },
       select: ROSTER_SELECT,
     }),
     loadPortraitIndex(),
+    loadRegularSeasonPlayerStats(seasonId),
+    readPublicMeasurements(id),
   ]);
-  return { available: true, data: membership ? toPlayerWithTeamDTO(membership, portraits) : null };
+  return {
+    available: true,
+    data: membership
+      ? { ...toPlayerWithTeamDTO(membership, portraits, stats), measurements }
+      : null,
+  };
+}
+
+/**
+ * Height/weight for a public profile — read ONLY from the `public_player_measurements` view,
+ * which yields a row only for an ACTIVE player whose latest consent is GRANTED. Any failure
+ * (e.g. the app deployed ahead of the migration) means "not published", never a fallback read.
+ */
+async function readPublicMeasurements(playerId: string): Promise<PublicMeasurements | null> {
+  try {
+    const rows = await prisma.$queryRaw<PublicMeasurements[]>`
+      SELECT "heightCm", "weightKg" FROM "public_player_measurements" WHERE "playerId" = ${playerId}`;
+    return rows[0] ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function getPlayersByTeamId(teamId: string): Promise<RosterRead<PlayerWithTeamDTO[]>> {
   const seasonId = await getPublishedSeasonId();
   if (!seasonId) return { available: false };
-  const [memberships, portraits] = await Promise.all([
+  const [memberships, portraits, stats] = await Promise.all([
     prisma.rosterMembership.findMany({
       where: { seasonId, teamId, player: VISIBLE_PLAYER },
       select: ROSTER_SELECT,
     }),
     loadPortraitIndex(),
+    loadRegularSeasonPlayerStats(seasonId),
   ]);
   return {
     available: true,
-    data: sortRoster(memberships.map((m) => toPlayerWithTeamDTO(m, portraits))),
+    data: sortRoster(memberships.map((m) => toPlayerWithTeamDTO(m, portraits, stats))),
   };
 }
 

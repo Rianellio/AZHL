@@ -12,6 +12,7 @@ import {
   rosterSnapshot,
   unrelatedDataSnapshot,
   type TestDatabase,
+  recordLegacyResult,
 } from "./test-support";
 import {
   EMPTY_RECONCILIATION,
@@ -82,18 +83,16 @@ describe.skipIf(!hasTestDatabase)("roster import (PostgreSQL)", () => {
     db = await createTestDatabase("import");
     await ensureTestTarget(db.prisma);
     // Make unrelated data realistic: a finished game with a confirmed time and a news article.
-    const game = await db.prisma.game.findFirstOrThrow({ where: { matchNumber: 1 } });
-    await db.prisma.game.update({
-      where: { id: game.id },
-      data: {
-        status: "FINAL",
-        homeScore: 4,
-        awayScore: 2,
-        decidedBy: "REGULATION",
-        startTimeConfirmed: true,
-        homePeriodScores: [1, 2, 1],
-        awayPeriodScores: [0, 1, 1],
-      },
+    const game = await db.prisma.game.findFirstOrThrow({ where: { calendarStatus: "CONFIRMED" } });
+    // A legacy final (no protocol): result + standings in one transaction (AZHL-003-R2 triggers).
+    await recordLegacyResult(db.prisma, game.id, {
+      status: "FINAL",
+      homeScore: 4,
+      awayScore: 2,
+      decidedBy: "REGULATION",
+      startTimeConfirmed: true,
+      homePeriodScores: [1, 2, 1],
+      awayPeriodScores: [0, 1, 1],
     });
     await db.prisma.newsArticle.create({
       data: { slug: "it-article", title: "Title", excerpt: "Excerpt", body: "Body" },
