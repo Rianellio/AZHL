@@ -4,6 +4,7 @@ import { listNewsArticles } from "@/lib/server/services/news.service";
 import { getAllPlayers } from "@/lib/server/services/player.service";
 import { getCurrentSeason } from "@/lib/server/services/season.service";
 import { isUpcoming } from "@/lib/game-status";
+import { formatSeasonLabel } from "@/lib/season";
 import { getSkaterSeasonStats } from "@/lib/player-stats";
 import { Hero } from "@/components/league/hero";
 import { SectionHeader } from "@/components/league/section-header";
@@ -47,15 +48,13 @@ export default async function HomePage() {
     .slice(0, 3);
   const latestArticles = articles.slice(0, 4);
 
-  // From the season record, not today's date — "2026-2027" must not flip to "2027-2028" in January.
-  const seasonYearRange = season
-    ? `${new Date(season.startDate).getUTCFullYear()}-${new Date(season.endDate).getUTCFullYear()}`
-    : undefined;
+  // From the season record, not today's date — "2026/27" must not flip to "2027/28" in January.
+  const seasonLabel = season ? formatSeasonLabel(season.label) : undefined;
 
   return (
     <div className="flex flex-col">
       <Hero
-        seasonYearRange={seasonYearRange}
+        seasonLabel={seasonLabel}
         titleKey="home.heroTitle"
         taglineKey="home.heroTagline"
         cta={{ labelKey: "nav.join", href: "/contacts" }}

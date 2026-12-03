@@ -11,6 +11,10 @@ import {
   type LeaderboardEntry,
 } from "@/components/league/stat-leaderboard-card";
 import { T } from "@/components/ui/t";
+import { EmptyState } from "@/components/league/empty-state";
+import { TeamShootingTable, type TeamShootingRow } from "@/components/league/team-shooting-table";
+import { getCurrentSeasonTeamStats } from "@/lib/server/services/statistics.service";
+import { teamShotMetrics } from "@azhl/database";
 
 // Roster data is read live on every request (no Data Cache, no prerender): a published roster
 // change, an archival or a maintenance switch shows on the next request. See player.service.ts.
@@ -39,7 +43,22 @@ function topTeamsBy(
 }
 
 export default async function StatsPage() {
-  const [roster, standings] = await Promise.all([getAllPlayers(), getCurrentSeasonStandings()]);
+  const [roster, standings, teamStats] = await Promise.all([
+    getAllPlayers(),
+    getCurrentSeasonStandings(),
+    getCurrentSeasonTeamStats(),
+  ]);
+  // Team shots and saves: weighted regular-season totals, only for teams that have played and
+  // only when every game in scope records shots (AZHL-003 engine; never per-goaltender).
+  const shootingRows: TeamShootingRow[] = standings
+    .flatMap((standing) => {
+      const line = teamStats?.get(standing.team.id);
+      const metrics = line ? teamShotMetrics(line) : null;
+      return line && metrics
+        ? [{ team: standing.team, gamesPlayed: line.gamesPlayed, metrics }]
+        : [];
+    })
+    .sort((a, b) => b.metrics.shotDifferential - a.metrics.shotDifferential);
   // Maintenance or not, no verified player statistics exist yet, so player leaderboards are empty.
   const players = roster.available ? roster.data : [];
   // Unknown positions count as skaters for leaderboards; they're never treated as goaltenders.
@@ -113,6 +132,15 @@ export default async function StatsPage() {
             emptyMessageKey="stats.emptyPenaltyKill"
           />
         </div>
+      </section>
+
+      <section className="mt-14">
+        <SectionHeader titleKey="stats.teamShooting" />
+        {shootingRows.length > 0 ? (
+          <TeamShootingTable rows={shootingRows} />
+        ) : (
+          <EmptyState textKey="stats.emptyTeamShooting" />
+        )}
       </section>
     </div>
   );

@@ -136,7 +136,9 @@ describe.skipIf(!hasTestDatabase)("AZHL-001-R1 remediation (PostgreSQL)", () => 
         (p) => p.id,
       );
       // League activity committed after the import.
-      const game = await prisma().game.findFirstOrThrow({ where: { calendarStatus: "CONFIRMED" } });
+      const game = await prisma().game.findUniqueOrThrow({
+        where: { fixtureKey: "2026-27:REGULAR_SEASON:2026-12-01:QAR-ULD" },
+      });
       await recordLegacyResult(prisma(), game.id, {
         status: "FINAL",
         homeScore: 5,

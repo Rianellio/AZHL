@@ -168,14 +168,27 @@ export const az = {
   "schedule.completedGames": "Keçirilmiş Oyunlar",
   "schedule.calendar": "Təqvim",
   "schedule.noUpcoming": "Planlaşdırılan oyun yoxdur.",
-  "schedule.noCompleted": "Hələ keçirilmiş oyun yoxdur — mövsüm başlamayıb.",
+  "schedule.noCompleted": "Hələ dərc olunmuş nəticə yoxdur.",
   "schedule.gamesOn": "{date} tarixindəki oyunlar",
   "schedule.previousMonth": "Əvvəlki ay",
   "schedule.nextMonth": "Növbəti ay",
+  "schedule.regularSeason":
+    "Müntəzəm çempionat: {from} – {to} · {total} oyun. Pley-offun formatı və tarixləri hələ təsdiqlənməyib.",
+  "schedule.winterBreak": "Qış fasiləsi: {from} – {to}.",
+  "schedule.holidayNote":
+    "Mart ayındakı oyun tarixləri bayram günləri nəzərə alınmaqla dəqiqləşdirilir.",
+  "schedule.timeNote":
+    "Başlama vaxtı hələ elan olunmayan oyunlar üçün «Vaxt dəqiqləşdirilir» göstərilir.",
+  "schedule.noGamesInMonth": "Bu ay oyun yoxdur.",
+  "schedule.monthInBreak": "Qış fasiləsi — bu ay oyun yoxdur.",
 
   "standings.title": "TURNİR CƏDVƏLİ",
-  "standings.subtitle":
-    "İstənilən sütuna görə sıralana bilər. Mövsüm hələ başlamayıb, ona görə bütün dəyərlər sıfırdır.",
+  "standings.subtitle": "{season} müntəzəm çempionatı. İstənilən sütuna görə sıralana bilər.",
+  "standings.statusUpcoming":
+    "Müntəzəm çempionat {date} tarixində başlayır. İlk nəticə dərc olunana qədər bütün komandaların göstəriciləri sıfırdır.",
+  "standings.statusInProgress":
+    "Keçirilmiş oyunlar: {played}/{total}. Cədvəl hər dərc olunan nəticə ilə yenilənir.",
+  "standings.statusComplete": "Müntəzəm çempionat başa çatıb: bütün {total} oyun keçirilib.",
   "standings.empty": "Turnir cədvəli mövsüm başladıqdan sonra görünəcək.",
   "standings.colTeam": "Komanda",
   "standings.colGP": "O",
@@ -211,10 +224,24 @@ export const az = {
     "Hələ xal lideri yoxdur — təsdiqlənmiş oyunçu statistikası dərc olunmuş protokollardan gəlir.",
   "stats.emptyGoalies":
     "Qapıçı liderləri yoxdur — təsdiqlənmiş oyunçu statistikası hələ aparılmır.",
-  "stats.emptyGoalsFor": "Hələ heç bir komanda qol vurmayıb — mövsüm başlamayıb.",
-  "stats.emptyGoalsAgainst": "Hələ buraxılmış qol yoxdur — mövsüm başlamayıb.",
+  "stats.emptyGoalsFor": "Dərc olunmuş nəticələrdə hələ qol yoxdur.",
+  "stats.emptyGoalsAgainst": "Dərc olunmuş nəticələrdə hələ buraxılmış qol yoxdur.",
   "stats.emptyPowerPlay": "Üstünlük oyunu izlənməsi hələ mövcud deyil.",
   "stats.emptyPenaltyKill": "Əskiklikdə oyun izlənməsi hələ mövcud deyil.",
+  "stats.teamShooting": "Komandaların zərbələri və xilasetmələri",
+  "stats.teamShootingNote":
+    "Dərc olunmuş rəsmi protokollar üzrə mövsümün ümumi göstəriciləri. Zərbələr — qapıya dəqiq zərbələrdir. Komandanın xilasetmələri = rəqibin qapıya zərbələri − buraxılmış qollar; bu, komanda göstəricisidir və ayrı-ayrı qapıçılara aid edilmir.",
+  "stats.emptyTeamShooting":
+    "Zərbə göstəriciləri bütün dərc olunmuş oyunlarda qapıya zərbələr qeydə alındıqdan sonra görünəcək.",
+  "stats.colSOG": "QZ",
+  "stats.colSA": "RZ",
+  "stats.colSaves": "Xilas.",
+  "stats.colSavePct": "XF%",
+  "stats.colShootingPct": "RF%",
+  "stats.colShotDiff": "ZF",
+  "stats.colPIM": "CD",
+  "stats.legend":
+    "QZ — qapıya zərbələr · RZ — rəqibin qapıya zərbələri · XF% — dəf edilmiş zərbələrin faizi · RF% — zərbələrin reallaşma faizi · ZF — zərbə fərqi · CD — cərimə dəqiqələri",
 
   "news.title": "XƏBƏRLƏR",
   "news.subtitle": "Liqadan ən son xəbərlər.",
@@ -245,6 +272,7 @@ export const az = {
   "game.home": "Ev sahibi",
   "game.period": "Period",
   "game.timeTba": "Vaxt dəqiqləşdirilir",
+  "game.dateSubjectToConfirmation": "Tarix bayram günləri nəzərə alınmaqla dəqiqləşdirilir",
   "game.versus": "—",
   "game.shootout": "Şutaut",
   "game.shootoutAbbr": "ŞA",
@@ -267,8 +295,12 @@ export const az = {
   "playerDetail.weight": "Çəki",
   "playerDetail.heightValue": "{value} sm",
   "playerDetail.weightValue": "{value} kq",
-  "teamDetail.shots": "Zərbələr: edilən / buraxılan",
+  "teamDetail.shots": "Qapıya zərbələr: edilən / buraxılan",
   "teamDetail.penaltyMinutes": "Cərimə dəqiqələri",
+  "teamDetail.saves": "Komandanın xilasetmələri",
+  "teamDetail.savePct": "Dəf edilmiş zərbələr %",
+  "teamDetail.shootingPct": "Zərbələrin reallaşması %",
+  "teamDetail.shotDiff": "Zərbə fərqi",
 
   "status.upcoming": "Gözlənilir",
   "status.live": "Canlı",

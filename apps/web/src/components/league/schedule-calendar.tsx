@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { ScoreCard } from "./score-card";
 import { useTranslation } from "@/lib/i18n/use-translation";
 import { getLeagueDateParts } from "@/lib/i18n/format-date";
+import { isUpcoming } from "@/lib/game-status";
 
 /** Reference week (a known Sunday) purely to read locale-correct short weekday names out of
  * useTranslation()'s formatDate (Intl for en/ru, a fixed name lookup for az). */
@@ -37,7 +38,13 @@ function gameDateKey(iso: string): string {
  * a single month grid doesn't need one. Days with games are clickable and show that day's
  * match cards below; days without games are inert (nothing to invent for an empty day).
  */
-export function ScheduleCalendar({ games }: { games: GameDTO[] }) {
+export function ScheduleCalendar({
+  games,
+  breaks = [],
+}: {
+  games: GameDTO[];
+  breaks?: readonly { from: string; to: string }[];
+}) {
   const { t, formatDate } = useTranslation();
 
   const weekdayLabels = useMemo(() => {
@@ -48,12 +55,15 @@ export function ScheduleCalendar({ games }: { games: GameDTO[] }) {
     });
   }, [formatDate]);
 
+  // Opens on the month of the next game still to be played (the season's last game once all are
+  // played), so future fixtures are what a visitor sees first.
   const initialMonth = useMemo(() => {
     if (games.length === 0) return new Date();
-    const earliest = [...games].sort(
+    const sorted = [...games].sort(
       (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
-    )[0]!;
-    const { year, month, day } = getLeagueDateParts(earliest.startTime);
+    );
+    const focus = sorted.find((game) => isUpcoming(game)) ?? sorted.at(-1)!;
+    const { year, month, day } = getLeagueDateParts(focus.startTime);
     return new Date(year, month, day);
   }, [games]);
 
@@ -86,6 +96,16 @@ export function ScheduleCalendar({ games }: { games: GameDTO[] }) {
   }, [monthCursor]);
 
   const selectedGames = selectedKey ? (gamesByDay.get(selectedKey) ?? []) : [];
+
+  const monthHasGames = games.some((game) => {
+    const { year, month } = getLeagueDateParts(game.startTime);
+    return year === monthCursor.getFullYear() && month === monthCursor.getMonth();
+  });
+  // A game-free month that overlaps a league break is labelled as the break.
+  const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const monthInBreak = breaks.some(
+    (b) => b.from.slice(0, 7) <= monthKey(monthCursor) && monthKey(monthCursor) <= b.to.slice(0, 7),
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -165,6 +185,12 @@ export function ScheduleCalendar({ games }: { games: GameDTO[] }) {
           );
         })}
       </div>
+
+      {!monthHasGames && (
+        <p className="text-foreground-secondary text-sm">
+          {t(monthInBreak ? "schedule.monthInBreak" : "schedule.noGamesInMonth")}
+        </p>
+      )}
 
       {selectedGames.length > 0 && (
         <div>

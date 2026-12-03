@@ -166,14 +166,25 @@ export const ru = {
   "schedule.completedGames": "Завершённые игры",
   "schedule.calendar": "Календарь",
   "schedule.noUpcoming": "Нет запланированных игр.",
-  "schedule.noCompleted": "Завершённых игр пока нет — сезон ещё не начался.",
+  "schedule.noCompleted": "Результаты пока не опубликованы.",
   "schedule.gamesOn": "Игры {date}",
   "schedule.previousMonth": "Предыдущий месяц",
   "schedule.nextMonth": "Следующий месяц",
+  "schedule.regularSeason":
+    "Регулярный чемпионат: {from} – {to} · матчей: {total}. Формат и даты плей-офф пока не подтверждены.",
+  "schedule.winterBreak": "Зимний перерыв: {from} – {to} включительно",
+  "schedule.holidayNote": "Даты матчей в марте уточняются с учётом праздников.",
+  "schedule.timeNote": "Если время начала матча ещё не объявлено, указано «Время уточняется».",
+  "schedule.noGamesInMonth": "В этом месяце матчей нет.",
+  "schedule.monthInBreak": "Зимний перерыв — в этом месяце матчей нет.",
 
   "standings.title": "ТУРНИРНАЯ ТАБЛИЦА",
-  "standings.subtitle":
-    "Сортировка по любому столбцу. Сезон ещё не начался, поэтому все значения равны нулю.",
+  "standings.subtitle": "Регулярный чемпионат {season}. Сортировка по любому столбцу.",
+  "standings.statusUpcoming":
+    "Регулярный чемпионат стартует {date}. До публикации первого результата у всех команд нули.",
+  "standings.statusInProgress":
+    "Сыграно матчей: {played} из {total}. Таблица обновляется с каждым опубликованным результатом.",
+  "standings.statusComplete": "Регулярный чемпионат завершён: сыграны все матчи ({total}).",
   "standings.empty": "Турнирная таблица появится после начала сезона.",
   "standings.colTeam": "Команда",
   "standings.colGP": "И",
@@ -209,10 +220,24 @@ export const ru = {
     "Лидеров по очкам пока нет — проверенная статистика игроков появится из опубликованных протоколов.",
   "stats.emptyGoalies":
     "Лидеров среди вратарей нет — проверенная статистика игроков пока не ведётся.",
-  "stats.emptyGoalsFor": "Ни одна команда ещё не забивала — сезон ещё не начался.",
-  "stats.emptyGoalsAgainst": "Пропущенных шайб пока нет — сезон ещё не начался.",
+  "stats.emptyGoalsFor": "В опубликованных результатах пока нет голов.",
+  "stats.emptyGoalsAgainst": "В опубликованных результатах пока нет пропущенных шайб.",
   "stats.emptyPowerPlay": "Статистика большинства пока недоступна.",
   "stats.emptyPenaltyKill": "Статистика меньшинства пока недоступна.",
+  "stats.teamShooting": "Броски и сейвы команд",
+  "stats.teamShootingNote":
+    "Суммарные показатели сезона по опубликованным официальным протоколам. Броски — броски в створ ворот. Сейвы команды = броски соперника в створ − пропущенные шайбы; это командный показатель, он не распределяется между вратарями.",
+  "stats.emptyTeamShooting":
+    "Показатели бросков появятся, когда во всех опубликованных матчах будут зафиксированы броски в створ.",
+  "stats.colSOG": "БВС",
+  "stats.colSA": "БСП",
+  "stats.colSaves": "Сейвы",
+  "stats.colSavePct": "%ОБ",
+  "stats.colShootingPct": "%РБ",
+  "stats.colShotDiff": "РБ±",
+  "stats.colPIM": "ШТР",
+  "stats.legend":
+    "БВС — броски в створ · БСП — броски соперника в створ · %ОБ — процент отражённых бросков · %РБ — реализация бросков · РБ± — разница бросков · ШТР — штрафные минуты",
 
   "news.title": "НОВОСТИ",
   "news.subtitle": "Последние новости лиги.",
@@ -244,6 +269,7 @@ export const ru = {
   "game.home": "Хозяева",
   "game.period": "Период",
   "game.timeTba": "Время уточняется",
+  "game.dateSubjectToConfirmation": "Дата уточняется с учётом праздников",
   "game.versus": "—",
   "game.shootout": "Серия буллитов",
   "game.shootoutAbbr": "Б",
@@ -266,8 +292,12 @@ export const ru = {
   "playerDetail.weight": "Вес",
   "playerDetail.heightValue": "{value} см",
   "playerDetail.weightValue": "{value} кг",
-  "teamDetail.shots": "Броски: свои / соперника",
+  "teamDetail.shots": "Броски в створ: свои / соперника",
   "teamDetail.penaltyMinutes": "Штрафные минуты",
+  "teamDetail.saves": "Сейвы команды",
+  "teamDetail.savePct": "% отражённых бросков",
+  "teamDetail.shootingPct": "% реализации бросков",
+  "teamDetail.shotDiff": "Разница бросков",
 
   "status.upcoming": "Предстоит",
   "status.live": "Прямой эфир",

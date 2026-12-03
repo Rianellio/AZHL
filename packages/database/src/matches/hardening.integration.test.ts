@@ -213,7 +213,7 @@ describe.skipIf(!hasTestDatabase)(
         target: TEST_TARGET,
         planChecksum: plan.planChecksum,
       });
-      // Today's seed (owner) adopts the confirmed opener.
+      // Today's seed (owner) adopts the confirmed opener and the 23 future fixtures.
       seed(db.url);
       await importReviewed(op, V2);
       await setPublicationState(op, {
@@ -227,7 +227,7 @@ describe.skipIf(!hasTestDatabase)(
         await owner().game.count({
           where: { calendarStatus: "CONFIRMED", fixtureKey: { not: null } },
         }),
-      ).toBe(1);
+      ).toBe(24);
       // Protocol import + publication.
       await importAs(op, parseProtocol(rawProtocol()));
       await publishAs(op, parseProtocol(rawProtocol()));
@@ -359,7 +359,11 @@ describe.skipIf(!hasTestDatabase)(
       await importReviewed(owner());
       await importReviewed(owner(), V2);
       seasonId = await seasonOf(owner());
-      gameId = (await owner().game.findFirstOrThrow({ where: { calendarStatus: "CONFIRMED" } })).id;
+      gameId = (
+        await owner().game.findUniqueOrThrow({
+          where: { fixtureKey: "2026-27:REGULAR_SEASON:2026-12-01:QAR-ULD" },
+        })
+      ).id;
       await importAs(owner(), parseProtocol(rawProtocol()));
       draftId = (await owner().gameProtocol.findFirstOrThrow()).id;
     });
@@ -664,14 +668,14 @@ describe.skipIf(!hasTestDatabase)(
       const codes = await Promise.all([run(), run(), run()]);
       expect(codes).toEqual([0, 0, 0]);
       const games = await owner().game.findMany({ where: { fixtureKey: { not: null } } });
-      expect(games).toHaveLength(1);
-      expect(games[0]).toMatchObject({
+      expect(games).toHaveLength(24);
+      expect(games.find((g) => g.status === "FINAL")).toMatchObject({
         status: "FINAL",
         homeScore: 5,
         awayScore: 4,
         fixtureKey: "2026-27:REGULAR_SEASON:2026-12-01:QAR-ULD",
       });
-      expect(await owner().game.count()).toBe(1);
+      expect(await owner().game.count()).toBe(24);
     });
 
     it("a seed racing a publication serializes on the match lock and leaves a consistent record", async () => {

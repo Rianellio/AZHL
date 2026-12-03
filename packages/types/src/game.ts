@@ -14,6 +14,8 @@ export interface GameDTO {
   startTime: string;
   /** False until the league announces a face-off time; show the date with "Time TBA" instead. */
   startTimeConfirmed: boolean;
+  /** The league published this (not yet played) date with a qualification — show it with the date. */
+  dateQualification: "HOLIDAY_CONFIRMATION" | null;
   venue: string;
   homeTeam: TeamSummaryDTO;
   awayTeam: TeamSummaryDTO;

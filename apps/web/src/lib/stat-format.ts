@@ -25,3 +25,8 @@ export function formatSavePercentage(value: number, gamesPlayed: number): string
   const fixed = value.toFixed(3);
   return fixed.startsWith("0") ? fixed.slice(1) : fixed;
 }
+
+/** Fraction in [0, 1] → "73.33%" (two decimals, as the league reports team ratios); "—" if null. */
+export function formatPercentage(value: number | null): string {
+  return value === null ? NO_GAMES : `${(value * 100).toFixed(2)}%`;
+}

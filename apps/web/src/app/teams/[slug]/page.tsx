@@ -13,6 +13,9 @@ import { EmptyState } from "@/components/league/empty-state";
 import { StatLeaderboardCard } from "@/components/league/stat-leaderboard-card";
 import { topGoaliesBy, topSkatersBy } from "@/lib/stat-leaders";
 import { getCurrentSeasonTeamStats } from "@/lib/server/services/statistics.service";
+import { teamShotMetrics } from "@azhl/database";
+import { formatPlusMinus } from "@azhl/utils";
+import { formatPercentage } from "@/lib/stat-format";
 import { positionGroup } from "@/lib/roster";
 import { rosterSectionState } from "@/lib/lineup";
 import { RosterMaintenance } from "@/components/league/roster-maintenance";
@@ -44,6 +47,8 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ slu
   ]);
   // Shots / PIM only when every regular-season game of the scope records them (AZHL-003).
   const totals = teamStats?.get(team.id) ?? null;
+  // Team figures only (shots are shots on goal) — never attributed to a goaltender.
+  const shots = totals ? teamShotMetrics(totals) : null;
   const players = roster.available ? roster.data : [];
   const rosterState = rosterSectionState(roster);
 
@@ -138,11 +143,26 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ slu
                 labelKey="teamDetail.gfga"
                 value={`${standing.goalsFor} / ${standing.goalsAgainst}`}
               />
-              {totals?.shotsFor != null && totals.shotsAgainst != null && (
-                <StatTile
-                  labelKey="teamDetail.shots"
-                  value={`${totals.shotsFor} / ${totals.shotsAgainst}`}
-                />
+              {shots && (
+                <>
+                  <StatTile
+                    labelKey="teamDetail.shots"
+                    value={`${shots.shotsOnGoal} / ${shots.shotsAgainst}`}
+                  />
+                  <StatTile labelKey="teamDetail.saves" value={shots.saves} />
+                  <StatTile
+                    labelKey="teamDetail.savePct"
+                    value={formatPercentage(shots.savePercentage)}
+                  />
+                  <StatTile
+                    labelKey="teamDetail.shootingPct"
+                    value={formatPercentage(shots.shootingPercentage)}
+                  />
+                  <StatTile
+                    labelKey="teamDetail.shotDiff"
+                    value={formatPlusMinus(shots.shotDifferential)}
+                  />
+                </>
               )}
               {totals?.penaltyMinutes != null && (
                 <StatTile labelKey="teamDetail.penaltyMinutes" value={totals.penaltyMinutes} />

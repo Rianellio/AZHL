@@ -177,8 +177,8 @@ describe.skipIf(!hasTestDatabase)(
       it("bootstraps without generating any player", async () => {
         expect(await db.prisma.player.count()).toBe(0);
         expect(await db.prisma.team.count()).toBe(4);
-        // AZHL-003: the seed holds only the league-confirmed calendar (the 2026-12-01 opener).
-        expect(await db.prisma.game.count()).toBe(1);
+        // The seed holds only the league-confirmed calendar (Production QA Patch 1: 24 games).
+        expect(await db.prisma.game.count()).toBe(24);
       });
 
       it.each<[string, Record<string, unknown>, RegExp]>([

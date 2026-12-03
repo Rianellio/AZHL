@@ -50,6 +50,7 @@ describe.skipIf(!hasTestDatabase)(
     let center: typeof GameProtocolService;
     let seasonId: string;
     let gameId: string;
+    let teamIds: { home: string; away: string };
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Baku" }).format(new Date());
     const idOf = async (importKey: string) =>
       (await db.prisma.player.findUniqueOrThrow({ where: { importKey } })).id;
@@ -105,11 +106,12 @@ describe.skipIf(!hasTestDatabase)(
       db = await createTestDatabase("web_statistics");
       await importReviewed(db.prisma);
       await importReviewed(db.prisma, V2);
-      const game = await db.prisma.game.findFirstOrThrow({
-        where: { calendarStatus: "CONFIRMED" },
+      const game = await db.prisma.game.findUniqueOrThrow({
+        where: { fixtureKey: "2026-27:REGULAR_SEASON:2026-12-01:QAR-ULD" },
       });
       seasonId = game.seasonId;
       gameId = game.id;
+      teamIds = { home: game.homeTeamId, away: game.awayTeamId };
       await setPublicationState(db.prisma, {
         seasonId,
         target: TEST_TARGET,
@@ -161,6 +163,43 @@ describe.skipIf(!hasTestDatabase)(
       expect(lines.reduce((n, l) => n + l.goals, 0)).toBe(9);
       expect(lines.reduce((n, l) => n + l.assists, 0)).toBe(11);
       expect(lines.reduce((n, l) => n + l.points, 0)).toBe(20);
+    });
+
+    it("team shots and saves (QA Patch 1): weighted team figures read through the web role", async () => {
+      const { getCurrentSeasonTeamStats } = await import("./statistics.service");
+      const { teamShotMetrics } = await import("@azhl/database");
+      const teams = (await getCurrentSeasonTeamStats())!;
+      const qar = teamShotMetrics(teams.get(teamIds.home)!)!;
+      const uld = teamShotMetrics(teams.get(teamIds.away)!)!;
+      expect(qar).toMatchObject({
+        shotsOnGoal: 29,
+        shotsAgainst: 15,
+        goalsFor: 5,
+        goalsAgainst: 4,
+      });
+      expect(qar).toMatchObject({ saves: 11, shotDifferential: 14, penaltyMinutes: 0 });
+      expect(uld).toMatchObject({
+        shotsOnGoal: 15,
+        shotsAgainst: 29,
+        goalsFor: 4,
+        goalsAgainst: 5,
+      });
+      expect(uld).toMatchObject({ saves: 24, shotDifferential: -14, penaltyMinutes: 2 });
+      expect(qar.savePercentage!.toFixed(4)).toBe("0.7333");
+      expect(qar.shootingPercentage!.toFixed(4)).toBe("0.1724");
+      expect(uld.savePercentage!.toFixed(4)).toBe("0.8276");
+      expect(uld.shootingPercentage!.toFixed(4)).toBe("0.2667");
+    });
+
+    it("the public schedule lists all 24 fixtures; only the March ones carry the holiday qualification", async () => {
+      const { getCurrentSeasonSchedule } = await import("./schedule.service");
+      const games = await getCurrentSeasonSchedule();
+      expect(games).toHaveLength(24);
+      expect(games.every((g) => g.startTimeConfirmed)).toBe(true);
+      expect(games.every((g) => g.startTime.endsWith("T17:45:00.000Z"))).toBe(true);
+      const qualified = games.filter((g) => g.dateQualification === "HOLIDAY_CONFIRMATION");
+      expect(qualified).toHaveLength(6);
+      expect(qualified.every((g) => g.startTime.startsWith("2027-03-"))).toBe(true);
     });
 
     it("the game center returns score and events from one snapshot; names follow the roster gate", async () => {

@@ -55,3 +55,6 @@ apps/web/public/portraits/
 *measurement*.csv
 *private-metadata*.json
 *.clixml
+
+.vercel
+.env*
