@@ -14,7 +14,11 @@ function toTeamSummary(team: Team): TeamSummaryDTO {
     name: team.name,
     slug: team.slug,
     abbreviation: team.abbreviation,
-    colors: { primary: team.colorPrimary, secondary: team.colorSecondary, accent: team.colorAccent },
+    colors: {
+      primary: team.colorPrimary,
+      secondary: team.colorSecondary,
+      accent: team.colorAccent,
+    },
     logoUrl: team.logoUrl,
   };
 }

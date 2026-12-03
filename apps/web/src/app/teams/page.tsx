@@ -9,14 +9,16 @@ import { isUpcoming } from "@/lib/game-status";
 import { TeamCard, TeamsSubtitle, type TeamCardData } from "@/components/league/team-card";
 import { T } from "@/components/ui/t";
 
-export const revalidate = 60;
+// Roster data is read live on every request (no Data Cache, no prerender): a published roster
+// change, an archival or a maintenance switch shows on the next request. See player.service.ts.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: serverT("meta.teams"),
 };
 
 export default async function TeamsPage() {
-  const [teams, standings, schedule, players, season] = await Promise.all([
+  const [teams, standings, schedule, roster, season] = await Promise.all([
     getAllTeams(),
     getCurrentSeasonStandings(),
     getCurrentSeasonSchedule(),
@@ -45,7 +47,10 @@ export default async function TeamsPage() {
             startTimeConfirmed: next.startTimeConfirmed,
           }
         : null,
-      rosterSize: players.filter((player) => player.teamId === team.id).length,
+      // null while rosters are in maintenance — never a misleading 0.
+      rosterSize: roster.available
+        ? roster.data.filter((player) => player.teamId === team.id).length
+        : null,
     };
   });
 

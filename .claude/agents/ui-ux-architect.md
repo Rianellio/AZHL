@@ -38,7 +38,7 @@ app, with accessibility built in from the start rather than retrofitted.
 
 Owns visual design, component visual/interaction spec, and accessibility standards only.
 Does NOT implement components in code (Frontend Engineer does), does NOT write animation
-implementation code (Animation Engineer does, though motion *principles* like easing/
+implementation code (Animation Engineer does, though motion _principles_ like easing/
 duration bands are co-owned), does NOT decide what features exist (Product Manager), does
 NOT touch data/schema. `packages/ui` component promotion criteria are Chief Architect's
 call; UI/UX Architect advises on visual readiness only.

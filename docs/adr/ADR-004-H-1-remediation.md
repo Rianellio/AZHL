@@ -11,7 +11,7 @@
 - **Builds on:** [ADR-001](./ADR-001-inter-module-trust.md) (the revocation write is gated by the
   same permission check as the privileged operation that triggers it),
   [ADR-002](./ADR-002-event-bus-trust.md) (`user.roles_changed` remains a normal, unchanged
-  event for every *other* consumer), [ADR-003](./ADR-003-redis-security.md) (the new key lives in
+  event for every _other_ consumer), [ADR-003](./ADR-003-redis-security.md) (the new key lives in
   the Redis trust tier that document already established).
 - **Remediates:** Finding **H-1** in
   [`docs/security/09-security-architecture-review.md`](../security/09-security-architecture-review.md)
@@ -35,7 +35,7 @@ in full, since this ADR's design depends on precisely what was and wasn't claime
 ## 2. Root cause — deeper than the finding states
 
 The finding's suggested mitigation ("write to the same blocklist") does not actually work as
-stated, and identifying *why* is this ADR's real contribution beyond restating H-1.
+stated, and identifying _why_ is this ADR's real contribution beyond restating H-1.
 
 [`security-architecture.md`](../../.claude/security-architecture.md) §1's existing mechanism is a
 **jti-blocklist**: a specific, individually-known token identifier is marked revoked. This works
@@ -48,8 +48,8 @@ presenting a token at the moment their role changes.
 
 This means the gap is not "one missing trigger on an otherwise-complete mechanism" — **the jti-blocklist
 mechanism is structurally the wrong tool for a broad, per-user revocation**, and this is equally
-true of the *existing*, already-designed `user.deactivated` case, not only the
-`user.roles_changed` case H-1 named. An admin deactivating a *different* user's account has the
+true of the _existing_, already-designed `user.deactivated` case, not only the
+`user.roles_changed` case H-1 named. An admin deactivating a _different_ user's account has the
 identical problem: no known `jti` to blocklist. H-1's own literal fix, if implemented as written,
 would not have closed the gap it identified.
 
@@ -85,8 +85,8 @@ access token is rejected if `token.iat < GET revocation:not-before:{token.sub}` 
 rejected outright, without Identity ever needing to have known its `jti`.
 
 **Both checks run on every authenticated mobile/API request** — the individual jti check (§3.1,
-unchanged) and the new not-before check (§3.2). They answer different questions ("was *this*
-token revoked" vs. "was *every* token for this user invalidated as of some point in time") and
+unchanged) and the new not-before check (§3.2). They answer different questions ("was _this_
+token revoked" vs. "was _every_ token for this user invalidated as of some point in time") and
 neither replaces the other.
 
 ### 3.3 Trigger: synchronous, not event-driven
@@ -98,7 +98,7 @@ time-sensitive by definition; an async event-driven trigger (even Stage 1's near
 `queueMicrotask` dispatch, [`backend-architecture.md`](../../.claude/backend-architecture.md) §5)
 introduces a window, however small, between "the role changed" and "the token is actually
 revoked" — exactly the class of gap this ADR exists to close, not reintroduce one order of
-magnitude smaller. `user.roles_changed` continues to publish, unchanged, for every *other*
+magnitude smaller. `user.roles_changed` continues to publish, unchanged, for every _other_
 consumer (Analytics' audit trail, Notifications) — this ADR does not touch the event itself, only
 adds a synchronous side effect that happens before it.
 
@@ -117,7 +117,7 @@ the caller.
   itself a privileged operation (`user:manage-roles`, per
   [`backend-architecture.md`](../../.claude/backend-architecture.md) §12's permission table),
   already required to go through `definePrivilegedOperation()`
-  ([ADR-001](./ADR-001-inter-module-trust.md) §6). This ADR's not-before write happens *inside*
+  ([ADR-001](./ADR-001-inter-module-trust.md) §6). This ADR's not-before write happens _inside_
   that same guarded call — it is not a new, separately-reachable side channel, so it inherits
   ADR-001's authorization guarantee for free rather than needing its own.
 - **C-2 / [ADR-002](./ADR-002-event-bus-trust.md):** unchanged. `user.roles_changed` still
@@ -150,7 +150,7 @@ the RBAC permission model, the RS256 token design itself — is unchanged.
 
 - A role downgrade or account deactivation now invalidates every outstanding access token for that
   user **synchronously**, closing the up-to-15-minute elevated-access window H-1 identified.
-- The same fix also closes a previously-unstated latent gap in the *existing* `user.deactivated`
+- The same fix also closes a previously-unstated latent gap in the _existing_ `user.deactivated`
   design (§2) — an admin deactivating another user's account now actually works as originally
   intended, not only the narrower case H-1 named.
 - Individual, single-device revocation (explicit logout, reuse-detection) remains precise and
@@ -164,7 +164,7 @@ the RBAC permission model, the RS256 token design itself — is unchanged.
   implementation-time optimization, but a real, non-zero addition regardless.
 - **Any role change revokes, not only a downgrade.** Distinguishing "this change reduced privilege"
   from "this change only added privilege" would avoid an unnecessary forced token refresh on
-  privilege *additions*, but requires comparing old and new permission sets correctly — a more
+  privilege _additions_, but requires comparing old and new permission sets correctly — a more
   complex, more bug-prone rule for a purely cosmetic UX gain (one extra refresh cycle) against a
   security property (simplicity that's easy to verify is correct). This ADR takes the simpler,
   unconditional rule deliberately.
@@ -176,10 +176,10 @@ the RBAC permission model, the RS256 token design itself — is unchanged.
 
 ### Regression tests and CI requirements
 
-- **Unit test — broad revocation works:** an access token issued *before* a `user.roles_changed`/
+- **Unit test — broad revocation works:** an access token issued _before_ a `user.roles_changed`/
   `user.deactivated` operation is rejected on its very next use afterward, even though its
   specific `jti` was never individually blocklisted.
-- **Unit test — fresh tokens are unaffected:** a token minted *after* the not-before timestamp
+- **Unit test — fresh tokens are unaffected:** a token minted _after_ the not-before timestamp
   (e.g. via a post-change refresh) is accepted and carries the new roles.
 - **Unit test — mechanisms don't cross-contaminate:** an explicit single-device logout revokes
   only that one token (§3.1) and does not affect the user's other active sessions/devices; a
@@ -202,12 +202,12 @@ the RBAC permission model, the RS256 token design itself — is unchanged.
 ### Explicitly out of scope for this ADR
 
 - **H-2** (fail-open/fail-closed behavior when Redis itself is unavailable) — untouched, per
-  instruction. Worth noting precisely because this ADR adds a *second* Redis-dependent check
+  instruction. Worth noting precisely because this ADR adds a _second_ Redis-dependent check
   (not-before) alongside the existing jti check: whatever H-2 eventually decides must cover
   **both** checks identically: it would be inconsistent, and would reopen exactly this ADR's own
   gap, for one check to fail closed and the other to fail open on the same underlying Redis
   outage.
-- **Refresh-token revocation is not triggered by a role change** — only the *access* token is
+- **Refresh-token revocation is not triggered by a role change** — only the _access_ token is
   effectively invalidated (via not-before); the refresh token remains valid, and a subsequent
   refresh mints a new access token carrying the corrected roles automatically. Full refresh-token
   revocation stays reserved for suspected theft

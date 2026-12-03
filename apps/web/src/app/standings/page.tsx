@@ -5,7 +5,9 @@ import { StandingsTable } from "@/components/league/standings-table";
 import { T } from "@/components/ui/t";
 import { EmptyState } from "@/components/league/empty-state";
 
-export const revalidate = 60;
+// Dynamic (AZHL-003-R2): results, standings and statistics change through CLI publications,
+// which no cache could be invalidated by — every request reads the committed state.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: serverT("meta.standings"),
@@ -19,9 +21,9 @@ export default async function StandingsPage() {
       <T
         k="standings.title"
         as="h1"
-        className="mb-2 font-display text-4xl font-bold text-foreground-primary"
+        className="font-display text-foreground-primary mb-2 text-4xl font-bold"
       />
-      <T k="standings.subtitle" as="p" className="mb-8 text-foreground-secondary" />
+      <T k="standings.subtitle" as="p" className="text-foreground-secondary mb-8" />
       {standings.length > 0 ? (
         <StandingsTable standings={standings} />
       ) : (

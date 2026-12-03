@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 
 /**
  * AZHL standings rules, per the official 2026/27 regulation. The single implementation shared by
@@ -70,12 +70,17 @@ function assertValidResult(game: StandingsGame): void {
     );
   }
   if (game.decidedBy === "REGULATION" && margin === 0) {
-    throw new Error(`Game ${game.id}: a regulation result can't be a tie (got ${game.homeScore}:${game.awayScore}).`);
+    throw new Error(
+      `Game ${game.id}: a regulation result can't be a tie (got ${game.homeScore}:${game.awayScore}).`,
+    );
   }
 }
 
 /** Builds a table over `teamIds` from the subset of `games` played between two of those teams. */
-function tallyGames(teamIds: readonly string[], games: readonly StandingsGame[]): Map<string, Tally> {
+function tallyGames(
+  teamIds: readonly string[],
+  games: readonly StandingsGame[],
+): Map<string, Tally> {
   const table = new Map(teamIds.map((id) => [id, emptyTally(id)]));
 
   for (const game of games) {
@@ -140,7 +145,8 @@ function breakTie(
     (id: string) => goalDiff(headToHead.get(id)!),
   ]) {
     const groups = splitBy(tied, criterion);
-    if (groups.length > 1) return groups.flatMap((group) => breakTie(group, overall, games, teamNames));
+    if (groups.length > 1)
+      return groups.flatMap((group) => breakTie(group, overall, games, teamNames));
   }
 
   return breakTieOverall(tied, overall, teamNames);
@@ -190,7 +196,18 @@ export function computeStandings(
  * REGULAR_SEASON games. Every team that appears in the season's schedule (or already has a
  * standing row) gets a row, so the table is complete before the first game is played.
  */
-export async function recomputeStandings(seasonId: string, client: PrismaClient): Promise<ComputedStanding[]> {
+export async function recomputeStandings(
+  seasonId: string,
+  client: PrismaClient,
+): Promise<ComputedStanding[]> {
+  return client.$transaction((tx) => recomputeStandingsInTransaction(seasonId, tx));
+}
+
+/** recomputeStandings inside a caller's transaction (match publication recomputes atomically). */
+export async function recomputeStandingsInTransaction(
+  seasonId: string,
+  client: Prisma.TransactionClient,
+): Promise<ComputedStanding[]> {
   const [allGames, existing] = await Promise.all([
     client.game.findMany({
       where: { seasonId },
@@ -209,9 +226,15 @@ export async function recomputeStandings(seasonId: string, client: PrismaClient)
   ]);
 
   const teamIds = [
-    ...new Set([...allGames.flatMap((g) => [g.homeTeamId, g.awayTeamId]), ...existing.map((s) => s.teamId)]),
+    ...new Set([
+      ...allGames.flatMap((g) => [g.homeTeamId, g.awayTeamId]),
+      ...existing.map((s) => s.teamId),
+    ]),
   ];
-  const teams = await client.team.findMany({ where: { id: { in: teamIds } }, select: { id: true, name: true } });
+  const teams = await client.team.findMany({
+    where: { id: { in: teamIds } },
+    select: { id: true, name: true },
+  });
 
   const finals: StandingsGame[] = [];
   for (const game of allGames) {
@@ -219,20 +242,26 @@ export async function recomputeStandings(seasonId: string, client: PrismaClient)
     if (game.homeScore === null || game.awayScore === null || game.decidedBy === null) {
       throw new Error(`Game ${game.id} is FINAL but is missing its score or decidedBy.`);
     }
-    finals.push({ ...game, homeScore: game.homeScore, awayScore: game.awayScore, decidedBy: game.decidedBy });
+    finals.push({
+      ...game,
+      homeScore: game.homeScore,
+      awayScore: game.awayScore,
+      decidedBy: game.decidedBy,
+    });
   }
 
   const standings = computeStandings(teamIds, finals, new Map(teams.map((t) => [t.id, t.name])));
 
-  await client.$transaction(
-    standings.map(({ teamId, ...stats }) =>
-      client.standing.upsert({
-        where: { seasonId_teamId: { seasonId, teamId } },
-        update: stats,
-        create: { seasonId, teamId, ...stats },
-      }),
-    ),
-  );
+  for (const { teamId, ...stats } of standings) {
+    await client.standing.upsert({
+      where: { seasonId_teamId: { seasonId, teamId } },
+      update: stats,
+      create: { seasonId, teamId, ...stats },
+    });
+  }
+  // Check the commit-time consistency triggers now (AZHL-003-R2): a Prisma interactive
+  // transaction would otherwise report success for a COMMIT the database refused.
+  await client.$executeRaw`SET CONSTRAINTS ALL IMMEDIATE`;
 
   return standings;
 }

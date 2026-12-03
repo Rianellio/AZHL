@@ -1,27 +1,25 @@
+import type { PlayerPosition } from "@azhl/types";
+import type { RinkSlot } from "@/lib/roster";
 import type { TranslationKey } from "./dictionaries";
 
-/** Maps Prisma's PlayerPosition enum values (C/LW/RW/D/G) to dictionary keys — matches
- * lib/position-labels.ts's POSITION_LABEL one-for-one, translated instead of English-only. */
-const POSITION_KEY: Record<string, TranslationKey> = {
-  C: "position.center",
+/** Roster position → dictionary key. "F"/"D" are the honest "exact position unknown" labels;
+ * an unconfirmed (null) position has its own key rather than a guessed one. */
+const POSITION_KEY: Record<PlayerPosition, TranslationKey> = {
   LW: "position.leftWing",
+  C: "position.center",
   RW: "position.rightWing",
+  F: "position.forward",
+  LD: "position.leftDefense",
+  RD: "position.rightDefense",
   D: "position.defense",
   G: "position.goaltender",
 };
 
-/** Rink diagram slots (see lib/mock/rink-positions.ts) — layout positions on the ice, not a
- * player's stored position value, hence the separate LD/RD entries. */
-const RINK_SLOT_KEY: Record<string, TranslationKey> = {
-  ...POSITION_KEY,
-  LD: "position.leftDefense",
-  RD: "position.rightDefense",
-};
-
-export function positionTranslationKey(position: string): TranslationKey | undefined {
-  return POSITION_KEY[position];
+export function positionTranslationKey(position: PlayerPosition | null): TranslationKey {
+  return position === null ? "position.unknown" : POSITION_KEY[position];
 }
 
-export function rinkSlotTranslationKey(slot: string): TranslationKey | undefined {
-  return RINK_SLOT_KEY[slot];
+/** Rink diagram slots — layout positions on the ice (see lib/rink-layout.ts). */
+export function rinkSlotTranslationKey(slot: RinkSlot): TranslationKey {
+  return POSITION_KEY[slot];
 }

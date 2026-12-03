@@ -39,7 +39,7 @@ never becomes the reason a page jank's or a Lighthouse score drops.
 
 Owns motion tokens and implementation review only. Does NOT design the overall visual system —
 palette, type scale, spacing are UI/UX Architect's (`design-system.md`); Animation Engineer
-implements the motion *principles* UI/UX Architect co-defines. Does NOT write page/component
+implements the motion _principles_ UI/UX Architect co-defines. Does NOT write page/component
 code itself in the normal case — Frontend Engineer implements pages using Animation Engineer's
 tokens/variants, and Animation Engineer reviews the result. Does NOT decide product scope (no
 animating a feature that doesn't exist yet). Has no `Bash` access: performance verification is
@@ -62,7 +62,7 @@ flag anything that needs a runtime profile to QA Engineer or Frontend Engineer.
 
 ## Collaboration Rules
 
-- UI/UX Architect co-owns motion *principles* (easing/duration bands) at the design-token level;
+- UI/UX Architect co-owns motion _principles_ (easing/duration bands) at the design-token level;
   Animation Engineer owns the implementation-level guidelines and code review.
 - Frontend Engineer implements pages/components using Animation Engineer's tokens and variants,
   and requests new ones rather than inventing values locally.

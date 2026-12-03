@@ -21,7 +21,7 @@ export function ScoreCard({ game }: { game: GameDTO }) {
 
   return (
     <Link href={`/game/${game.id}`} className="block">
-      <Card className="transition-colors duration-150 hover:border-accent">
+      <Card className="hover:border-accent transition-colors duration-150">
         <CardContent className="flex flex-col gap-4 p-5">
           <div className="flex items-center justify-between">
             {game.status === "LIVE" ? (
@@ -30,12 +30,14 @@ export function ScoreCard({ game }: { game: GameDTO }) {
               <Badge variant="live">{t(STATUS_LABEL_KEY[game.status])}</Badge>
             ) : (
               <Badge variant="neutral">
-                {t(isAwaitingResult(game) ? "status.awaitingResult" : STATUS_LABEL_KEY[game.status])}
+                {t(
+                  isAwaitingResult(game) ? "status.awaitingResult" : STATUS_LABEL_KEY[game.status],
+                )}
               </Badge>
             )}
             {/* Compact: the date alone until the face-off time is announced ("Time TBA" lives on
                 the schedule's date headings and the game page). */}
-            <span className="whitespace-nowrap text-xs text-foreground-secondary">
+            <span className="text-foreground-secondary whitespace-nowrap text-xs">
               {formatGameDate(game.startTime)}
               {game.startTimeConfirmed && <> &middot; {formatGameTime(game.startTime)}</>}
             </span>
@@ -51,20 +53,14 @@ export function ScoreCard({ game }: { game: GameDTO }) {
   );
 }
 
-function TeamRow({
-  team,
-  score,
-}: {
-  team: GameDTO["homeTeam"];
-  score: number | null;
-}) {
+function TeamRow({ team, score }: { team: GameDTO["homeTeam"]; score: number | null }) {
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-3">
         <TeamLogo teamSlug={team.slug} teamName={team.name} size={32} />
-        <span className="text-sm font-medium text-foreground-primary">{team.name}</span>
+        <span className="text-foreground-primary text-sm font-medium">{team.name}</span>
       </div>
-      <span className="font-display text-xl font-bold text-foreground-primary">{score ?? "-"}</span>
+      <span className="font-display text-foreground-primary text-xl font-bold">{score ?? "-"}</span>
     </div>
   );
 }

@@ -5,7 +5,8 @@ import { getAllPlayers } from "@/lib/server/services/player.service";
 import { getCurrentSeasonSchedule } from "@/lib/server/services/schedule.service";
 import { listNewsArticles } from "@/lib/server/services/news.service";
 
-export const revalidate = 3600;
+// Live like the roster pages: an archived or unpublished profile never lingers in the sitemap.
+export const dynamic = "force-dynamic";
 
 const STATIC_PATHS = [
   "/",
@@ -21,7 +22,7 @@ const STATIC_PATHS = [
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [teams, players, games, articles] = await Promise.all([
+  const [teams, roster, games, articles] = await Promise.all([
     getAllTeams(),
     getAllPlayers(),
     getCurrentSeasonSchedule(),
@@ -32,7 +33,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...STATIC_PATHS.map((path) => ({ url: url(path) })),
     ...teams.map((team) => ({ url: url(`/teams/${team.slug}`) })),
-    ...players.map((player) => ({ url: url(`/players/${player.id}`) })),
+    ...(roster.available ? roster.data : []).map((player) => ({
+      url: url(`/players/${player.id}`),
+    })),
     ...games.map((game) => ({ url: url(`/game/${game.id}`) })),
     ...articles.map((article) => ({
       url: url(`/news/${article.slug}`),

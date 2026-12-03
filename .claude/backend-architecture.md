@@ -9,8 +9,8 @@ migrated" section already do for their slice of the system. This document is the
 artifact, scoped to the backend's internal structure instead of individual features.
 
 **Naming note:** this document uses **Stage 1 / Stage 2 / Stage 3** to describe the backend's own
-evolution (modular monolith → hybrid → Kafka/microservices). That is a *different axis* from
-[roadmap.md](./roadmap.md)'s **Phase 0–5 / Future** (which tracks *product features* — Standings,
+evolution (modular monolith → hybrid → Kafka/microservices). That is a _different axis_ from
+[roadmap.md](./roadmap.md)'s **Phase 0–5 / Future** (which tracks _product features_ — Standings,
 Accounts, Media, etc.). A given product phase can ship while the backend is still on Stage 1 —
 the two timelines are related but not the same clock. Don't conflate "Phase 1" (League Hub, the
 frontend milestone already in progress) with "Stage 1" (this doc's starting architecture).
@@ -141,7 +141,7 @@ is actually built — not added now, since nothing exists there yet.
 **Why `packages/` and not a new top-level `services/` or `modules/` directory?** A module is,
 architecturally, exactly what [architecture.md](./architecture.md) already calls a package: a
 pure library with a public entry point, importable by any app, never importing an app back. The
-only thing new is that a module *additionally* owns a slice of the database and talks to its
+only thing new is that a module _additionally_ owns a slice of the database and talks to its
 peers over the Event Bus instead of being imported for direct data access. Keeping it under
 `packages/` means the existing import rule ("apps import from packages, never the reverse")
 already covers modules for free — no second rulebook to remember.
@@ -150,17 +150,17 @@ already covers modules for free — no second rulebook to remember.
 
 ## 2. Module responsibilities
 
-| Module | Owns (data) | Owns (behavior) | Does NOT own |
-|---|---|---|---|
-| **Identity** | User, Role, Session (Phase 4, per [erd.md](./erd.md#user--role--future-phase-4)) | Auth (login/session/token issuance), role assignment | Anything about what a role is *allowed to do inside another module* — that's the consuming module's own permission check (§12) |
-| **Competition** | League, Season, Team, Player | League/season lifecycle (`SeasonStarted`/`SeasonFinished`), roster management, team/player CRUD | Live game state, standings — those are derived elsewhere |
-| **Game Operations** | Game (score, status, period, venue) | Live scoring, game status transitions, `GameFinished`/`GoalScored` and other in-game events | Standings/stat aggregation — it only reports raw facts, never computes derived tables |
-| **Statistics** | Standing, PlayoffSeries, Award (all derived/materialized — see [database-guidelines.md](./database-guidelines.md#soft-vs-hard-delete)'s existing note that `Standing` is "derived, never hand-edited," which this whole module generalizes) | Rebuilding standings/stats/awards **by consuming events**, never by querying Game Operations' or Competition's tables directly | Recording that a game happened — it only reacts to that fact |
-| **Content** | NewsArticle | Publishing workflow, `NewsPublished` | Media files themselves (captions/attachments reference Media's assets by ID) |
-| **Media** | MediaAsset | Upload handling, storage adapter calls, transcoding job orchestration, `MediaUploaded` | Where an asset is *displayed* — that's the consuming module/page's concern |
-| **Notifications** | NotificationPreference | Subscribing to nearly every event type and turning "interesting" ones into actual sends (email/push) via its own BullMQ queue | Any business data — it reads just enough from event payloads (already denormalized, see §3) to compose a message |
-| **Analytics** | Its own append-only event log / warehouse-facing tables | Ingesting every event for reporting/BI | Nothing transactional — if Analytics disappeared for an hour, no other module's correctness would be affected |
-| **Commerce** *(Future phase, stub only)* | Order, Ticket (shape TBD, see [future-services.md](./future-services.md#ticketing-future-phase)) | Checkout, ticket issuance | Payment provider secrets (behind an adapter, same pattern as Media/Storage) |
+| Module                                   | Owns (data)                                                                                                                                                                                                                                 | Owns (behavior)                                                                                                                | Does NOT own                                                                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Identity**                             | User, Role, Session (Phase 4, per [erd.md](./erd.md#user--role--future-phase-4))                                                                                                                                                            | Auth (login/session/token issuance), role assignment                                                                           | Anything about what a role is _allowed to do inside another module_ — that's the consuming module's own permission check (§12) |
+| **Competition**                          | League, Season, Team, Player                                                                                                                                                                                                                | League/season lifecycle (`SeasonStarted`/`SeasonFinished`), roster management, team/player CRUD                                | Live game state, standings — those are derived elsewhere                                                                       |
+| **Game Operations**                      | Game (score, status, period, venue)                                                                                                                                                                                                         | Live scoring, game status transitions, `GameFinished`/`GoalScored` and other in-game events                                    | Standings/stat aggregation — it only reports raw facts, never computes derived tables                                          |
+| **Statistics**                           | Standing, PlayoffSeries, Award (all derived/materialized — see [database-guidelines.md](./database-guidelines.md#soft-vs-hard-delete)'s existing note that `Standing` is "derived, never hand-edited," which this whole module generalizes) | Rebuilding standings/stats/awards **by consuming events**, never by querying Game Operations' or Competition's tables directly | Recording that a game happened — it only reacts to that fact                                                                   |
+| **Content**                              | NewsArticle                                                                                                                                                                                                                                 | Publishing workflow, `NewsPublished`                                                                                           | Media files themselves (captions/attachments reference Media's assets by ID)                                                   |
+| **Media**                                | MediaAsset                                                                                                                                                                                                                                  | Upload handling, storage adapter calls, transcoding job orchestration, `MediaUploaded`                                         | Where an asset is _displayed_ — that's the consuming module/page's concern                                                     |
+| **Notifications**                        | NotificationPreference                                                                                                                                                                                                                      | Subscribing to nearly every event type and turning "interesting" ones into actual sends (email/push) via its own BullMQ queue  | Any business data — it reads just enough from event payloads (already denormalized, see §3) to compose a message               |
+| **Analytics**                            | Its own append-only event log / warehouse-facing tables                                                                                                                                                                                     | Ingesting every event for reporting/BI                                                                                         | Nothing transactional — if Analytics disappeared for an hour, no other module's correctness would be affected                  |
+| **Commerce** _(Future phase, stub only)_ | Order, Ticket (shape TBD, see [future-services.md](./future-services.md#ticketing-future-phase))                                                                                                                                            | Checkout, ticket issuance                                                                                                      | Payment provider secrets (behind an adapter, same pattern as Media/Storage)                                                    |
 
 **Platform** (`packages/platform/*`) is infrastructure, not a bounded context: Event Bus, Queue,
 Cache, Storage, Auth primitives, Logger, error base classes, validation. Every module depends on
@@ -184,10 +184,10 @@ them:
    `identity.getUserContactInfo(userId)` (an exported, typed function), not
    `prisma.user.findUnique`. This is an in-process function call today (cheap, fast, same
    transaction boundary available if needed); it becomes a network call the day Identity is
-   extracted, and nothing about *how Notifications asks the question* has to change — only what
+   extracted, and nothing about _how Notifications asks the question_ has to change — only what
    happens underneath the function call. **This function never accepts an identity/permissions
    parameter from its caller** — per
-   [ADR-001](../../docs/adr/ADR-001-inter-module-trust.md), a module resolves *who is calling* via
+   [ADR-001](../../docs/adr/ADR-001-inter-module-trust.md), a module resolves _who is calling_ via
    `requirePrincipal()`, an ambient, non-forgeable read, not a value the caller supplies.
 3. **Everything else — anything that isn't "I need this one fact right now to complete my own
    request" — goes through the Event Bus, never a direct call.** A module never calls another
@@ -217,17 +217,17 @@ shape:
 
 ```ts
 interface DomainEvent<TPayload = unknown> {
-  id: string;            // UUID — unique per event instance, used for consumer-side idempotency
-  type: string;           // dot.case, versionable: "game.finished", "player.transferred"
-  version: number;         // payload schema version for this event type (§5)
-  occurredAt: string;      // ISO timestamp — when the fact became true in the domain
-  producedAt: string;      // ISO timestamp — when it was published (may lag occurredAt slightly)
-  correlationId: string;   // ties together a causally-related chain of events/requests
-  causationId?: string;    // the id of the event/command that directly caused this one
-  source: string;          // publishing module's name, e.g. "game-operations" — set only by the
-                            // module's bound publisher (docs/adr/ADR-002-event-bus-trust.md §1),
-                            // never a value the publishing module supplies itself
-  payload: TPayload;       // denormalized enough that consumers rarely need a follow-up lookup
+  id: string; // UUID — unique per event instance, used for consumer-side idempotency
+  type: string; // dot.case, versionable: "game.finished", "player.transferred"
+  version: number; // payload schema version for this event type (§5)
+  occurredAt: string; // ISO timestamp — when the fact became true in the domain
+  producedAt: string; // ISO timestamp — when it was published (may lag occurredAt slightly)
+  correlationId: string; // ties together a causally-related chain of events/requests
+  causationId?: string; // the id of the event/command that directly caused this one
+  source: string; // publishing module's name, e.g. "game-operations" — set only by the
+  // module's bound publisher (docs/adr/ADR-002-event-bus-trust.md §1),
+  // never a value the publishing module supplies itself
+  payload: TPayload; // denormalized enough that consumers rarely need a follow-up lookup
 }
 ```
 
@@ -246,22 +246,22 @@ possible.
 
 **A module never holds a direct reference to `publish()`/`subscribe()` on the raw `EventBus`.**
 Per [ADR-002](../../docs/adr/ADR-002-event-bus-trust.md), the composition root hands each module a
-*bound* publisher (its `source` fixed at wiring time, its allowed event types restricted to that
+_bound_ publisher (its `source` fixed at wiring time, its allowed event types restricted to that
 module's entry in `EVENT_PUBLISHER_ALLOWLIST`) — this is what prevents any module from publishing
 an event under another module's identity, or publishing an event type it doesn't own (remediates
 [security review finding C-2](../../docs/security/09-security-architecture-review.md#c-2-the-event-bus-has-no-publisher-authentication-or-event-type-authorization-at-either-stage)).
 
 ### Event catalog (Stage 1 starting set)
 
-| Event | Published by | Typical subscribers |
-|---|---|---|
-| `season.started` | Competition | Statistics (initialize standings rows), Notifications, Analytics |
-| `season.finished` | Competition | Statistics (finalize awards), Content, Notifications, Analytics |
-| `game.finished` | Game Operations | Statistics, Notifications, Analytics |
-| `game.goal_scored` | Game Operations | Notifications (live alerts), Analytics |
-| `player.transferred` | Competition | Statistics, Notifications, Analytics |
-| `news.published` | Content | Notifications, Analytics |
-| `media.uploaded` | Media | Content (attach to an article), Analytics |
+| Event                | Published by    | Typical subscribers                                              |
+| -------------------- | --------------- | ---------------------------------------------------------------- |
+| `season.started`     | Competition     | Statistics (initialize standings rows), Notifications, Analytics |
+| `season.finished`    | Competition     | Statistics (finalize awards), Content, Notifications, Analytics  |
+| `game.finished`      | Game Operations | Statistics, Notifications, Analytics                             |
+| `game.goal_scored`   | Game Operations | Notifications (live alerts), Analytics                           |
+| `player.transferred` | Competition     | Statistics, Notifications, Analytics                             |
+| `news.published`     | Content         | Notifications, Analytics                                         |
+| `media.uploaded`     | Media           | Content (attach to an article), Analytics                        |
 
 New events follow the same `<module>.<past-tense fact>` naming convention; a module publishes an
 event for anything another part of the system could plausibly care about, not just this starting
@@ -345,7 +345,7 @@ should ever know which implementation is active.
 **Stage 1 — `InMemoryEventBus` (now).** A `Map<eventType, handler[]>` inside a single Node
 process. `publish` calls each matching subscriber (via `queueMicrotask` so publishers don't block
 on subscriber work). No persistence, no replay, no cross-process delivery — if the process
-restarts mid-processing, that event's remaining subscribers never ran. Acceptable *only* because
+restarts mid-processing, that event's remaining subscribers never ran. Acceptable _only_ because
 Stage 1 is a single deployable where every module lives in the same request lifecycle; this
 limitation is exactly what Stage 3 removes, not a bug to patch in Stage 1.
 
@@ -429,7 +429,7 @@ coupling to untangle:
    cross-schema foreign keys).
 3. Point it at the same Kafka cluster — publish/subscribe code doesn't change, only its address.
 4. Replace any in-process callers of its public `index.ts` (rule 2) with a thin HTTP or gRPC
-   client implementing the *same function signatures* — the calling module's code changes at the
+   client implementing the _same function signatures_ — the calling module's code changes at the
    call boundary only, not its own logic.
 5. Retire the in-process import from whichever app used to bundle it.
 
@@ -437,7 +437,7 @@ coupling to untangle:
 
 ## 6. Database ownership
 
-**Stage 1: one physical Postgres database, one Postgres *schema* per module**, using Prisma's
+**Stage 1: one physical Postgres database, one Postgres _schema_ per module**, using Prisma's
 multi-schema support (`multiSchema` in `datasource.schemas`, generally available in current Prisma
 versions) so `Team` lives in Postgres schema `competition`, `Game` in `game_operations`,
 `Standing` in `statistics`, and so on — while all still reachable through one `DATABASE_URL` and
@@ -488,8 +488,14 @@ owned by the Media module and exposed through `packages/platform/storage`:
 
 ```ts
 interface MediaStorage {
-  upload(file: Buffer, meta: { contentType: string; folder: string }): Promise<{ url: string; id: string }>;
-  getSignedUploadUrl(meta: { contentType: string; folder: string }): Promise<{ uploadUrl: string; id: string }>;
+  upload(
+    file: Buffer,
+    meta: { contentType: string; folder: string },
+  ): Promise<{ url: string; id: string }>;
+  getSignedUploadUrl(meta: {
+    contentType: string;
+    folder: string;
+  }): Promise<{ uploadUrl: string; id: string }>;
   delete(id: string): Promise<void>;
 }
 ```
@@ -518,13 +524,13 @@ instance.** ADR-003 groups purposes 1–4 below into two Stage-1 deployments
 cross-instance cache described in point 1), each with its own least-privilege Redis ACL users, TLS,
 and network isolation — remediating
 [security review finding C-3](../../docs/security/09-security-architecture-review.md#c-3-redis-is-an-unhardened-undocumented-single-point-of-trust-concentration).
-This section describes *what* Redis is used for; ADR-003 specifies *how each use is secured*.
+This section describes _what_ Redis is used for; ADR-003 specifies _how each use is secured_.
 
 1. **Cross-instance cache** for data multiple app instances (and, later, `apps/admin`/
-   `apps/mobile-api`) need to share — standings, current season, schedule. This is *not* a
+   `apps/mobile-api`) need to share — standings, current season, schedule. This is _not_ a
    replacement for `apps/web`'s existing `unstable_cache`/ISR/`revalidateTag` strategy
    ([architecture.md](./architecture.md#revalidation-strategy)) — that stays exactly as documented
-   for Next.js's own render cache. Redis is for cache that must be consistent *across processes*,
+   for Next.js's own render cache. Redis is for cache that must be consistent _across processes_,
    which a per-process Next.js cache structurally cannot be once there's more than one instance or
    more than one app reading the same data.
 2. **BullMQ's required backing store** (§9) — job data, queues, and delayed-job scheduling all
@@ -565,12 +571,12 @@ Typical shape: a module's event handler receives something off the Event Bus and
 work needs retry/backoff/rate-controlled execution, enqueues a BullMQ job to actually do it, rather
 than doing it inline in the handler.
 
-| Queue | Owned by | Triggered by | Why a queue and not inline |
-|---|---|---|---|
-| `notifications.send` | Notifications | `game.finished`, `news.published`, etc. | Email/push providers are flaky third parties — needs retry/backoff, not a blocking call inside an event handler |
-| `media.transcode` | Media | `media.uploaded` | Video transcoding is slow and resource-heavy — must run out-of-band, with concurrency limits |
-| `statistics.recompute` | Statistics | `game.finished`, `season.finished` | Recomputation over a full season's games should be debounced/batched, not run once per event on a busy game day |
-| `analytics.export` | Analytics | Scheduled (cron-style BullMQ repeatable job) | Nightly batch export to a warehouse, independent of any single event |
+| Queue                  | Owned by      | Triggered by                                 | Why a queue and not inline                                                                                      |
+| ---------------------- | ------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `notifications.send`   | Notifications | `game.finished`, `news.published`, etc.      | Email/push providers are flaky third parties — needs retry/backoff, not a blocking call inside an event handler |
+| `media.transcode`      | Media         | `media.uploaded`                             | Video transcoding is slow and resource-heavy — must run out-of-band, with concurrency limits                    |
+| `statistics.recompute` | Statistics    | `game.finished`, `season.finished`           | Recomputation over a full season's games should be debounced/batched, not run once per event on a busy game day |
+| `analytics.export`     | Analytics     | Scheduled (cron-style BullMQ repeatable job) | Nightly batch export to a warehouse, independent of any single event                                            |
 
 - **Failure handling:** standard exponential backoff, capped retry count, then the job moves to a
   dead-letter queue for alerting/manual inspection — never silently dropped.
@@ -660,11 +666,11 @@ Extends the `Role` enum already planned in [erd.md](./erd.md#user--role--future-
 `ADMIN`, `EDITOR` at minimum) with a small, explicit permission set per role rather than
 hard-coded `if (role === "ADMIN")` checks scattered through the codebase:
 
-| Role | Example permissions |
-|---|---|
-| `FAN` | `profile:read-own`, `profile:write-own`, `notification-preference:write-own` |
-| `EDITOR` | everything `FAN` has, plus `content:publish`, `media:upload` |
-| `ADMIN` | everything, including `roster:write`, `game:write`, `user:manage-roles` |
+| Role     | Example permissions                                                          |
+| -------- | ---------------------------------------------------------------------------- |
+| `FAN`    | `profile:read-own`, `profile:write-own`, `notification-preference:write-own` |
+| `EDITOR` | everything `FAN` has, plus `content:publish`, `media:upload`                 |
+| `ADMIN`  | everything, including `roster:write`, `game:write`, `user:manage-roles`      |
 
 - `packages/platform/auth/rbac.ts` exposes one function, `can(principal: Principal, action: string, resource?: unknown): boolean`,
   used identically by every app and every module — one implementation of "is this allowed," not
@@ -747,7 +753,7 @@ hard-coded `if (role === "ADMIN")` checks scattered through the codebase:
 
 - **Secrets** — env vars only, provisioned per environment through the hosting platform's secret
   store (Vercel today, per [future-services.md](./future-services.md#vercel-go-live-plan-future-phase)),
-  never committed; `.env.example` documents variable *names*, never real values. Nothing here
+  never committed; `.env.example` documents variable _names_, never real values. Nothing here
   changes that existing rule — it now also covers Kafka credentials, Redis URL, and any future
   module's third-party API keys.
 - **Trust boundaries per app**, not one blanket policy: `apps/web` treats all client input as
@@ -785,7 +791,7 @@ hard-coded `if (role === "ADMIN")` checks scattered through the codebase:
   hand-edited" is already exactly this pattern today, in miniature. This document generalizes it:
   every one of Statistics' tables is a read model rebuilt from Game Operations/Competition's
   published events, never written to except by Statistics' own event handlers — the module never
-  needs to scale its *write* path, only recomputation throughput, which is a queue/consumer-group
+  needs to scale its _write_ path, only recomputation throughput, which is a queue/consumer-group
   scaling problem (§9, §5), not a database design problem.
 - **The module → microservice playbook (§5) is the core long-term scalability lever** — new
   capability generally means a new module (following the existing shape), not a growing pile of

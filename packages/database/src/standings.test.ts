@@ -9,7 +9,13 @@ import {
 
 let gameSeq = 0;
 /** One game; scores are the official final score (a shootout winner's +1 already included). */
-function game(home: string, away: string, homeScore: number, awayScore: number, shootout = false): StandingsGame {
+function game(
+  home: string,
+  away: string,
+  homeScore: number,
+  awayScore: number,
+  shootout = false,
+): StandingsGame {
   return {
     id: `g${++gameSeq}`,
     homeTeamId: home,
@@ -20,7 +26,11 @@ function game(home: string, away: string, homeScore: number, awayScore: number, 
   };
 }
 
-function rankOrder(teamIds: string[], games: StandingsGame[], teamNames?: Map<string, string>): string[] {
+function rankOrder(
+  teamIds: string[],
+  games: StandingsGame[],
+  teamNames?: Map<string, string>,
+): string[] {
   return computeStandings(teamIds, games, teamNames).map((s) => s.teamId);
 }
 
@@ -44,7 +54,12 @@ describe("points", () => {
   });
 
   it("uses the regulation's point values", () => {
-    expect(POINTS).toEqual({ REGULATION_WIN: 2, SHOOTOUT_WIN: 2, SHOOTOUT_LOSS: 1, REGULATION_LOSS: 0 });
+    expect(POINTS).toEqual({
+      REGULATION_WIN: 2,
+      SHOOTOUT_WIN: 2,
+      SHOOTOUT_LOSS: 1,
+      REGULATION_LOSS: 0,
+    });
   });
 
   it("counts the shootout winner's +1 goal in goals for/against", () => {
@@ -54,7 +69,11 @@ describe("points", () => {
   });
 
   it("keeps GP = W + SOW + SOL + L", () => {
-    const standings = computeStandings(TEAMS, [game("A", "B", 3, 2, true), game("A", "C", 1, 0), game("D", "A", 2, 0)]);
+    const standings = computeStandings(TEAMS, [
+      game("A", "B", 3, 2, true),
+      game("A", "C", 1, 0),
+      game("D", "A", 2, 0),
+    ]);
     for (const s of standings) {
       expect(s.gamesPlayed).toBe(s.wins + s.shootoutWins + s.shootoutLosses + s.losses);
     }
@@ -73,7 +92,13 @@ describe("ranking and tiebreakers", () => {
       // A and B both 4 pts; B won their meeting -> B first despite A's far better overall goal difference.
       criterion: "2. head-to-head points",
       teams: TEAMS,
-      games: [game("A", "C", 9, 0), game("A", "D", 9, 0), game("B", "A", 1, 0), game("B", "C", 1, 0), game("C", "D", 1, 0)],
+      games: [
+        game("A", "C", 9, 0),
+        game("A", "D", 9, 0),
+        game("B", "A", 1, 0),
+        game("B", "C", 1, 0),
+        game("C", "D", 1, 0),
+      ],
       expected: ["B", "A", "C", "D"],
     },
     {
@@ -94,14 +119,24 @@ describe("ranking and tiebreakers", () => {
       // Head-to-head fully level (2:1 each way); A's win over C was bigger.
       criterion: "4. overall goal difference",
       teams: ["A", "B", "C"],
-      games: [game("A", "B", 2, 1), game("B", "A", 2, 1), game("A", "C", 5, 0), game("B", "C", 2, 0)],
+      games: [
+        game("A", "B", 2, 1),
+        game("B", "A", 2, 1),
+        game("A", "C", 5, 0),
+        game("B", "C", 2, 0),
+      ],
       expected: ["A", "B", "C"],
     },
     {
       // Same goal difference everywhere; A scored more.
       criterion: "5. goals scored",
       teams: ["A", "B", "C"],
-      games: [game("A", "B", 2, 1), game("B", "A", 2, 1), game("A", "C", 5, 4), game("B", "C", 2, 1)],
+      games: [
+        game("A", "B", 2, 1),
+        game("B", "A", 2, 1),
+        game("A", "C", 5, 4),
+        game("B", "C", 2, 1),
+      ],
       expected: ["A", "B", "C"],
     },
     {
@@ -154,10 +189,25 @@ describe("ranking and tiebreakers", () => {
 
 describe("forfeit", () => {
   it("a 0:3 technical result counts as a regulation result, goals included", () => {
-    const [winner, loser] = computeStandings(["A", "B"], [game("A", "B", FORFEIT_SCORE.loser, FORFEIT_SCORE.winner)]);
+    const [winner, loser] = computeStandings(
+      ["A", "B"],
+      [game("A", "B", FORFEIT_SCORE.loser, FORFEIT_SCORE.winner)],
+    );
     expect(FORFEIT_SCORE).toEqual({ winner: 3, loser: 0 });
-    expect(winner).toMatchObject({ teamId: "B", wins: 1, points: POINTS.REGULATION_WIN, goalsFor: 3, goalsAgainst: 0 });
-    expect(loser).toMatchObject({ teamId: "A", losses: 1, points: POINTS.REGULATION_LOSS, goalsFor: 0, goalsAgainst: 3 });
+    expect(winner).toMatchObject({
+      teamId: "B",
+      wins: 1,
+      points: POINTS.REGULATION_WIN,
+      goalsFor: 3,
+      goalsAgainst: 0,
+    });
+    expect(loser).toMatchObject({
+      teamId: "A",
+      losses: 1,
+      points: POINTS.REGULATION_LOSS,
+      goalsFor: 0,
+      goalsAgainst: 3,
+    });
   });
 });
 

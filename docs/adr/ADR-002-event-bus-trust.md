@@ -22,7 +22,7 @@
 finding C-2 identified that the `EventBus` interface
 (`publish<T>(event: DomainEvent<T>): Promise<void>`,
 `subscribe<T>(eventType, handler)` — [`backend-architecture.md`](../../.claude/backend-architecture.md)
-§4) has no concept of *who* is allowed to publish *which* event type, at either Stage 1
+§4) has no concept of _who_ is allowed to publish _which_ event type, at either Stage 1
 (`InMemoryEventBus`) or the planned Stage 3 (`KafkaEventBus`). Any module holding a reference to
 the bus can publish any event, including identity-sensitive ones —
 [`event-catalog.md`](../../.claude/event-catalog.md) §10 already names `notification.requested` as
@@ -33,6 +33,7 @@ call — it could publish a fraudulent `user.roles_changed` or `game.finished` a
 own trust in event provenance do the rest.
 
 This decision must:
+
 - Preserve the Modular Monolith architecture exactly as designed — no change to which modules
   exist, what they own, or the "publish/subscribe, never a direct call" communication rule itself
   ([`backend-architecture.md`](../../.claude/backend-architecture.md) §3 rule 3).
@@ -57,13 +58,13 @@ events; this ADR makes that column enforced, not merely documented.
 
 Each business module ([`backend-architecture.md`](../../.claude/backend-architecture.md) §2 —
 Identity, Competition, Game Operations, Statistics, Content, Media, Notifications, Analytics,
-Commerce) has a fixed, closed-set `ModuleId`. A module never *asserts* its own `ModuleId` when
+Commerce) has a fixed, closed-set `ModuleId`. A module never _asserts_ its own `ModuleId` when
 publishing — it never has the opportunity to. At process bootstrap, the composition root (the
 single file already responsible, per
 [`backend-architecture.md`](../../.claude/backend-architecture.md) §5, for choosing which
 `EventBus` implementation is active) constructs one **bound publisher** per module — a closure
 that has that module's true `ModuleId` baked in at construction time — and hands each module
-*only its own* bound publisher, never the raw underlying `publish()` function. A module calling
+_only its own_ bound publisher, never the raw underlying `publish()` function. A module calling
 `publish(eventType, payload)` on its bound publisher cannot set `source` to anything but its own
 identity, because `source` is not a parameter of that call at all; it's fixed at wiring time by
 code the module doesn't control. This is the same structural principle ADR-001 §4 uses for
@@ -77,7 +78,7 @@ directly from [`event-catalog.md`](../../.claude/event-catalog.md)'s existing pe
 field (§4–§10 of that document) — this ADR does not invent new authorization data, it takes data
 that already exists and makes it load-bearing. Most events map to exactly one producer module
 (`game.finished` → Game Operations only). `notification.requested` is the one event in the catalog
-already specified as publishable by *multiple* modules ("any module wanting a user notified...
+already specified as publishable by _multiple_ modules ("any module wanting a user notified...
 never Notifications itself," per [`event-catalog.md`](../../.claude/event-catalog.md) §3/§10) — the
 allow-list's value type is a list specifically to represent this correctly, not as a general
 escape hatch.
@@ -85,7 +86,7 @@ escape hatch.
 ### 3. Preventing unauthorized modules from publishing privileged events
 
 The bound-publisher pattern (§1) proves genuine identity; this section is the second, independent
-gate: even with proven identity, a module must still be *allowed* to publish the specific event
+gate: even with proven identity, a module must still be _allowed_ to publish the specific event
 type it's attempting. `packages/platform/event-bus`'s internal `publish()` implementation — not
 any module's code — checks `EVENT_PUBLISHER_ALLOWLIST[eventType].includes(callerModuleId)` before
 delivering to any subscriber, and **throws** (fail-closed, matching
@@ -115,18 +116,18 @@ Two representations, matched to whether the event stays in one process or not �
   `source` was set by a closure the module never controlled, and delivery already passed the §3
   gate. No cryptography involved or needed; the guarantee is as strong as JavaScript's closure and
   module-privacy semantics, at effectively zero runtime cost.
-- **Crossing a process boundary** (a BullMQ job enqueued as a reaction to an event — the *only*
+- **Crossing a process boundary** (a BullMQ job enqueued as a reaction to an event — the _only_
   way an event's effects leave the single Stage-1 process today, per §7 below; a Kafka message at
   Stage 3, §8): the event is accompanied by a **Provenance Claim** —
   `{ eventId, eventType, sourceModule, issuedAt, expiresAt, payloadHash, signature }` — signed with
-  a **dedicated Event Provenance Key (EPK)**, a *third* key domain alongside
+  a **dedicated Event Provenance Key (EPK)**, a _third_ key domain alongside
   [`security-architecture.md`](../../.claude/security-architecture.md) §1's external access-token
   key and [ADR-001](./ADR-001-inter-module-trust.md) §3's Internal Principal Token key. Three
   separate domains, not one reused key, so a compromise of any one (an external mobile token
   signing key; a key attesting "who the acting user is"; a key attesting "which module published
   this") does not cascade into the other two — each answers a genuinely different question about
   a genuinely different subject. `payloadHash` is a hash of the event's canonical serialized
-  payload, not just its metadata — so tampering with a payload's *content* (e.g. a score field)
+  payload, not just its metadata — so tampering with a payload's _content_ (e.g. a score field)
   after signing, not just its claimed source, is independently detectable.
 
 ### 6. How this works for in-process events
@@ -189,11 +190,11 @@ jobs already needed it (§7). At Stage 3:
   enforces the identical allow-list data this ADR already specifies, just at a different
   enforcement point (broker-side instead of in-process gate).
 - The Provenance Claim, already attached to every event that crosses a process boundary since
-  Stage 1, is attached to *every* event once Kafka is the transport (because every event now
+  Stage 1, is attached to _every_ event once Kafka is the transport (because every event now
   crosses a process boundary) — carried as a Kafka message header, alongside the W3C Trace Context
   header [`observability-architecture.md`](../../.claude/observability-architecture.md) §13 already
   plans to put there. Consumers verify it independently of the broker's own ACL enforcement — Kafka
-  ACLs stop an unauthorized *producer*; the signature lets every individual *consumer* verify
+  ACLs stop an unauthorized _producer_; the signature lets every individual _consumer_ verify
   authenticity itself too, a genuine defense-in-depth property (broker-level and consumer-level
   checks, not just one), consistent with
   [`security-architecture.md`](../../.claude/security-architecture.md)'s Security by Design
@@ -218,7 +219,7 @@ request that originally triggered the event may have already completed and retur
 the time an async handler runs). The handler instead runs under a **`"system"`-kind Principal**
 ([ADR-001](./ADR-001-inter-module-trust.md) §1 already defines this Principal category for
 scheduled/background work; this ADR is its second, equally load-bearing use), minted per
-*subscribing* module at composition-root wiring time, carrying only the permissions that module's
+_subscribing_ module at composition-root wiring time, carrying only the permissions that module's
 event handlers legitimately need (Statistics' event-handler Principal can write standings; it
 cannot manage user roles) — least-privilege applied to event consumption the same way it's already
 applied to scheduled jobs. A handler that needs to perform a privileged write still goes through
@@ -237,11 +238,11 @@ applied to scheduled jobs. A handler that needs to perform a privileged write st
   2. **Bounded validity.** Every Provenance Claim (and, retroactively applying the same reasoning
      to [ADR-001](./ADR-001-inter-module-trust.md) §3's Internal Principal Token, which did not
      previously specify an expiry) carries a short `issuedAt`/`expiresAt` window (minutes, not
-     hours) — narrower than idempotency dedup alone, because dedup only protects against *replaying
-     the exact same event ID*; a short expiry additionally bounds how long a captured, valid
+     hours) — narrower than idempotency dedup alone, because dedup only protects against _replaying
+     the exact same event ID_; a short expiry additionally bounds how long a captured, valid
      signature remains usable at all if it were somehow exfiltrated from a queue/broker before
      idempotency dedup ever had a chance to apply.
-  3. `payloadHash` (§5) makes tampering with a claim's *content* — not just replaying it unmodified
+  3. `payloadHash` (§5) makes tampering with a claim's _content_ — not just replaying it unmodified
      — independently detectable, closing the gap between "this signature is valid" and "this
      payload is what was actually signed."
 
@@ -309,7 +310,7 @@ are genuinely analogous:
   verifiable provenance, using a key domain independent of both external authentication and
   internal user-Principal propagation — a compromise of one does not cascade to the others.
 - The same mechanism serves Stage 1 and Stage 3 without redesign, and gains a genuine
-  defense-in-depth property at Stage 3 (broker ACLs *and* per-consumer signature verification,
+  defense-in-depth property at Stage 3 (broker ACLs _and_ per-consumer signature verification,
   not one or the other).
 - [Finding L-4](../security/09-security-architecture-review.md#l-4-no-queue-level-access-control-for-bullmq-enqueue-operations)
   is closed as a direct consequence, not separate work.
@@ -342,10 +343,10 @@ are genuinely analogous:
 - **A central "event gateway" module that all publishes must route through explicitly (an extra
   function call per publish, rather than a bound closure).** Rejected: functionally similar, but
   requires every module to remember to call it correctly (a convention again, just one level
-  removed) rather than making the correct behavior the *only* behavior a module's bound publisher
+  removed) rather than making the correct behavior the _only_ behavior a module's bound publisher
   can exhibit.
 - **Trust Kafka's broker-side ACLs alone at Stage 3, skip consumer-side signature verification.**
-  Rejected: broker ACLs alone protect against unauthorized *production*, not against a compromised
+  Rejected: broker ACLs alone protect against unauthorized _production_, not against a compromised
   broker, a misconfigured ACL, or a message tampered with in transit before consumption — matches
   this platform's stated "verify explicitly" Security by Design principle
   ([`security-architecture.md`](../../.claude/security-architecture.md)) rather than trusting a

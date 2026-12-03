@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "description": "AZHL — a premium hockey league platform.",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13.0"
   },
   "packageManager": "pnpm@11.14.0",
   "scripts": {
@@ -16,6 +16,8 @@
     "clean": "turbo run clean && rimraf node_modules",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,mdx,css}\" --ignore-path .gitignore",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,mdx,css}\" --ignore-path .gitignore",
+    "check:private": "node scripts/check-private-data.mjs",
+    "test:repo": "node --test \"scripts/*.test.mjs\"",
     "db:migrate": "pnpm --filter @azhl/database run prisma:migrate",
     "db:seed": "pnpm --filter @azhl/database run prisma:seed",
     "db:studio": "pnpm --filter @azhl/database run prisma:studio",

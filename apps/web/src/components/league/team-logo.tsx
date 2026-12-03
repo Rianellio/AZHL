@@ -20,7 +20,13 @@ export function TeamLogo({ teamSlug, teamName, size = 96, className }: TeamLogoP
 
   return (
     <div className={cn("relative shrink-0", className)} style={{ width: size, height: size }}>
-      <Image src={src} alt={`${teamName} crest`} fill sizes={`${size}px`} className="object-contain" />
+      <Image
+        src={src}
+        alt={`${teamName} crest`}
+        fill
+        sizes={`${size}px`}
+        className="object-contain"
+      />
     </div>
   );
 }

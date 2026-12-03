@@ -34,6 +34,7 @@ constructing a context after verifying a real session" and "any other module con
 identical-looking object" — both are just object literals.
 
 This decision must:
+
 - Preserve the Modular Monolith architecture and the Services → RSC/API pattern
   ([`architecture.md`](../../.claude/architecture.md)) exactly as designed — no module reorganization,
   no introduction of HTTP calls between modules that live in the same process today.
@@ -46,13 +47,13 @@ This decision must:
 ## Decision
 
 Replace the freely-constructible `AuthContext` data object with an **ambient, capability-gated
-Security Principal**, propagated by a mechanism that makes forgery a *language/runtime-level*
+Security Principal**, propagated by a mechanism that makes forgery a _language/runtime-level_
 impossibility for ordinary module code, not a rule modules are expected to follow.
 
 ### 1. What the Principal represents
 
 The **Principal** carries exactly what `AuthContext` already specified —
-`{ userId, roles, sessionId }` — plus one addition: `kind`, a closed enum distinguishing *how* this
+`{ userId, roles, sessionId }` — plus one addition: `kind`, a closed enum distinguishing _how_ this
 Principal came to exist:
 
 - `"session"` — a real, currently-authenticated human user (browser session or mobile
@@ -85,7 +86,7 @@ Exactly three call sites, all narrowly scoped and none of them a "business modul
   ([`bullmq-architecture.md`](../../.claude/bullmq-architecture.md) §2) — mints a `"system"`
   Principal for scheduled jobs that run with no incoming request.
 - Nowhere else. No business module (`packages/modules/*`) ever constructs a Principal — only
-  *reads* one (§4).
+  _reads_ one (§4).
 
 This is enforced the same way [`architecture.md`](../../.claude/architecture.md) already enforces
 "packages never import from `apps/*`": via a **new package**,
@@ -109,7 +110,7 @@ Two mechanisms, matched to two different kinds of boundary a Principal ever cros
 
 - **Within one process, one request (the common case):** identity/reference-based, not
   cryptographic. The Principal lives in a `AsyncLocalStorage` store owned privately by
-  `security-context`; every module reads it via `getCurrentPrincipal()`. Because the *write*
+  `security-context`; every module reads it via `getCurrentPrincipal()`. Because the _write_
   capability is gated by §2's Symbol + restricted package exports, "this value is genuinely the one
   the HTTP boundary bound for this request" is guaranteed by reference identity within the same
   memory space — cryptographic signing would add cost here (RSA/HMAC operations on every module
@@ -122,7 +123,7 @@ Two mechanisms, matched to two different kinds of boundary a Principal ever cros
   external-facing access-token key already designed in
   [`security-architecture.md`](../../.claude/security-architecture.md) §1, so a compromise of one
   key domain does not automatically compromise the other. `mintPropagationToken()` takes **no
-  caller-supplied claims at all** — it reads and signs only whatever Principal is *already*
+  caller-supplied claims at all** — it reads and signs only whatever Principal is _already_
   ambient in the current `AsyncLocalStorage` scope, so even a module with legitimate access to this
   function can only ever attest to the identity it already legitimately has, never fabricate a
   different one. The consuming worker/service calls `verifyPrincipalToken()` (IPT public key) before
@@ -174,7 +175,7 @@ per-function-audit question into a single, centrally-verified property of one wr
    [`security-architecture.md`](../../.claude/security-architecture.md) §1/§7 already designs, and
    calls `bindPrincipal(capabilityToken, principal, () => renderOrHandle())`.
 3. Everything invoked inside that callback — the route handler's body, every module function it
-   calls, every module function *those* call — executes inside the same `AsyncLocalStorage` scope
+   calls, every module function _those_ call — executes inside the same `AsyncLocalStorage` scope
    and observes the identical Principal via `getCurrentPrincipal()`.
 4. No parameter threading is required through the call chain — this is `AsyncLocalStorage`'s
    purpose (the same Node-native pattern OpenTelemetry uses to propagate trace context, per
@@ -184,7 +185,7 @@ per-function-audit question into a single, centrally-verified property of one wr
 5. If a module enqueues a BullMQ job as a result (crossing the process boundary,
    [`bullmq-architecture.md`](../../.claude/bullmq-architecture.md) §1), it calls
    `mintPropagationToken()` and includes the resulting signed token in the job payload; the worker,
-   on pickup, calls `verifyPrincipalToken()` and rebinds a Principal into *its own*
+   on pickup, calls `verifyPrincipalToken()` and rebinds a Principal into _its own_
    `AsyncLocalStorage` scope for the duration of that job — the ambient-read pattern (§4) holds
    inside the worker process too, unchanged.
 
@@ -194,7 +195,7 @@ This is the design's central property, not an afterthought: **the cross-process 
 IPT) is not new infrastructure built for Stage 3 — it already exists at Stage 1**, because BullMQ
 job payloads already needed it. When a module is extracted into its own service per
 [`backend-architecture.md`](../../.claude/backend-architecture.md) §5's checklist, its in-process
-callers become network callers, and the only change is *which path* a given call uses more often:
+callers become network callers, and the only change is _which path_ a given call uses more often:
 `AsyncLocalStorage` (§3, same-process) simply stops applying to that specific call, and the
 already-designed signed-IPT path (§3, cross-process) becomes the one it uses instead — carried in
 an HTTP header or gRPC metadata for direct service calls, or in Kafka message headers for
@@ -209,19 +210,19 @@ pressure.
 
 Two distinct blast radii, stated honestly rather than optimistically:
 
-- **A compromised module attempting to *escalate* beyond its own legitimate access** — construct a
+- **A compromised module attempting to _escalate_ beyond its own legitimate access** — construct a
   forged elevated Principal, or call another module's privileged operation while pretending to be a
   different, more powerful caller — is what this ADR specifically defeats: it cannot obtain a
   Symbol reference it was never given, cannot import a function Node's module resolution refuses to
   resolve, and cannot pass a forged Principal as a parameter to a function that no longer accepts
   one.
-- **A compromised module acting entirely within its *own* already-legitimate scope** (a malicious
+- **A compromised module acting entirely within its _own_ already-legitimate scope** (a malicious
   dependency inside, say, the Media module doing damage using exactly the database schema access
   and permissions the Media module was always meant to have) is **not** solved by this ADR and
   cannot be solved by any in-process mechanism — this is an inherent property of multiple modules
   sharing one operating-system process with no memory isolation between them. This is the
   fundamental limit of Stage 1's architecture, and it is exactly what Stage 3's process-level
-  extraction (§8) is the *real* fix for, not this ADR. This ADR raises the cost of C-1's specific
+  extraction (§8) is the _real_ fix for, not this ADR. This ADR raises the cost of C-1's specific
   attack from "one line of ordinary-looking code" to "defeat Node's module-resolution enforcement,
   forge a language-level-unforgeable Symbol or an RSA signature, or achieve arbitrary code
   execution in the process" — a substantial, meaningful improvement, but not an absolute one, and
@@ -242,20 +243,20 @@ Two distinct blast radii, stated honestly rather than optimistically:
   any attempted forgery-via-type-cast fail CI, visibly, in the diff that introduced it.
 - **Static signature check**: no exported function under `packages/modules/*/index.ts` may declare
   a parameter typed `Principal`/`AuthContext` — a module accepting identity as a caller-suppliable
-  argument at all is itself the regression this ADR closes; the check catches the *shape* of the
+  argument at all is itself the regression this ADR closes; the check catches the _shape_ of the
   mistake, not just a specific forged value.
 - **Unit test: fail-closed default.** `getCurrentPrincipal()` returns `undefined` (not a default
   "trust everyone" value) outside any bound scope; `requirePrincipal()` throws.
 - **Unit test: confused-deputy attempt.** A module manually constructs an
   `{ userId, roles: ["ADMIN"] }`-shaped object and calls another module's exported function with it
-  — passes only if the call *cannot compile* (no parameter accepts it, per the static check above)
+  — passes only if the call _cannot compile_ (no parameter accepts it, per the static check above)
   or, for any residual dynamic path, throws at runtime rather than being honored.
 - **Unit test: propagation token minting reflects ambient identity only.** Calling
   `mintPropagationToken()` under a `"session"` Principal for user X can never produce a token
   claiming to be user Y or an elevated role X does not hold — the function takes no claims
   parameter, so this is really a regression test that the function's signature hasn't grown one.
 - **Integration test: cross-process round trip.** A BullMQ job enqueued under a real Principal, on
-  pickup by the worker, rebinds the *same* `userId`/`roles` — not a downgraded-to-empty value and
+  pickup by the worker, rebinds the _same_ `userId`/`roles` — not a downgraded-to-empty value and
   not a silently-different one — proving §3/§7's handoff is lossless and unforgeable end to end.
 
 ---
@@ -283,7 +284,7 @@ Two distinct blast radii, stated honestly rather than optimistically:
 ### Tradeoffs
 
 - **New required infrastructure before any module can be implemented**: `packages/platform/
-  security-context` and `packages/platform/http-boundary` must exist and be correct before the
+security-context` and `packages/platform/http-boundary` must exist and be correct before the
   first business module is built against them — this is a prerequisite, not an optional hardening
   pass added later, which was explicit in the original request ("start ONLY with C-1... do not
   implement code yet").

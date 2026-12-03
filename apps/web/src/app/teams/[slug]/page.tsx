@@ -12,8 +12,14 @@ import { TeamLogo } from "@/components/league/team-logo";
 import { EmptyState } from "@/components/league/empty-state";
 import { StatLeaderboardCard } from "@/components/league/stat-leaderboard-card";
 import { topGoaliesBy, topSkatersBy } from "@/lib/stat-leaders";
+import { getCurrentSeasonTeamStats } from "@/lib/server/services/statistics.service";
+import { positionGroup } from "@/lib/roster";
+import { rosterSectionState } from "@/lib/lineup";
+import { RosterMaintenance } from "@/components/league/roster-maintenance";
 
-export const revalidate = 60;
+// Roster data is read live on every request (no Data Cache, no prerender): a published roster
+// change, an archival or a maintenance switch shows on the next request. See player.service.ts.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -26,44 +32,51 @@ export async function generateMetadata({
 }
 
 /** Deliberately minimal — logo, name, rink, squad, stats only. See .claude/roadmap.md for when club info/history returns with real data. */
-export default async function TeamDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function TeamDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const team = await getTeamBySlug(slug);
   if (!team) notFound();
 
-  const [players, standings] = await Promise.all([
+  const [roster, standings, teamStats] = await Promise.all([
     getPlayersByTeamId(team.id),
     getCurrentSeasonStandings(),
+    getCurrentSeasonTeamStats(),
   ]);
+  // Shots / PIM only when every regular-season game of the scope records them (AZHL-003).
+  const totals = teamStats?.get(team.id) ?? null;
+  const players = roster.available ? roster.data : [];
+  const rosterState = rosterSectionState(roster);
 
   const standing = standings.find((s) => s.team.id === team.id);
-  const skaters = players.filter((player) => player.position !== "G");
-  const goalies = players.filter((player) => player.position === "G");
+  const skaters = players.filter((player) => positionGroup(player.position) !== "goaltenders");
+  const goalies = players.filter((player) => positionGroup(player.position) === "goaltenders");
 
   return (
     <div className="flex flex-col">
       {/* Hero — identity only: logo + name */}
-      <section className="relative border-b border-border-subtle bg-surface-base">
+      <section className="border-border-subtle bg-surface-base relative border-b">
         <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-6 px-6 py-16 text-center">
           <TeamLogo teamSlug={team.slug} teamName={team.name} size={160} />
-          <h1 className="font-display text-5xl font-bold uppercase tracking-wide text-foreground-primary">
+          <h1 className="font-display text-foreground-primary text-5xl font-bold uppercase tracking-wide">
             {team.name}
           </h1>
         </div>
       </section>
 
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-14 px-6 py-14">
-        {/* Lineup on the rink — see RinkRoster */}
+        {/* Official lines on the rink — persisted line data only, see RinkRoster / lib/lineup.ts */}
         <section>
-          <SectionHeader titleKey="teamDetail.rosterByPosition" />
-          <RinkRoster players={players} accent={team.colors.accent} />
+          <SectionHeader titleKey="teamDetail.lineup" />
+          {rosterState === "maintenance" ? (
+            <RosterMaintenance />
+          ) : rosterState === "ready" ? (
+            <RinkRoster players={players} accent={team.colors.accent} />
+          ) : (
+            <EmptyState textKey="teamDetail.rosterNotAnnounced" />
+          )}
         </section>
 
-        {/* Team leaders — same nonzero-only rule as /stats, so this is an empty state until real stats exist */}
+        {/* Team leaders — same nonzero-only rule as /stats, from published protocols only */}
         <section>
           <SectionHeader titleKey="teamDetail.teamLeaders" />
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -97,7 +110,9 @@ export default async function TeamDetailPage({
         {/* Full squad, grouped by position */}
         <section>
           <SectionHeader titleKey="teamDetail.fullSquad" />
-          {players.length > 0 ? (
+          {rosterState === "maintenance" ? (
+            <RosterMaintenance />
+          ) : rosterState === "ready" ? (
             <FullSquad players={players} />
           ) : (
             <EmptyState textKey="teamDetail.rosterNotAnnounced" />
@@ -119,7 +134,19 @@ export default async function TeamDetailPage({
               <StatTile labelKey="standings.colSOL" value={standing.shootoutLosses} />
               <StatTile labelKey="standings.colL" value={standing.losses} />
               <StatTile labelKey="standings.colPTS" value={standing.points} />
-              <StatTile labelKey="teamDetail.gfga" value={`${standing.goalsFor} / ${standing.goalsAgainst}`} />
+              <StatTile
+                labelKey="teamDetail.gfga"
+                value={`${standing.goalsFor} / ${standing.goalsAgainst}`}
+              />
+              {totals?.shotsFor != null && totals.shotsAgainst != null && (
+                <StatTile
+                  labelKey="teamDetail.shots"
+                  value={`${totals.shotsFor} / ${totals.shotsAgainst}`}
+                />
+              )}
+              {totals?.penaltyMinutes != null && (
+                <StatTile labelKey="teamDetail.penaltyMinutes" value={totals.penaltyMinutes} />
+              )}
             </div>
           ) : (
             <EmptyState textKey="teamDetail.standingsWillAppear" />

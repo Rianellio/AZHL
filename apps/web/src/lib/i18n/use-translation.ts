@@ -40,7 +40,12 @@ export function useTranslation() {
 
     /** Always in Baku time; az goes through a fixed name lookup (see ./format-date.ts). */
     function formatDate(date: Date | string, options?: Intl.DateTimeFormatOptions): string {
-      return formatLocalizedDate(date, locale, intlTag, options ?? { month: "long", day: "numeric", year: "numeric" });
+      return formatLocalizedDate(
+        date,
+        locale,
+        intlTag,
+        options ?? { month: "long", day: "numeric", year: "numeric" },
+      );
     }
 
     function formatGameDate(iso: string): string {

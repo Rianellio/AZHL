@@ -47,80 +47,98 @@ schema file ever disagree, the schema file wins; update this doc to match.
 
 ### League — IMPLEMENTED
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | `String` (cuid) | PK |
-| `name` | `String` | e.g. "Azerbaijan Hockey League" |
-| `shortName` | `String` | e.g. "AZHL" |
-| `slug` | `String` | unique |
-| `seasons` | `Season[]` | one-to-many |
-| `createdAt` / `updatedAt` | `DateTime` | standard timestamps |
+| Field                     | Type            | Notes                           |
+| ------------------------- | --------------- | ------------------------------- |
+| `id`                      | `String` (cuid) | PK                              |
+| `name`                    | `String`        | e.g. "Azerbaijan Hockey League" |
+| `shortName`               | `String`        | e.g. "AZHL"                     |
+| `slug`                    | `String`        | unique                          |
+| `seasons`                 | `Season[]`      | one-to-many                     |
+| `createdAt` / `updatedAt` | `DateTime`      | standard timestamps             |
 
 ### Season — IMPLEMENTED
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | `String` (cuid) | PK |
-| `leagueId` | `String` | FK → `League`, `onDelete: Cascade` |
-| `label` | `String` | e.g. "2025-26" |
-| `startDate` / `endDate` | `DateTime` | season window |
-| `isCurrent` | `Boolean` | drives "current season" lookups; indexed with `leagueId` |
-| `games` | `Game[]` | one-to-many |
-| `standings` | `Standing[]` | one-to-many |
+| Field                   | Type            | Notes                                                    |
+| ----------------------- | --------------- | -------------------------------------------------------- |
+| `id`                    | `String` (cuid) | PK                                                       |
+| `leagueId`              | `String`        | FK → `League`, `onDelete: Cascade`                       |
+| `label`                 | `String`        | e.g. "2025-26"                                           |
+| `startDate` / `endDate` | `DateTime`      | season window                                            |
+| `isCurrent`             | `Boolean`       | drives "current season" lookups; indexed with `leagueId` |
+| `games`                 | `Game[]`        | one-to-many                                              |
+| `standings`             | `Standing[]`    | one-to-many                                              |
 
 ### Team — IMPLEMENTED
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | `String` (cuid) | PK |
-| `name` | `String` | e.g. "Glacier" |
-| `city` | `String` | e.g. "Anchorage" |
-| `slug` | `String` | unique |
-| `abbreviation` | `String` | unique, e.g. "ANC" |
-| `colorPrimary` / `colorSecondary` / `colorAccent` | `String` | hex, admin-authored brand colors — see [component-library.md](./component-library.md#palettecontrast-method-for-stat-tile-and-table-components) for the contrast-safe usage rule |
-| `logoUrl` | `String?` | optional |
-| `players` | `Player[]` | one-to-many |
-| `homeGames` / `awayGames` | `Game[]` | two named relations to `Game` |
-| `standings` | `Standing[]` | one-to-many |
+| Field                                             | Type                 | Notes                                                                                                                                                                            |
+| ------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                                              | `String` (cuid)      | PK                                                                                                                                                                               |
+| `name`                                            | `String`             | e.g. "Glacier"                                                                                                                                                                   |
+| `city`                                            | `String`             | e.g. "Anchorage"                                                                                                                                                                 |
+| `slug`                                            | `String`             | unique                                                                                                                                                                           |
+| `abbreviation`                                    | `String`             | unique, e.g. "ANC"                                                                                                                                                               |
+| `colorPrimary` / `colorSecondary` / `colorAccent` | `String`             | hex, admin-authored brand colors — see [component-library.md](./component-library.md#palettecontrast-method-for-stat-tile-and-table-components) for the contrast-safe usage rule |
+| `logoUrl`                                         | `String?`            | optional                                                                                                                                                                         |
+| `rosterMemberships`                               | `RosterMembership[]` | season rosters (the legacy `legacyPlayers` relation is deprecated)                                                                                                               |
+| `homeGames` / `awayGames`                         | `Game[]`             | two named relations to `Game`                                                                                                                                                    |
+| `standings`                                       | `Standing[]`         | one-to-many                                                                                                                                                                      |
 
-### Player — IMPLEMENTED (minimal Phase 1 shape)
+### Player / RosterMembership — IMPLEMENTED (AZHL-001)
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | `String` (cuid) | PK |
-| `teamId` | `String` | FK → `Team`, `onDelete: Cascade` |
-| `fullName` | `String` | — |
-| `jerseyNumber` | `Int` | unique per team (`@@unique([teamId, jerseyNumber])`) |
-| `position` | `PlayerPosition` enum | `C \| LW \| RW \| D \| G` |
-
-Full profile fields (bio, height/weight, draft info, headshot) are explicitly deferred to
-**Phase 2**, along with the `Award` and `MediaAsset` relations below.
+`Player` is the permanent identity of one real person (`id` immutable, opaque immutable
+`importKey`, `fullName`, `status` ACTIVE/ARCHIVED, nullable `birthDate` (DATE) / `birthYear` /
+`shoots` / `portraitUrl`, `ageDisplayAuthorized`). Season-specific team, jersey number (+
+`jerseyNumberStatus` PROVISIONAL/CONFIRMED), `RosterPosition` (`LW C RW F LD RD D G`, null =
+not confirmed), `line` and `rosterStatus` live on `RosterMembership` (unique per player per
+season). `RosterOperation` logs applied imports. The legacy `players.teamId/jerseyNumber/position`
+columns remain only for expand/contract and are never read. Full field list, constraints and
+field ownership: [player-registry.md](./player-registry.md).
 
 ### Game — IMPLEMENTED
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | `String` (cuid) | PK |
-| `seasonId` | `String` | FK → `Season`, `onDelete: Cascade` |
-| `status` | `GameStatus` enum | `SCHEDULED \| LIVE \| FINAL \| POSTPONED`, default `SCHEDULED` |
-| `startTime` | `DateTime` | — |
-| `venue` | `String` | free text |
-| `homeTeamId` / `awayTeamId` | `String` | two FKs → `Team` (named relations `HomeTeam`/`AwayTeam`) |
-| `homeScore` / `awayScore` | `Int?` | null until the game has started |
-| `period` | `Int?` | current period, null unless `LIVE` |
+| Field                       | Type              | Notes                                                          |
+| --------------------------- | ----------------- | -------------------------------------------------------------- |
+| `id`                        | `String` (cuid)   | PK                                                             |
+| `seasonId`                  | `String`          | FK → `Season`, `onDelete: Cascade`                             |
+| `status`                    | `GameStatus` enum | `SCHEDULED \| LIVE \| FINAL \| POSTPONED`, default `SCHEDULED` |
+| `startTime`                 | `DateTime`        | —                                                              |
+| `venue`                     | `String`          | free text                                                      |
+| `homeTeamId` / `awayTeamId` | `String`          | two FKs → `Team` (named relations `HomeTeam`/`AwayTeam`)       |
+| `homeScore` / `awayScore`   | `Int?`            | null until the game has started                                |
+| `period`                    | `Int?`            | current period, null unless `LIVE`                             |
+
+Also (2026/27 regulation + AZHL-003): `stage` (`REGULAR_SEASON | PLAYOFF | PRESEASON`),
+`matchNumber` (official number, null until confirmed), `decidedBy`, shootout goals, period
+scores, shots, `startTimeConfirmed`, `calendarStatus` (`CONFIRMED | UNCONFIRMED | VOIDED`; only
+CONFIRMED is public; FINAL/LIVE ⇒ CONFIRMED), `calendarNote`, `legacyMatchNumber`. See
+[match-operations.md](./match-operations.md).
+
+### GameProtocol / GameEvent / GameParticipant / MatchOperation — IMPLEMENTED (AZHL-003)
+
+Immutable protocol revisions per game (`DRAFT → PUBLISHED → SUPERSEDED | WITHDRAWN`, one
+PUBLISHED per game), their goal/penalty events (stable player ids + number worn, period + cumulative
+clock, CHECK-enforced assist/clock rules) and verified lineups, plus an append-only operation log.
+Publishing copies the result onto `Game` and recomputes standings. Full rules:
+[match-operations.md](./match-operations.md).
+
+### Player measurements / PlayerMeasurementConsent — IMPLEMENTED (AZHL-003)
+
+`players.heightCm`, `weightKg`, `measurementSource`, `measurementsUpdatedAt` (private) and the
+append-only `player_measurement_consents` log; public reads only via the
+`public_player_measurements` view. See [match-operations.md](./match-operations.md).
 
 ### Standing — IMPLEMENTED (derived, never hand-edited)
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | `String` (cuid) | PK |
-| `seasonId` / `teamId` | `String` | FKs; unique together (`@@unique([seasonId, teamId])`) |
-| `gamesPlayed`, `wins`, `losses`, `otLosses` | `Int` | recomputed from `Game` results |
-| `points` | `Int` | `wins * 2 + otLosses` per current seed logic |
-| `goalsFor` / `goalsAgainst` | `Int` | — |
-| `streak` | `String` | e.g. "W3" (default `""`) |
-| `rank` | `Int` | position within the season, drives `StandingsTable` order |
-| `updatedAt` | `DateTime` | no `createdAt` — this row is a materialized view, not an authored record |
+| Field                                       | Type            | Notes                                                                    |
+| ------------------------------------------- | --------------- | ------------------------------------------------------------------------ |
+| `id`                                        | `String` (cuid) | PK                                                                       |
+| `seasonId` / `teamId`                       | `String`        | FKs; unique together (`@@unique([seasonId, teamId])`)                    |
+| `gamesPlayed`, `wins`, `losses`, `otLosses` | `Int`           | recomputed from `Game` results                                           |
+| `points`                                    | `Int`           | `wins * 2 + otLosses` per current seed logic                             |
+| `goalsFor` / `goalsAgainst`                 | `Int`           | —                                                                        |
+| `streak`                                    | `String`        | e.g. "W3" (default `""`)                                                 |
+| `rank`                                      | `Int`           | position within the season, drives `StandingsTable` order                |
+| `updatedAt`                                 | `DateTime`      | no `createdAt` — this row is a materialized view, not an authored record |
 
 This table is written exclusively by a standings-recomputation service function, never by a
 direct client/admin edit — see [database-guidelines.md](./database-guidelines.md) and
@@ -129,13 +147,13 @@ recomputation and cache invalidation.
 
 ### NewsArticle — IMPLEMENTED
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | `String` (cuid) | PK |
-| `slug` | `String` | unique |
-| `title` / `excerpt` / `body` | `String` | body is plain text/markdown in Phase 1, not rich structured content |
-| `coverImageUrl` | `String?` | optional |
-| `publishedAt` | `DateTime` | defaults to now; drives list ordering |
+| Field                        | Type            | Notes                                                               |
+| ---------------------------- | --------------- | ------------------------------------------------------------------- |
+| `id`                         | `String` (cuid) | PK                                                                  |
+| `slug`                       | `String`        | unique                                                              |
+| `title` / `excerpt` / `body` | `String`        | body is plain text/markdown in Phase 1, not rich structured content |
+| `coverImageUrl`              | `String?`       | optional                                                            |
+| `publishedAt`                | `DateTime`      | defaults to now; drives list ordering                               |
 
 ## Future — not yet migrated
 

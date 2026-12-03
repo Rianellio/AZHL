@@ -16,6 +16,7 @@ next phase gate) · Medium (should resolve, not urgent) · Low (worth tracking, 
 ## Architecture
 
 ### AZ-A1 — Frontend built ahead of the documented roadmap phase
+
 - **Description:** `roadmap.md` gates Team pages/rosters to Phase 2 and Stats/History to Phase 3,
   each with stated prerequisites (extended `Team`/`Player` schema; a stats data model). The
   current working tree already contains `/teams`, `/teams/[slug]`, `/players`, `/players/[id]`,
@@ -30,12 +31,13 @@ next phase gate) · Medium (should resolve, not urgent) · Low (worth tracking, 
   firewall (R-104) holds — but a process/documentation integrity issue.
 - **Recommended Solution:** A Product Manager pass to either (a) formally pull Phase 2/3's "Ships"
   bullets forward with updated acceptance criteria, or (b) explicitly flag this work as
-  intentionally ahead-of-schedule and gate its *data* completion (replacing mock sections with
+  intentionally ahead-of-schedule and gate its _data_ completion (replacing mock sections with
   real schema/services) to the original phase boundaries.
 - **Current Status:** Open, uncommitted. See [PROJECT_HISTORY.md](./PROJECT_HISTORY.md) for the
   full timeline of when this work was done.
 
 ### AZ-A2 — No compensating control for cross-schema reference integrity (design-only)
+
 - **Description:** The target module architecture forbids foreign keys across a Postgres schema
   boundary (ADR-108) — a deliberate, well-reasoned tradeoff for eventual per-module database
   extraction. No document specifies any compensating control (a scheduled orphan-detection job, a
@@ -51,8 +53,9 @@ next phase gate) · Medium (should resolve, not urgent) · Low (worth tracking, 
   `backend-architecture.md`/`database-erd.md`.
 
 ### AZ-A3 — Player/coach/staff roster history is not season-scoped (design-only, self-flagged)
+
 - **Description:** `database-erd.md`'s own `players`/`coaches`/`staff_members` design notes that a
-  `team_id` pointing only at a player's *current* team loses history the moment a player is
+  `team_id` pointing only at a player's _current_ team loses history the moment a player is
   transferred — a former team's roster page can no longer show "who played here in 2026."
 - **Priority:** Medium
 - **Impact:** Historical roster pages would be wrong (showing only current affiliations) once
@@ -68,6 +71,7 @@ next phase gate) · Medium (should resolve, not urgent) · Low (worth tracking, 
 ## Frontend
 
 ### AZ-F1 — Stray non-brand image asset in `public/logos/`
+
 - **Description:** `apps/web/public/logos/WhatsApp Image 2026-07-25 at 15.56.29.jpeg` sits
   alongside the real team logo assets (`buta.png`, `gala.png`, `qartal.png`, `ulduz.png`).
 - **Priority:** Low
@@ -77,6 +81,7 @@ next phase gate) · Medium (should resolve, not urgent) · Low (worth tracking, 
 - **Current Status:** Open, uncommitted.
 
 ### AZ-F2 — Zero automated test coverage anywhere in the repository
+
 - **Description:** `coding-standards.md` mandates Vitest coverage for `lib/server/services/*`
   (priority: standings/schedule domain logic), React Testing Library coverage for non-visual
   component behavior, and Playwright E2E coverage for the critical path (home → standings →
@@ -99,8 +104,9 @@ next phase gate) · Medium (should resolve, not urgent) · Low (worth tracking, 
 ## Backend
 
 ### AZ-B1 — `notification.requested` is a command wearing an event's clothing (design-only, self-flagged)
+
 - **Description:** `event-catalog.md` §3 explicitly calls out that this one event, unlike every
-  other in the catalog, carries a publisher *expectation* (that Notifications will act) even
+  other in the catalog, carries a publisher _expectation_ (that Notifications will act) even
   though the Event Bus transport gives no delivery guarantee equivalent to a direct call.
 - **Priority:** Low (documented risk, not a defect)
 - **Impact:** A future reader could mistakenly assume every event in the catalog is equally
@@ -112,9 +118,10 @@ next phase gate) · Medium (should resolve, not urgent) · Low (worth tracking, 
 - **Current Status:** Acknowledged by design, not a defect to fix.
 
 ### AZ-B2 — Analytics subscribes to every event with no backpressure or failure isolation named
+
 - **Description:** `event-catalog.md` §12 states Analytics "subscribes to every single event in
   this catalog" and that "if Analytics disappeared for an hour, no other module's correctness
-  would be affected" — but no document specifies what happens to Analytics' *own* queue/consumer
+  would be affected" — but no document specifies what happens to Analytics' _own_ queue/consumer
   if event volume spikes (e.g. a busy multi-game day generating many P0 events).
 - **Priority:** Low
 - **Impact:** A future implementation could let an Analytics backlog grow unbounded with no
@@ -129,23 +136,25 @@ next phase gate) · Medium (should resolve, not urgent) · Low (worth tracking, 
 
 ## Security
 
-*(Carried over from `docs/security/09-security-architecture-review.md`, which remains the
+_(Carried over from `docs/security/09-security-architecture-review.md`, which remains the
 authoritative source for full technical detail. All findings below apply to the **design-only**
 backend architecture — nothing in the real Phase 1 codebase has authentication, write paths, or
-sensitive data today, so none of these are exploitable against the current running system.)*
+sensitive data today, so none of these are exploitable against the current running system.)_
 
 ### AZ-S1 (review: C-1) — In-process module calls carry no verifiable authorization context
+
 - **Priority:** Critical
 - **Impact:** A compromised dependency or a future bug in a module constructing its own
   `AuthContext`-shaped object could call another module's function with fabricated
   `{ roles: ["ADMIN"] }` authority — privilege escalation with no architectural barrier, since
-  "modules must never communicate directly" currently governs *intent* (R-202), not *authority*.
+  "modules must never communicate directly" currently governs _intent_ (R-202), not _authority_.
 - **Recommended Solution:** `AuthContext` must be unforgeable — sealed/frozen and constructible
   only by a middleware-only factory function, or cryptographically signed and verified by the
   receiving module.
 - **Current Status:** Open — blocking before any inter-module call is implemented.
 
 ### AZ-S2 (review: C-2) — The Event Bus has no publisher authentication or event-type authorization
+
 - **Priority:** Critical
 - **Impact:** Any module holding a bus reference can publish any event type, including
   identity-sensitive ones (`user.roles_changed`); combined with AZ-S1, a compromised module could
@@ -156,6 +165,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open — blocking before the Event Bus is implemented at all.
 
 ### AZ-S3 (review: C-3) — Redis is an unhardened, undocumented single point of trust concentration
+
 - **Priority:** Critical
 - **Impact:** Redis backs the JWT revocation blocklist, the session cache, rate-limit counters,
   and every BullMQ job payload (including password-reset tokens and full email content) — no
@@ -166,6 +176,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open — blocking before Redis is provisioned for any of its four uses.
 
 ### AZ-S4 (review: H-1) — Privilege downgrade does not revoke already-issued tokens
+
 - **Priority:** High
 - **Impact:** A user demoted from `ADMIN` to `FAN` retains a valid, `ADMIN`-scoped access token for
   up to its full remaining 15-minute lifetime.
@@ -174,6 +185,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open.
 
 ### AZ-S5 (review: H-2) — Fail-open/fail-closed behavior of the token revocation check is unspecified
+
 - **Priority:** High
 - **Impact:** If a Redis blocklist lookup fails/times out, undefined behavior means a Redis
   outage could silently and completely disable token revocation platform-wide.
@@ -182,6 +194,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open.
 
 ### AZ-S6 (review: H-3) — Client-declared `client` parameter determines credential issuance strategy
+
 - **Priority:** High
 - **Impact:** `POST /v1/auth/login`'s unverified `client: "web" | "mobile"` field lets any caller
   (including an XSS payload) request a durable refresh token instead of a session cookie.
@@ -190,6 +203,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open.
 
 ### AZ-S7 (review: H-4) — Inconsistent account-enumeration posture between login and registration
+
 - **Priority:** High
 - **Impact:** Login deliberately gives an identical response for "no such email" and "wrong
   password" to prevent enumeration; registration's `409 CONFLICT` on "email already registered"
@@ -200,6 +214,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open.
 
 ### AZ-S8 (review: H-5) — No dependency/supply-chain security control specified anywhere
+
 - **Priority:** High
 - **Impact:** No document specifies SCA scanning, lockfile integrity, SBOM generation, or a
   vulnerability-response policy — a named Security Engineer responsibility with no corresponding
@@ -209,12 +224,14 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open.
 
 ### AZ-S9 (review: H-6) — No compensating control for cross-schema referential integrity
+
 - **Priority:** High
 - **Impact:** See AZ-A2 (same finding, cross-listed here for the Security category's completeness).
 - **Recommended Solution:** See AZ-A2.
 - **Current Status:** Open.
 
 ### AZ-S10 (review: M-5 / ADR-408) — Refresh tokens/API keys specified to use Argon2id, likely wrong
+
 - **Priority:** Medium
 - **Impact:** Argon2id's deliberate slowness is unnecessary overhead (and a self-inflicted
   availability risk at volume) for an already-high-entropy, machine-generated secret — password
@@ -224,6 +241,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open — see ADR-408 in [DECISIONS.md](./DECISIONS.md) for full detail.
 
 ### AZ-S11 (review: M-1) — No SSRF consideration anywhere in the platform design
+
 - **Priority:** Medium
 - **Impact:** No stated policy (URL allow-listing, internal-network egress blocking) exists for
   when a plausible near-future feature (e.g. "import an image from a URL") is proposed.
@@ -231,6 +249,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open, not yet blocking (no such feature exists today).
 
 ### AZ-S12 (review: M-2) — No clickjacking protection specified
+
 - **Priority:** Medium
 - **Impact:** `frame-ancestors`/`X-Frame-Options` is entirely absent from the security-header
   baseline.
@@ -239,6 +258,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open — blocking before any public-facing write endpoint ships.
 
 ### AZ-S13 (review: M-3) — No idempotency-key design for API write endpoints
+
 - **Priority:** Medium
 - **Impact:** A network-flaky scorekeeping client retrying `POST /v1/games/{id}/events` after a
   timed-out-but-succeeded request has no guard against recording the same goal twice.
@@ -247,6 +267,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open — blocking before live scoring writes ship.
 
 ### AZ-S14 (review: M-4) — No Row-Level Security as a second authorization layer
+
 - **Priority:** Medium
 - **Impact:** A single application-layer `Self`-check bug is sufficient to expose any user's
   notifications/profile data to any other authenticated user — no independent second layer.
@@ -254,6 +275,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open.
 
 ### AZ-S15 (review: M-6) — No WAF or edge/network-layer protection specified
+
 - **Priority:** Medium
 - **Impact:** Rate limiting is entirely application-layer (Redis sliding window) — known
   insufficient against distributed/volumetric abuse alone.
@@ -261,6 +283,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open.
 
 ### AZ-S16 (review: M-7) — Unbounded page depth on offset-based pagination
+
 - **Priority:** Medium
 - **Impact:** `pageSize` is capped at 100 but `page` has no upper bound — a latent performance
   cliff and resource-exhaustion lever on the busiest list endpoints.
@@ -269,6 +292,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open.
 
 ### AZ-S17 (review: M-8) — Stage 3 Kafka migration doesn't specify transport security or topic ACLs
+
 - **Priority:** Medium
 - **Impact:** No SASL/TLS or per-topic producer/consumer ACLs specified for the eventual Kafka
   cutover.
@@ -276,6 +300,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open, not blocking until Stage 3 begins.
 
 ### AZ-S18 (review: L-1 through L-5) — Minor observability/authorization gaps
+
 - **Priority:** Low
 - **Impact:** Health-endpoint information disclosure not addressed (L-1); no subprocessor review
   for third-party observability tooling once chosen (L-2); DLQ replay authority not tied to a
@@ -286,6 +311,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open, low urgency.
 
 ### AZ-S19 — `next` is one patch version behind, missing 6 High/Moderate CVE fixes
+
 - **Description:** All three apps (`web`, `admin`, `mobile-api`) resolve `next` to `15.5.20`
   (per `pnpm-lock.yaml`), one patch below `15.5.21`, which fixes: DoS in App Router Server Actions
   (GHSA-m99w-x7hq-7vfj, High), SSRF in Server Actions on custom servers (GHSA-89xv-2m56-2m9x,
@@ -311,6 +337,7 @@ sensitive data today, so none of these are exploitable against the current runni
   against this bump yet — do so before committing the `pnpm-lock.yaml` change.
 
 ### AZ-S20 — `sharp` (0.34.5) has known libvips CVEs and is actively used today, not just a future concern
+
 - **Description:** `sharp@0.34.5` (Next.js's own image-optimization dependency) is vulnerable
   (CVE-2026-33327, CVE-2026-33328, CVE-2026-35590, CVE-2026-35591 — GHSA-f88m-g3jw-g9cj), fixed in
   `>=0.35.0`. `next/image` is already used in real components today
@@ -338,6 +365,7 @@ sensitive data today, so none of these are exploitable against the current runni
   `next/image` output) specifically before Phase 5's upload path ships, not before.
 
 ### AZ-S21 — No security headers configured on the real, currently-running site
+
 - **Description:** `apps/web/next.config.mjs` has no `headers()` function; no `middleware.ts`
   exists anywhere in `apps/web/src`. Zero `Content-Security-Policy`, `X-Frame-Options`/
   `frame-ancestors`, `X-Content-Type-Options`, `Strict-Transport-Security`, or `Referrer-Policy` on
@@ -355,6 +383,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open.
 
 ### AZ-S22 — Dev-tooling-only dependency vulnerabilities (not shipped to production)
+
 - **Description:** `pnpm audit` additionally found `fast-uri` (via `commitlint`→`ajv`, High —
   GHSA-v2hh-gcrm-f6hx and a second backslash-authority variant) and `brace-expansion` (via
   `eslint`, High — DoS via unbounded expansion). Both reachable only through dev/build tooling
@@ -368,6 +397,7 @@ sensitive data today, so none of these are exploitable against the current runni
   to `1.1.18`, above the `1.1.17` patch floor).
 
 ### AZ-S23 — `postcss`, pinned by Next.js itself, remains vulnerable after the `next` update
+
 - **Description:** Three `postcss` advisories remain after AZ-S19's `next` update: two High
   (arbitrary file read / path traversal via `sourceMappingURL` in CSS comments) and one Moderate
   (XSS via unescaped `</style>` in generated CSS), plus a fourth entry that's an incomplete-fix
@@ -377,7 +407,7 @@ sensitive data today, so none of these are exploitable against the current runni
   build pipeline, not through eslint/commitlint. `next@15.5.22` pins `postcss` to the **exact**
   version `8.4.31` (no semver range at all), while the patched version is `8.5.23+` — the same
   "vulnerable dependency hard-pinned inside `next` itself, not overridable via a plain `pnpm
-  update`" situation as AZ-S20's `sharp` finding, for the same reason (Next's own maintainers
+update`" situation as AZ-S20's `sharp` finding, for the same reason (Next's own maintainers
   haven't bumped it yet as of this version).
 - **Priority:** Medium. The CVE class (arbitrary file read via a crafted `sourceMappingURL` CSS
   comment) requires an attacker able to inject CSS content into the build pipeline — AZHL's CSS
@@ -398,6 +428,7 @@ sensitive data today, so none of these are exploitable against the current runni
 ## Infrastructure
 
 ### AZ-I1 — Local Docker Compose Postgres is not runnable on the current development machine
+
 - **Description:** `docker-compose.yml` provisions local Postgres and is documented as requiring
   Docker Desktop. No `docker` executable is present in the current shell's `PATH` on this machine.
 - **Priority:** Low
@@ -408,6 +439,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open, environment-specific.
 
 ### AZ-I2 — No GitHub remote, no CI execution, no branch protection
+
 - **Description:** This is a deliberate, documented decision (ADR-006), not a gap — restated here
   only because "no CI has ever run against this codebase" is a real current constraint worth
   surfacing in one place alongside other infrastructure facts.
@@ -420,6 +452,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Expected state, not a defect.
 
 ### AZ-I3 — Uncommitted working tree carries ~45 new files and 15 modified tracked files
+
 - **Description:** As of this document's creation, substantial Teams/Players/Stats/League/Contacts
   functionality, the 8 design-only `.claude/` architecture docs, and the independent security
   review exist only in the working tree — not committed.
@@ -432,6 +465,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open.
 
 ### AZ-I4 — `docker-compose.yml` hardcodes a default Postgres password and binds to all interfaces
+
 - **Description:** The committed `docker-compose.yml` sets `POSTGRES_PASSWORD: azhl_dev` as a
   plain literal and maps `"5432:5432"` with no bind address, which Docker resolves to `0.0.0.0` —
   reachable from any device on the same network as the host, not just `localhost`.
@@ -450,6 +484,7 @@ sensitive data today, so none of these are exploitable against the current runni
 ## Performance
 
 ### AZ-P1 — `game_events` and `audit_logs` are unpartitioned append-only tables (design-only)
+
 - **Description:** Both tables are explicitly flagged in `database-erd.md` §14 as the clearest
   Postgres native-partitioning candidates (by season or time) — not yet a problem at zero rows,
   but a known future need.
@@ -461,6 +496,7 @@ sensitive data today, so none of these are exploitable against the current runni
 - **Current Status:** Open, tracked, correctly deferred.
 
 ### AZ-P2 — Offset-based pagination degrades at high page depth
+
 - **Description:** Same finding as AZ-S16 — listed here too because it's a genuine performance
   concern independent of its security-resource-exhaustion framing.
 - **Priority:** Medium
@@ -473,27 +509,33 @@ sensitive data today, so none of these are exploitable against the current runni
 ## Future Improvements
 
 ### AZ-FI1 — AVIF image format adoption
+
 Deferred until real bandwidth/cost data justifies the higher encoding cost over WebP (ADR-505).
 No action needed until that data exists.
 
 ### AZ-FI2 — Adaptive bitrate video streaming (HLS/DASH)
+
 Explicitly out of Stage 1 scope (`storage-architecture.md` §5) — a single H.264/MP4 rendition is
 sufficient for expected highlight-clip/interview content. Revisit only if content type changes
 (e.g. full-game streaming, per the Future-phase live-streaming roadmap item).
 
 ### AZ-FI3 — Storage lifecycle policies (cold-tier transitions)
+
 Real cost-optimization lever once multi-season stored volume justifies the added retrieval-latency
 complexity (`storage-architecture.md` §11) — not worth designing further today.
 
 ### AZ-FI4 — WebAuthn/passkeys as the primary 2FA method
+
 Documented upgrade path once Auth.js/browser support and the user base are ready (ADR-405);
 TOTP remains the correct Stage 1 choice.
 
 ### AZ-FI5 — Resource-instance-level permission ACLs
+
 Deliberately not designed in the current RBAC model (ADR-402) — e.g. "this editor can only edit
-*this* team's news." Add as a `permissions`/`role_permissions` schema extension only once a real
+_this_ team's news." Add as a `permissions`/`role_permissions` schema extension only once a real
 product requirement needs it.
 
 ### AZ-FI6 — Distributed tracing at Stage 3 (Kafka module extraction)
+
 Already designed for (`correlationId`/trace ID propagates through Kafka message headers per
 `observability-architecture.md` §13) but not implementable until Stage 3 backend work begins.

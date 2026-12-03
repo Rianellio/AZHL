@@ -62,13 +62,17 @@ export const az = {
     "Məqsədimiz xokkey komandalarını inkişaf etdirmək, mütəmadi çempionatlar təşkil etmək və Azərbaycanda güclü xokkey icması qurmaqdır.",
   "league.competitionFormat": "Yarış Formatı",
   "league.format4Teams": "4 Komanda",
-  "league.format4TeamsDesc": "Dörd klub, bir arena: bütün oyunlar Bakıda, Heydər Əliyev adına İdman-Konsert Kompleksində keçirilir.",
+  "league.format4TeamsDesc":
+    "Dörd klub, bir arena: bütün oyunlar Bakıda, Heydər Əliyev adına İdman-Konsert Kompleksində keçirilir.",
   "league.formatRegularSeason": "Əsas Mərhələ",
-  "league.formatRegularSeasonDesc": "Hər klub 15 oyun keçirir (cəmi 30). Oyun 20 dəqiqəlik üç dövrdən ibarətdir, əlavə vaxt yoxdur — əsas vaxtda heç-heçə olarsa, qalib şutautla müəyyənləşir.",
+  "league.formatRegularSeasonDesc":
+    "Hər klub 15 oyun keçirir (cəmi 30). Oyun 20 dəqiqəlik üç dövrdən ibarətdir, əlavə vaxt yoxdur — əsas vaxtda heç-heçə olarsa, qalib şutautla müəyyənləşir.",
   "league.formatPlayoffs": "Pley-off",
-  "league.formatPlayoffsDesc": "Dörd klubun hamısı pley-offa çıxır. Yarımfinallar: 1-ci 4-cü ilə, 2-ci 3-cü ilə, iki qələbəyə qədər seriya.",
+  "league.formatPlayoffsDesc":
+    "Dörd klubun hamısı pley-offa çıxır. Yarımfinallar: 1-ci 4-cü ilə, 2-ci 3-cü ilə, iki qələbəyə qədər seriya.",
   "league.formatFinal": "Çempionluq Finalı",
-  "league.formatFinalDesc": "Yarımfinal qalibləri AZHL çempionluğu uğrunda üç qələbəyə qədər final seriyasında qarşılaşır.",
+  "league.formatFinalDesc":
+    "Yarımfinal qalibləri AZHL çempionluğu uğrunda üç qələbəyə qədər final seriyasında qarşılaşır.",
   "league.teamsOverview": "Komandalara Baxış",
   "league.viewAllTeams": "Bütün komandalara bax",
   "league.championshipTrophy": "Çempionluq Kuboku",
@@ -77,13 +81,13 @@ export const az = {
     "AZHL Çempionluq Kuboku liqanın ilk Çempionluq Finalından əvvəl təqdim ediləcək.",
   "league.regulationsTitle": "Liqanın Reqlamenti",
   "league.regulationsEyebrow": "Rəsmi Sənədlər",
-  "league.regulationsDesc": "Azərbaycan Hokkey Liqasının (AZHL) şaybalı xokkey üzrə 2026/2027 mövsümünün rəsmi Çempionat Reqlamenti.",
+  "league.regulationsDesc":
+    "Azərbaycan Hokkey Liqasının (AZHL) şaybalı xokkey üzrə 2026/2027 mövsümünün rəsmi Çempionat Reqlamenti.",
   "league.regulationsDocTitle": "AZHL Reqlament 2026/2027 (AZ)",
   "league.regulationsDocMeta": "PDF • 24 səhifə • Təsdiq edilib: Məmmədov Q. A.",
   "league.viewPdf": "Baxış (PDF)",
   "league.downloadPdf": "Yüklə",
-  
-  "teamDetail.rosterByPosition": "Mövqelər üzrə heyət",
+
   "teamDetail.fullSquad": "Tam Heyət",
   "teamDetail.teamStatistics": "Komanda Statistikası",
   "teamDetail.fullStandings": "Tam turnir cədvəli",
@@ -92,6 +96,19 @@ export const az = {
   "teamDetail.rank": "Sıra",
   "teamDetail.gfga": "VQ / BQ",
   "teamDetail.teamLeaders": "Komanda liderləri",
+  "teamDetail.noPermanentGoalie":
+    "Komandanın daimi qapıçısı yoxdur. Hər oyun üçün ona rəqibi olmayan komandadan qapıçı təyin edilir.",
+  "teamDetail.noGoalieSlot": "Daimi qapıçı yoxdur",
+  "teamDetail.officialLineNote":
+    "Xətlər liqanın dərc etdiyi kimidir. Təsdiqlənməmiş nömrələr göstərilmir.",
+  "teamDetail.lineup": "Xətlər",
+  "teamDetail.lineTab": "Xətt {n}",
+  "teamDetail.lineSelector": "Xətti seçin",
+  "teamDetail.formationLabel": "Xətt {n}: buzda düzülüş",
+  "teamDetail.slotNotAssigned": "{slot}: təyin edilməyib",
+  "teamDetail.notAssigned": "Təyin edilməyib",
+  "fullSquad.reserves": "Ehtiyatlar",
+  "fullSquad.awaitingPosition": "Mövqe gözlənilir",
 
   "fullSquad.goalkeepers": "Qapıçılar",
   "fullSquad.defensemen": "Müdafiəçilər",
@@ -99,15 +116,21 @@ export const az = {
   "fullSquad.colNum": "№",
   "fullSquad.colPos": "Mövqe",
   "fullSquad.colPlayer": "Oyunçu",
+  "fullSquad.colLine": "Xətt",
+  "fullSquad.statsNote":
+    "Statistika dərc olunmuş rəsmi oyun protokollarına əsaslanır. Rəsmi heyətlər qeydə alınana qədər oyun sayı aparılmır — tire «məlumat yoxdur» deməkdir, sıfır yox.",
 
   "players.title": "Oyunçular",
   "players.subtitle": "Liqadakı bütün komandaların heyəti.",
   "players.empty": "Hələ oyunçu elan edilməyib.",
+  "roster.maintenanceTitle": "Heyətlər yenilənir",
+  "roster.maintenance":
+    "Komanda heyətləri və oyunçu profilləri yenilənir. Bir az sonra yenidən baxın.",
 
   "playerDetail.seasonStatistics": "Mövsüm Statistikası",
   "playerDetail.careerStatistics": "Karyera Statistikası",
   "playerDetail.achievements": "Nailiyyətlər",
-  "playerDetail.recentGames": "Son Oyunlar",
+  "playerDetail.recentTeamGames": "Komandanın son oyunları",
   "playerDetail.goals": "Qollar",
   "playerDetail.assists": "Asistlər",
   "playerDetail.points": "Xallar",
@@ -125,7 +148,7 @@ export const az = {
   "playerDetail.resultLoss": "M",
   "playerDetail.noPriorSeasons": "Əvvəlki mövsüm yoxdur — bu, klubun ilk AZHL mövsümüdür.",
   "playerDetail.noAchievements": "Hələ heç bir nailiyyət qeydə alınmayıb.",
-  "playerDetail.noGamesPlayed": "Bu mövsüm hələ oyun keçirilməyib.",
+  "playerDetail.noGamesPlayed": "Komanda bu mövsüm hələ oyun keçirməyib.",
   "playerDetail.penaltyMinutes": "Cərimə dəqiqələri",
   "playerDetail.wins": "Qələbələr",
   "playerDetail.losses": "Məğlubiyyətlər",
@@ -151,7 +174,8 @@ export const az = {
   "schedule.nextMonth": "Növbəti ay",
 
   "standings.title": "TURNİR CƏDVƏLİ",
-  "standings.subtitle": "İstənilən sütuna görə sıralana bilər. Mövsüm hələ başlamayıb, ona görə bütün dəyərlər sıfırdır.",
+  "standings.subtitle":
+    "İstənilən sütuna görə sıralana bilər. Mövsüm hələ başlamayıb, ona görə bütün dəyərlər sıfırdır.",
   "standings.empty": "Turnir cədvəli mövsüm başladıqdan sonra görünəcək.",
   "standings.colTeam": "Komanda",
   "standings.colGP": "O",
@@ -166,7 +190,7 @@ export const az = {
 
   "stats.title": "STATİSTİKA",
   "stats.subtitle":
-    "Hücumçular, qapıçılar və komandalar üzrə liqa liderləri. Mövsüm hələ başlamayıb, ona görə göstəriləcək lider yoxdur.",
+    "Dərc olunmuş rəsmi oyun protokollarına əsasən müntəzəm çempionatın liderləri və komanda göstəriciləri.",
   "stats.players": "Oyunçular",
   "stats.teams": "Komandalar",
   "stats.goals": "Qollar",
@@ -179,10 +203,14 @@ export const az = {
   "stats.penaltyKill": "Əskiklikdə Oyun",
   "stats.abbrPP": "ÜO%",
   "stats.abbrPK": "ƏO%",
-  "stats.emptyGoals": "Hələ qol lideri yoxdur — mövsüm başlamayıb.",
-  "stats.emptyAssists": "Hələ asist lideri yoxdur — mövsüm başlamayıb.",
-  "stats.emptyPoints": "Hələ xal lideri yoxdur — mövsüm başlamayıb.",
-  "stats.emptyGoalies": "Hələ qapıçı lideri yoxdur — mövsüm başlamayıb.",
+  "stats.emptyGoals":
+    "Hələ qol lideri yoxdur — təsdiqlənmiş oyunçu statistikası dərc olunmuş protokollardan gəlir.",
+  "stats.emptyAssists":
+    "Hələ asist lideri yoxdur — təsdiqlənmiş oyunçu statistikası dərc olunmuş protokollardan gəlir.",
+  "stats.emptyPoints":
+    "Hələ xal lideri yoxdur — təsdiqlənmiş oyunçu statistikası dərc olunmuş protokollardan gəlir.",
+  "stats.emptyGoalies":
+    "Qapıçı liderləri yoxdur — təsdiqlənmiş oyunçu statistikası hələ aparılmır.",
   "stats.emptyGoalsFor": "Hələ heç bir komanda qol vurmayıb — mövsüm başlamayıb.",
   "stats.emptyGoalsAgainst": "Hələ buraxılmış qol yoxdur — mövsüm başlamayıb.",
   "stats.emptyPowerPlay": "Üstünlük oyunu izlənməsi hələ mövcud deyil.",
@@ -223,6 +251,24 @@ export const az = {
   "game.periodScores": "Dövrlər üzrə hesab",
   "game.colTotal": "Cəmi",
   "game.shots": "Qapıya zərbələr",
+  "game.stagePreseason": "Yoldaşlıq oyunu",
+  "game.scoringSummary": "Qollar",
+  "game.penaltySummary": "Cərimələr",
+  "game.powerPlayAbbr": "çoxluq",
+  "game.unassisted": "Asistsiz",
+  "game.penaltyMinutes": "{minutes} dəq",
+  "game.noGoals": "Qol vurulmayıb.",
+  "game.protocolNote": "Rəsmi oyun protokoluna əsasən.",
+  "playerDetail.powerPlayGoals": "Çoxluqda qollar",
+  "playerDetail.penalties": "Cərimələr",
+  "playerDetail.statsSourceNote":
+    "Müntəzəm çempionat, dərc olunmuş rəsmi oyun protokollarına əsasən. Oyun sayı rəsmi heyətlər qeydə alındıqdan sonra göstəriləcək.",
+  "playerDetail.height": "Boy",
+  "playerDetail.weight": "Çəki",
+  "playerDetail.heightValue": "{value} sm",
+  "playerDetail.weightValue": "{value} kq",
+  "teamDetail.shots": "Zərbələr: edilən / buraxılan",
+  "teamDetail.penaltyMinutes": "Cərimə dəqiqələri",
 
   "status.upcoming": "Gözlənilir",
   "status.live": "Canlı",
@@ -239,17 +285,24 @@ export const az = {
   "position.goaltender": "Qapıçı",
   "position.leftDefense": "Sol Müdafiəçi",
   "position.rightDefense": "Sağ Müdafiəçi",
+  "position.forward": "Hücumçu",
+  "position.unknown": "Mövqe təsdiqlənməyib",
+  "roster.reserve": "Ehtiyat",
 
   // Player bio additions
-  "playerDetail.bioAge": "Yaş",
-  "playerDetail.bioPhysical": "Boy / Çəki",
   "playerDetail.bioShoots": "Əl (tutuş)",
-  "playerDetail.bioCitizenship": "Vətəndaşlıq",
   "playerDetail.shootsLeft": "Sol (L)",
   "playerDetail.shootsRight": "Sağ (R)",
-  "playerDetail.badgeJunior": "Yeniyetmə (U18)",
-  "playerDetail.badgeVeteran": "Veteran",
-
+  "playerDetail.bioPosition": "Mövqe",
+  "playerDetail.bioLine": "Xətt",
+  "playerDetail.lineValue": "Xətt {line}",
+  "playerDetail.lineUnassigned": "Təyin edilməyib",
+  "playerDetail.infoUnavailable": "Oyunçu haqqında əlavə məlumat hələ dərc edilməyib.",
+  "playerDetail.portraitAlt": "{name} — rəsmi portret",
+  "playerDetail.portraitUnavailable": "Rəsmi foto hələ mövcud deyil",
+  "playerDetail.statsUnavailable": "Oyunçu statistikası hələ mövcud deyil.",
+  "playerDetail.recentTeamGamesNote":
+    "Oyunçunun komandasının nəticələri — fərdi iştirak hələ izlənmir.",
 
   "notFound.title": "Səhifə tapılmadı",
   "notFound.description": "Axtardığınız səhifə mövcud deyil.",
@@ -257,7 +310,8 @@ export const az = {
   "error.title": "Xəta baş verdi",
   "error.description": "Səhifəni yükləmək mümkün olmadı. Bir az sonra yenidən cəhd edin.",
   "error.retry": "Yenidən cəhd et",
-  "meta.description": "Azərbaycan Xokkey Liqasının turnir cədvəli, təqvimi, nəticələri və xəbərləri.",
+  "meta.description":
+    "Azərbaycan Xokkey Liqasının turnir cədvəli, təqvimi, nəticələri və xəbərləri.",
   "meta.contacts": "Əlaqə",
   "meta.league": "Liqa",
   "meta.media": "Media",

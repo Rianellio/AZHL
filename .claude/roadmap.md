@@ -52,6 +52,18 @@ fields; Phase 1's page/routing conventions established and reused.
 **Primary agents:** Frontend Engineer, Database Engineer (schema extension), Sports Data
 Engineer (roster/position domain rules), UI/UX Architect.
 
+**Scope adjustment (AZHL-001, 2026-11-26):** season-scoped roster membership — originally a
+deferred "roster history" item in [database-erd.md](./database-erd.md) §5 — was pulled forward
+in a deliberately narrow form (one primary membership per player per season; no transfer
+history, no `persons` table) so the real 2026-27 rosters could replace demo data. See
+[ADR-005](../docs/adr/ADR-005-season-roster-membership.md) and
+[player-registry.md](./player-registry.md). The two-line rink visual is implemented (AZHL-002:
+team pages show both official lines with a line selector). Official player portraits are
+implemented (AZHL-003 produced them, AZHL-004 integrated them: 27 of 55 players), which pulled a
+narrow slice of [storage-architecture.md](./storage-architecture.md) forward — a private
+portrait store and a publication-gated delivery route, not the general media pipeline (Phase 5).
+See [player-registry.md](./player-registry.md) §Portraits.
+
 ---
 
 ## Phase 3 — Stats & History
@@ -60,6 +72,11 @@ Engineer (roster/position domain rules), UI/UX Architect.
 
 **Prerequisites:** Phase 2's player/team data; a game-event or stats data model built on top of
 Phase 1's `Game`/`Standing` models.
+
+**Status:** the data foundation is implemented (AZHL-003): match protocols and events, the
+statistics engine, competition classification and calendar reconciliation — see
+[match-operations.md](./match-operations.md). Playoffs, awards, history, goaltender statistics and
+the admin protocol UI (Phase 4) are not.
 
 **Primary agents:** Sports Data Engineer (stats computation correctness), Backend Engineer,
 Database Engineer, Frontend Engineer.

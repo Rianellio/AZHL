@@ -15,11 +15,11 @@ export function StatTile({
 }) {
   const { t } = useTranslation();
   return (
-    <div className={cn("rounded-lg border border-border-subtle bg-surface-raised p-4", className)}>
-      <p className="text-xs font-medium uppercase tracking-wide text-foreground-secondary">
+    <div className={cn("border-border-subtle bg-surface-raised rounded-lg border p-4", className)}>
+      <p className="text-foreground-secondary text-xs font-medium uppercase tracking-wide">
         {t(labelKey)}
       </p>
-      <p className="mt-1 font-display text-2xl font-bold text-foreground-primary">{value}</p>
+      <p className="font-display text-foreground-primary mt-1 text-2xl font-bold">{value}</p>
     </div>
   );
 }

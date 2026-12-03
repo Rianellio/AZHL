@@ -5,7 +5,7 @@ in this file. This is the target-state relational design for the whole platform,
 on [backend-architecture.md](./backend-architecture.md)'s module boundaries — every table below
 is assigned to exactly one Postgres **schema**, and that schema is exactly one of that document's
 modules (§6, "one Postgres schema per module"). Where this design goes beyond what
-[erd.md](./erd.md) already sketches for Phase 1, it supersedes that sketch for the *target*
+[erd.md](./erd.md) already sketches for Phase 1, it supersedes that sketch for the _target_
 shape; `erd.md` remains the accurate record of what's actually implemented in `schema.prisma`
 today. Do not build any of this until its phase in [roadmap.md](./roadmap.md) arrives.
 
@@ -34,7 +34,7 @@ Primary owner: **Chief Architect** + **Database Engineer** agents.
 
 ## 1. Design conventions
 
-Stated once here; each table below only notes where it *deviates* from these defaults.
+Stated once here; each table below only notes where it _deviates_ from these defaults.
 
 - **Primary keys:** `id`, text, `cuid()` — matches
   [database-guidelines.md](./database-guidelines.md)'s existing convention exactly, for every
@@ -45,7 +45,7 @@ Stated once here; each table below only notes where it *deviates* from these def
   B-tree index badly at high insert rates (every insert lands in a random leaf page instead of the
   rightmost one), which matters once a table is receiving one row per goal/penalty/stat-line
   across every live game simultaneously. A sequential key keeps inserts append-only at the index
-  level. If a future requirement needs these IDs to be globally unique *before* insert (e.g.
+  level. If a future requirement needs these IDs to be globally unique _before_ insert (e.g.
   client-generated IDs for offline-first mobile scoring), swap to UUIDv7 (time-ordered, so it
   keeps the same index-locality benefit) rather than back to `cuid`.
 - **Timestamps:** every table has `created_at timestamptz not null default now()`. Tables whose
@@ -62,7 +62,7 @@ Stated once here; each table below only notes where it *deviates* from these def
   schemas from [§2](#2-schema-map), written `schema.table` when it matters which.
 - **Foreign keys never cross a schema boundary.** This is
   [backend-architecture.md](./backend-architecture.md)'s rule 4, restated in database terms: a
-  `references` clause only ever points at a table in the *same* Postgres schema. Where one
+  `references` clause only ever points at a table in the _same_ Postgres schema. Where one
   module's table needs to refer to another module's entity (a `game_events` row needs to know
   which team scored; a `notifications` row needs to know which user to notify), it stores the
   **ID as a plain column, with no foreign-key constraint**, and resolves it through the owning
@@ -77,17 +77,17 @@ Stated once here; each table below only notes where it *deviates* from these def
 
 ## 2. Schema map
 
-| Postgres schema | Owning module ([backend-architecture.md](./backend-architecture.md) §2) | Tables in this doc |
-|---|---|---|
-| `identity` | Identity | users, roles, permissions, role_permissions, user_roles, accounts, sessions, verification_tokens, refresh_tokens |
-| `competition` | Competition | leagues, seasons, teams, persons, players, coaches, staff_members, sponsors |
-| `game_operations` | Game Operations | games, game_events |
-| `statistics` | Statistics | standings, player_season_stats, player_game_stats, goalie_season_stats, goalie_game_stats |
-| `content` | Content | news_articles, news_categories, news_article_categories |
-| `media` | Media | media_assets |
-| `notifications` | Notifications | notification_preferences, notifications |
-| `analytics` | Analytics | audit_logs |
-| `platform` | *(cross-cutting infra, not a business module — see below)* | system_settings |
+| Postgres schema   | Owning module ([backend-architecture.md](./backend-architecture.md) §2) | Tables in this doc                                                                                               |
+| ----------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `identity`        | Identity                                                                | users, roles, permissions, role_permissions, user_roles, accounts, sessions, verification_tokens, refresh_tokens |
+| `competition`     | Competition                                                             | leagues, seasons, teams, persons, players, coaches, staff_members, sponsors                                      |
+| `game_operations` | Game Operations                                                         | games, game_events                                                                                               |
+| `statistics`      | Statistics                                                              | standings, player_season_stats, player_game_stats, goalie_season_stats, goalie_game_stats                        |
+| `content`         | Content                                                                 | news_articles, news_categories, news_article_categories                                                          |
+| `media`           | Media                                                                   | media_assets                                                                                                     |
+| `notifications`   | Notifications                                                           | notification_preferences, notifications                                                                          |
+| `analytics`       | Analytics                                                               | audit_logs                                                                                                       |
+| `platform`        | _(cross-cutting infra, not a business module — see below)_              | system_settings                                                                                                  |
 
 `system_settings` is the one table that doesn't belong to a business module. It's global,
 cross-cutting configuration (feature flags, maintenance mode, site-wide toggles) that every
@@ -100,7 +100,7 @@ responsible for every other module's config.
 ## 3. Cross-schema relationship overview
 
 Every arrow here is an **ID reference, not a foreign key** (per §1) — this diagram exists to show
-*conceptual* ownership across the system, not enforced database constraints (those only ever
+_conceptual_ ownership across the system, not enforced database constraints (those only ever
 exist within a schema, per the per-schema diagrams below).
 
 ```mermaid
@@ -231,7 +231,7 @@ doesn't cover.
 - **Created At / Updated At:** `created_at` only
 - **Scalability:** grows linearly with users × average roles per user (typically 1) — no concern
 
-### `accounts` *(Auth.js adapter table)*
+### `accounts` _(Auth.js adapter table)_
 
 - **Purpose:** links a `users` row to an external OAuth/identity provider (Google, etc.), per
   Auth.js's Prisma adapter contract.
@@ -245,7 +245,7 @@ doesn't cover.
 - **Created At / Updated At:** yes
 - **Scalability:** none needed; shape is fixed by Auth.js, not by this platform's growth
 
-### `sessions` *(Auth.js adapter table)*
+### `sessions` _(Auth.js adapter table)_
 
 - **Purpose:** active browser sessions, per Auth.js's database-session strategy.
 - **Primary Key:** `id` (cuid)
@@ -260,7 +260,7 @@ doesn't cover.
   doesn't grow unbounded; if Auth.js's JWT session strategy is adopted instead of database
   sessions, this table shrinks to near-empty and stops being a concern at all
 
-### `verification_tokens` *(Auth.js adapter table)*
+### `verification_tokens` _(Auth.js adapter table)_
 
 - **Purpose:** email verification / passwordless sign-in tokens, per Auth.js's adapter contract.
 - **Primary Key:** composite `(identifier, token)`
@@ -284,7 +284,7 @@ doesn't cover.
 - **Unique Constraints:** `token_hash` — the token itself is **never stored raw**, only its hash
   (same principle as a password hash — a leaked database dump shouldn't hand out usable tokens)
 - **Soft Delete:** no — revocation is modeled as a real `revoked_at timestamptz` column (distinct
-  from soft-delete semantics: a revoked token is a meaningful *state*, checked on every refresh
+  from soft-delete semantics: a revoked token is a meaningful _state_, checked on every refresh
   attempt, not a hidden-from-queries row)
 - **Created At / Updated At:** `created_at` only, plus `expires_at` and `revoked_at`
 - **Scalability:** one row per active device per user — bounded and small; a scheduled cleanup job
@@ -311,7 +311,7 @@ erDiagram
 
 **Why a `persons` base table.** [erd.md](./erd.md)'s current `Player` model holds only
 `fullName`/`jerseyNumber`/`position` — enough for Phase 1's placeholder roster, but this task asks
-for a *complete* design that also includes Coaches and Staff. Those three roles share the same
+for a _complete_ design that also includes Coaches and Staff. Those three roles share the same
 underlying bio data (name, date of birth, nationality, photo) and, realistically, the same human
 being can hold different roles over a career (a retired player becoming a coach is one of the most
 common things that happens in a real league). Rather than duplicating name/DOB/nationality/photo
@@ -361,7 +361,7 @@ better long-term shape.
 - **Foreign Keys:** `league_id → leagues.id` (`ON DELETE CASCADE`)
 - **Indexes:** `(league_id)`
 - **Unique Constraints:** `slug`; `abbreviation`
-- **Soft Delete:** yes — `deleted_at`. Unlike `leagues`/`seasons`, a team *can* legitimately fold
+- **Soft Delete:** yes — `deleted_at`. Unlike `leagues`/`seasons`, a team _can_ legitimately fold
   or be rebranded; its historical games/standings/players must remain queryable, so removing a
   team from active display is a soft delete, not a cascade-delete of years of game history.
 - **Created At / Updated At:** yes
@@ -399,7 +399,7 @@ better long-term shape.
   delete)
 - **Created At / Updated At:** yes
 - **Scalability:** **future consideration, explicitly deferred here per this doc's own scope
-  discipline** — a `team_id` that only ever points at a player's *current* team loses history the
+  discipline** — a `team_id` that only ever points at a player's _current_ team loses history the
   moment a player is transferred (the old team's roster page can no longer show "who played here in
   2026"). A season-scoped roster-history table (`team_id` + `season_id` + `player_id`) is the
   correct fix, but it isn't part of this request's table list, so it's noted here as the known next
@@ -466,7 +466,7 @@ erDiagram
 **A `game_events` row is not the same thing as an Event Bus `DomainEvent`.** This is worth stating
 plainly because the vocabulary collides: `game_events` is a **database table** recording facts that
 happened during a specific game (a goal, a penalty, a period start). Inserting one of these rows is
-typically what *triggers* Game Operations to `publish()` a `game.goal_scored` **domain event** on
+typically what _triggers_ Game Operations to `publish()` a `game.goal_scored` **domain event** on
 the Event Bus ([backend-architecture.md](./backend-architecture.md) §4) for other modules to react
 to. The table is the durable record; the bus message is the notification that the record was
 created. One typically causes the other; they are not the same object.
@@ -491,6 +491,10 @@ created. One typically causes the other; they are not the same object.
 - **Created At / Updated At:** yes
 - **Scalability:** rows-per-season is small and bounded (round-robin schedule size); no concern
   even after many seasons
+
+> **Implemented (AZHL-003) with deliberate differences** — protocol revisions, `public` schema,
+> real foreign keys, statistics computed on read, a verified-lineup table. The table of
+> differences is in [match-operations.md](./match-operations.md#differences-from-the-phase-3-design-database-erdmd-67).
 
 ### `game_events`
 
@@ -581,7 +585,7 @@ from the same upstream facts independently.
 - **Unique Constraints:** `(game_id, player_id)` — one line per player per game
 - **Soft Delete:** no — same reasoning as `game_events`; a correction is a new/updated aggregate
   recomputation, not a deleted row
-- **Created At / Updated At:** yes (this one *can* be updated in place — e.g. a late scoring
+- **Created At / Updated At:** yes (this one _can_ be updated in place — e.g. a late scoring
   correction recomputes the same game's line rather than inserting a duplicate)
 - **Scalability:** rows = games × roster size per team — grows steadily; the same
   season-based partitioning note from `game_events` applies here once volume justifies it
@@ -719,10 +723,10 @@ erDiagram
 ```
 
 No FK between these two within the schema — `notification_preferences` governs whether a
-notification *should* be sent (checked by the Notifications module's own event-handler logic
+notification _should_ be sent (checked by the Notifications module's own event-handler logic
 before enqueueing a BullMQ job, per
 [backend-architecture.md](./backend-architecture.md) §9); `notifications` is the record of what
-*was* sent. Both key off the same cross-schema `user_id` independently.
+_was_ sent. Both key off the same cross-schema `user_id` independently.
 
 ### `notification_preferences`
 
@@ -777,12 +781,12 @@ before enqueueing a BullMQ job, per
   normal domain event... Analytics can consume... like anything else" — this table is exactly that
   consumption target, not a new pipeline invented on top of the Event Bus.
 - **Primary Key:** `id` **bigint identity** (§1 — append-only, one row per meaningful write across
-  the *entire* platform, the highest-volume table of all in aggregate)
+  the _entire_ platform, the highest-volume table of all in aggregate)
 - **Foreign Keys:** none. `actor_id` (who) and `resource_type`/`resource_id` (what was changed) are
   plain columns, no FK — an audit log must remain readable even after the thing it describes (or
   the actor) is later hard-deleted, which a FK would actively prevent
 - **Indexes:** `(actor_id, created_at DESC)` (activity by user); `(resource_type, resource_id,
-  created_at DESC)` (full history of one specific record — "show me every change ever made to this
+created_at DESC)` (full history of one specific record — "show me every change ever made to this
   news article")
 - **Unique Constraints:** none
 - **Soft Delete:** no, deliberately — an audit log that could be soft-deleted (i.e., hidden by
@@ -825,24 +829,24 @@ before enqueueing a BullMQ job, per
 
 ## 13. Soft delete strategy, summarized
 
-| Table | Soft delete? | Why |
-|---|---|---|
-| `identity.users` | Yes | Referenced by ID across every other schema; history must survive |
-| `identity.roles` / `permissions` / joins | No | Rare, deliberate admin changes; RESTRICT prevents orphaning |
-| `identity.sessions` / `verification_tokens` / `refresh_tokens` | No | Ephemeral by design; expiry/revocation is a status field, not a hidden row |
-| `competition.leagues` / `seasons` | No | Foundational historical record, never removed |
-| `competition.teams` | Yes | A team can fold/rebrand; its game history must remain queryable |
-| `competition.persons` / `players` / `coaches` / `staff_members` | Yes | Referenced by ID from Statistics/Media; career history must survive |
-| `competition.sponsors` | Yes | Lapsed sponsorships stay visible on the historical seasons that had them |
-| `game_operations.games` | No | A cancelled game is a status change, not a deletion |
-| `game_operations.game_events` | No | Immutable event log; corrections are new corrective rows |
-| `statistics.*` (all) | No | Fully derived/recomputed; "delete" has no meaning here |
-| `content.news_articles` | Yes | Editorial retraction should be reversible |
-| `content.news_categories` / join | No | Structural taxonomy, RESTRICT-protected |
-| `media.media_assets` | Yes | Removed media shouldn't break historical pages or destroy rights-dispute evidence |
-| `notifications.*` (both) | No | Preferences have no history value; sent notifications are immutable fact |
-| `analytics.audit_logs` | No, deliberately | Soft-deletable audit trail defeats its purpose; retention is archival, not deletion-hiding |
-| `platform.system_settings` | No | Small admin-only config; removal is a real, rare delete |
+| Table                                                           | Soft delete?     | Why                                                                                        |
+| --------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------ |
+| `identity.users`                                                | Yes              | Referenced by ID across every other schema; history must survive                           |
+| `identity.roles` / `permissions` / joins                        | No               | Rare, deliberate admin changes; RESTRICT prevents orphaning                                |
+| `identity.sessions` / `verification_tokens` / `refresh_tokens`  | No               | Ephemeral by design; expiry/revocation is a status field, not a hidden row                 |
+| `competition.leagues` / `seasons`                               | No               | Foundational historical record, never removed                                              |
+| `competition.teams`                                             | Yes              | A team can fold/rebrand; its game history must remain queryable                            |
+| `competition.persons` / `players` / `coaches` / `staff_members` | Yes              | Referenced by ID from Statistics/Media; career history must survive                        |
+| `competition.sponsors`                                          | Yes              | Lapsed sponsorships stay visible on the historical seasons that had them                   |
+| `game_operations.games`                                         | No               | A cancelled game is a status change, not a deletion                                        |
+| `game_operations.game_events`                                   | No               | Immutable event log; corrections are new corrective rows                                   |
+| `statistics.*` (all)                                            | No               | Fully derived/recomputed; "delete" has no meaning here                                     |
+| `content.news_articles`                                         | Yes              | Editorial retraction should be reversible                                                  |
+| `content.news_categories` / join                                | No               | Structural taxonomy, RESTRICT-protected                                                    |
+| `media.media_assets`                                            | Yes              | Removed media shouldn't break historical pages or destroy rights-dispute evidence          |
+| `notifications.*` (both)                                        | No               | Preferences have no history value; sent notifications are immutable fact                   |
+| `analytics.audit_logs`                                          | No, deliberately | Soft-deletable audit trail defeats its purpose; retention is archival, not deletion-hiding |
+| `platform.system_settings`                                      | No               | Small admin-only config; removal is a real, rare delete                                    |
 
 The rule underneath every "Yes": **would hiding this row break another schema's ability to explain
 its own history via an ID reference it holds?** If yes, soft delete. If the table is either

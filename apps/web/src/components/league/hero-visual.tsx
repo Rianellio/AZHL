@@ -109,7 +109,12 @@ export function HeroVisual() {
         style={{ transform: "translate3d(var(--parallax-x, 0px), var(--parallax-y, 0px), 0)" }}
       >
         <svg viewBox="0 0 800 800" className="h-full w-full" fill="none">
-          <path d="M 60 640 C 220 600 340 560 460 520" stroke="url(#streakGradient)" strokeWidth="3" strokeLinecap="round" />
+          <path
+            d="M 60 640 C 220 600 340 560 460 520"
+            stroke="url(#streakGradient)"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
           <circle cx="470" cy="517" r="8" fill="#0A0A0B" stroke="#2F8FFF" strokeWidth="1.5" />
           <defs>
             <linearGradient id="streakGradient" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -140,7 +145,7 @@ export function HeroVisual() {
         {PARTICLES.map((particle, index) => (
           <span
             key={index}
-            className="absolute block rounded-full bg-cyan-100/60 animate-[float-slow_var(--float-duration)_ease-in-out_infinite]"
+            className="absolute block animate-[float-slow_var(--float-duration)_ease-in-out_infinite] rounded-full bg-cyan-100/60"
             style={
               {
                 left: `${particle.left}%`,

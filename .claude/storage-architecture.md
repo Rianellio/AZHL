@@ -10,6 +10,15 @@ already settled (the interface shape, Cloudinary as the Stage 1/Phase 5 concrete
 the local-dev/self-hosted-parity option) — only builds on top of it. Nothing here is authorized to
 provision ahead of its feature's phase in [roadmap.md](./roadmap.md).
 
+**First implemented slice (AZHL-004, official player portraits):** a narrow, read-mostly
+portrait store — not the general `MediaStorage`/`media_assets` pipeline — following §2/§3/§6/§7:
+a private S3-compatible bucket (no public-read policy; the app reads it with a scoped key and
+serves portraits only through its publication-gated route) with immutable, content-addressed
+keys, and a local-directory adapter for development. One deliberate deviation from §6: bucket
+versioning stays off for the portrait bucket (or noncurrent versions expire within a day), since a
+withdrawn photo must actually disappear. Details and env contract:
+[player-registry.md](./player-registry.md) §Portraits. Everything else here remains design only.
+
 Primary owner: **Backend Engineer** + **DevOps Engineer** agents, with **Security Engineer**
 reviewing §7/§8 before any real upload path ships (per
 [future-services.md](./future-services.md)'s existing Cloudinary go-live checklist).
@@ -38,12 +47,12 @@ Four buckets, each with a distinct trust/lifecycle profile — not one bucket wi
 pretending to separate them, since bucket-level policy (public/private, replication, retention) is
 where the real security/operational boundary should live:
 
-| Bucket | Purpose | Public? |
-|---|---|---|
-| `azhl-media-raw` | Freshly-uploaded originals, before processing (§4/§5) completes | Never |
-| `azhl-media-public` | Final, processed renditions attached to **published** content | Served via CDN (§10), origin never exposed directly |
-| `azhl-media-private` | Renditions attached to **unpublished/draft** content, or anything an admin needs to preview before it's public | Never — signed URL only (§8) |
-| `azhl-backups` | Supplementary object-storage exports (`platform.backup.export`, [bullmq-architecture.md](./bullmq-architecture.md) §11) | Never |
+| Bucket               | Purpose                                                                                                                 | Public?                                             |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `azhl-media-raw`     | Freshly-uploaded originals, before processing (§4/§5) completes                                                         | Never                                               |
+| `azhl-media-public`  | Final, processed renditions attached to **published** content                                                           | Served via CDN (§10), origin never exposed directly |
+| `azhl-media-private` | Renditions attached to **unpublished/draft** content, or anything an admin needs to preview before it's public          | Never — signed URL only (§8)                        |
+| `azhl-backups`       | Supplementary object-storage exports (`platform.backup.export`, [bullmq-architecture.md](./bullmq-architecture.md) §11) | Never                                               |
 
 A `media_assets` row ([database-erd.md](./database-erd.md) §9) moves from `raw` → `public` or
 `private` as part of the processing pipeline (§4/§5), and from `private` → `public` at the moment
@@ -110,8 +119,8 @@ Examples: `teams/{teamId}/{assetId}/card.webp`, `players/{playerId}/{assetId}/fu
   tune once real images and real devices are available to judge against, this is a starting point
   not a law.
 - **This is exactly the work `media.image.process`** ([bullmq-architecture.md](./bullmq-architecture.md)
-  §6) performs — this section specifies *what* that queue's job produces; that document specifies
-  *how it's queued/retried*.
+  §6) performs — this section specifies _what_ that queue's job produces; that document specifies
+  _how it's queued/retried_.
 
 ---
 
@@ -144,11 +153,11 @@ avoiding explicitly:
   Replacing a team's logo, for instance, creates a new `media_assets` row (optionally carrying a
   `replaces_media_asset_id` self-reference for history/rollback) and a new object at a new path;
   the old row gets `deleted_at` set (already the schema's soft-delete design,
-  [database-erd.md](./database-erd.md) §9) but its underlying object is *not* immediately deleted
+  [database-erd.md](./database-erd.md) §9) but its underlying object is _not_ immediately deleted
   (§9 below). This means a URL, once issued, never silently starts pointing at different content —
   a real content-integrity property, not just a nice-to-have.
 - **Bucket versioning (a safety net, not a feature): enable native object-storage versioning
-  (MinIO/S3-compatible) on every bucket anyway**, purely as protection against an *accidental*
+  (MinIO/S3-compatible) on every bucket anyway**, purely as protection against an _accidental_
   overwrite or delete (an operator error, a bug) — since content versioning (above) means the
   application should never legitimately overwrite a key, any version history bucket-versioning
   ever surfaces is itself a signal something went wrong and is worth investigating, not a normal
@@ -161,7 +170,7 @@ avoiding explicitly:
 Refines, rather than contradicts, [security-architecture.md](./security-architecture.md) §17's
 "buckets are private by default, no public-read bucket policy, ever" — that rule is correct and
 unchanged for `azhl-media-raw` and `azhl-media-private` (§1). It needs one explicit refinement for
-`azhl-media-public`: a public sports website's published photos/videos are *meant* for anonymous
+`azhl-media-public`: a public sports website's published photos/videos are _meant_ for anonymous
 public display, and requiring a fresh signed URL for every view of every published image would be
 both impractical and pointless (there's no secret to protect in a photo already shown on a public
 news article).
@@ -174,12 +183,12 @@ result is the same outcome §17 was protecting against (no directly-exposed stor
 the practical behavior public content actually needs (a stable, cacheable, non-expiring public
 URL for anything actually published).
 
-| Bucket | Read access |
-|---|---|
-| `azhl-media-raw` | Never — processing pipeline only |
-| `azhl-media-public` | Via CDN only; origin rejects direct requests |
-| `azhl-media-private` | Signed URL only, short expiry (§8) |
-| `azhl-backups` | Never — restore procedure only |
+| Bucket               | Read access                                  |
+| -------------------- | -------------------------------------------- |
+| `azhl-media-raw`     | Never — processing pipeline only             |
+| `azhl-media-public`  | Via CDN only; origin rejects direct requests |
+| `azhl-media-private` | Signed URL only, short expiry (§8)           |
+| `azhl-backups`       | Never — restore procedure only               |
 
 ---
 
@@ -188,12 +197,12 @@ URL for anything actually published).
 Two distinct signed-URL use cases, already partly designed in
 [backend-architecture.md](./backend-architecture.md) §7 for the first:
 
-- **Signed *upload* URLs** (existing design, restated): a client uploads directly to
+- **Signed _upload_ URLs** (existing design, restated): a client uploads directly to
   `azhl-media-raw`, bypassing the API server for the file bytes themselves
   ([api-specification.md](./api-specification.md) §10's `upload-url` endpoint). Short expiry
   (5–15 minutes) — long enough for a real upload, short enough that a leaked/logged URL is
   worthless soon after.
-- **Signed *read* URLs** (new here): for previewing an asset in `azhl-media-private` — an editor
+- **Signed _read_ URLs** (new here): for previewing an asset in `azhl-media-private` — an editor
   reviewing a draft article's not-yet-public image, for instance. Expiry bounded to a single
   editing session's reasonable length (e.g. 1 hour), scoped to exactly one object, never a
   bucket-wide credential.
@@ -206,7 +215,7 @@ Two distinct signed-URL use cases, already partly designed in
 ## 9. Backup strategy
 
 Distinct from — and a companion to — [bullmq-architecture.md](./bullmq-architecture.md) §11's
-*database* backup verification job; this section is specifically about the object store's own
+_database_ backup verification job; this section is specifically about the object store's own
 durability. The same encrypted/access-restricted/not-retained-indefinitely posture this section
 establishes is reused, not reinvented, by
 [ADR-003: Redis Security Architecture](../../docs/adr/ADR-003-redis-security.md) §9 for
@@ -226,7 +235,7 @@ consistently across every place this platform persists something.
   provider decision doesn't change this section's requirement: published media should survive a
   single region/provider outage.
 - **`azhl-backups`** ([bullmq-architecture.md](./bullmq-architecture.md) §11) itself lives in a
-  *different* provider/region than the primary media buckets where practical — a backup that lives
+  _different_ provider/region than the primary media buckets where practical — a backup that lives
   next to the thing it's backing up doesn't protect against the failure modes that actually matter
   (a whole-provider or whole-region incident).
 
@@ -241,7 +250,7 @@ consistently across every place this platform persists something.
   deferred, not decided here) sits in front of it using an Origin Access Control pattern.
 - **Cache headers are set per variant at processing time** (§4/§5's pipeline) — long
   `max-age`/`immutable` on every object, since §6's content-versioning design means a given
-  `assetId`+`variant` path's content *never changes* once written; there's nothing to
+  `assetId`+`variant` path's content _never changes_ once written; there's nothing to
   revalidate, so an aggressive, long-lived cache header is not just safe but correct.
 - **Cache invalidation is asset-scoped, event-driven, not needed for content changes (only for
   removal):** because content is immutable per path (§6), the only time a CDN cache entry needs

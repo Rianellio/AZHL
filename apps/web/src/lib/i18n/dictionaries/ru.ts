@@ -62,27 +62,32 @@ export const ru = {
     "Наша цель — развивать хоккейные команды, организовывать регулярные чемпионаты и строить сильное хоккейное сообщество в Азербайджане.",
   "league.competitionFormat": "Формат соревнований",
   "league.format4Teams": "4 команды",
-  "league.format4TeamsDesc": "Четыре клуба, одна арена: все матчи проходят в Баку, в Спортивно-концертном комплексе имени Гейдара Алиева.",
+  "league.format4TeamsDesc":
+    "Четыре клуба, одна арена: все матчи проходят в Баку, в Спортивно-концертном комплексе имени Гейдара Алиева.",
   "league.formatRegularSeason": "Регулярный чемпионат",
-  "league.formatRegularSeasonDesc": "Каждый клуб проводит 15 матчей (всего 30). Три периода по 20 минут, овертайма нет — при ничьей после основного времени назначается серия буллитов.",
+  "league.formatRegularSeasonDesc":
+    "Каждый клуб проводит 15 матчей (всего 30). Три периода по 20 минут, овертайма нет — при ничьей после основного времени назначается серия буллитов.",
   "league.formatPlayoffs": "Плей-офф",
-  "league.formatPlayoffsDesc": "В плей-офф выходят все четыре клуба. Полуфиналы: 1-й против 4-го и 2-й против 3-го, серии до двух побед.",
+  "league.formatPlayoffsDesc":
+    "В плей-офф выходят все четыре клуба. Полуфиналы: 1-й против 4-го и 2-й против 3-го, серии до двух побед.",
   "league.formatFinal": "Финал чемпионата",
-  "league.formatFinalDesc": "Победители полуфиналов разыгрывают титул чемпиона AZHL в финальной серии до трёх побед.",
+  "league.formatFinalDesc":
+    "Победители полуфиналов разыгрывают титул чемпиона AZHL в финальной серии до трёх побед.",
   "league.teamsOverview": "Обзор команд",
   "league.viewAllTeams": "Смотреть все команды",
   "league.championshipTrophy": "Кубок чемпиона",
   "league.comingSoon": "Скоро",
-  "league.trophyBlurb": "Кубок чемпиона AZHL будет представлен перед первым Финалом чемпионата лиги.",
+  "league.trophyBlurb":
+    "Кубок чемпиона AZHL будет представлен перед первым Финалом чемпионата лиги.",
   "league.regulationsTitle": "Регламент лиги",
   "league.regulationsEyebrow": "Официальные документы",
-  "league.regulationsDesc": "Официальный регламент Чемпионата Азербайджанской хоккейной лиги (AZHL) по хоккею с шайбой сезона 2026/2027.",
+  "league.regulationsDesc":
+    "Официальный регламент Чемпионата Азербайджанской хоккейной лиги (AZHL) по хоккею с шайбой сезона 2026/2027.",
   "league.regulationsDocTitle": "Регламент AZHL 2026/2027 (AZ)",
   "league.regulationsDocMeta": "PDF • 24 страницы • Утвердил: Мамедов Г. А.",
   "league.viewPdf": "Смотреть (PDF)",
   "league.downloadPdf": "Скачать",
 
-  "teamDetail.rosterByPosition": "Состав по позициям",
   "teamDetail.fullSquad": "Полный состав",
   "teamDetail.teamStatistics": "Статистика команды",
   "teamDetail.fullStandings": "Полная турнирная таблица",
@@ -91,6 +96,18 @@ export const ru = {
   "teamDetail.rank": "Место",
   "teamDetail.gfga": "ЗШ / ПШ",
   "teamDetail.teamLeaders": "Лидеры команды",
+  "teamDetail.noPermanentGoalie":
+    "У команды нет постоянного вратаря. На каждый матч ей назначается вратарь из команды, которая не является её соперником.",
+  "teamDetail.noGoalieSlot": "Нет постоянного вратаря",
+  "teamDetail.officialLineNote": "Звенья по данным лиги. Неподтверждённые номера не показываются.",
+  "teamDetail.lineup": "Звенья",
+  "teamDetail.lineTab": "Звено {n}",
+  "teamDetail.lineSelector": "Выберите звено",
+  "teamDetail.formationLabel": "Звено {n}: расстановка на площадке",
+  "teamDetail.slotNotAssigned": "{slot}: не назначен",
+  "teamDetail.notAssigned": "Не назначен",
+  "fullSquad.reserves": "Запасные",
+  "fullSquad.awaitingPosition": "Позиция уточняется",
 
   "fullSquad.goalkeepers": "Вратари",
   "fullSquad.defensemen": "Защитники",
@@ -98,15 +115,20 @@ export const ru = {
   "fullSquad.colNum": "№",
   "fullSquad.colPos": "Поз.",
   "fullSquad.colPlayer": "Игрок",
+  "fullSquad.colLine": "Звено",
+  "fullSquad.statsNote":
+    "Статистика — по опубликованным официальным протоколам матчей. Число игр не ведётся, пока не внесены официальные составы — прочерк означает «нет данных», а не ноль.",
 
   "players.title": "Игроки",
   "players.subtitle": "Составы всех команд лиги.",
   "players.empty": "Игроки ещё не объявлены.",
+  "roster.maintenanceTitle": "Составы обновляются",
+  "roster.maintenance": "Составы команд и профили игроков обновляются. Загляните немного позже.",
 
   "playerDetail.seasonStatistics": "Статистика сезона",
   "playerDetail.careerStatistics": "Статистика карьеры",
   "playerDetail.achievements": "Достижения",
-  "playerDetail.recentGames": "Последние игры",
+  "playerDetail.recentTeamGames": "Последние матчи команды",
   "playerDetail.goals": "Голы",
   "playerDetail.assists": "Передачи",
   "playerDetail.points": "Очки",
@@ -124,7 +146,7 @@ export const ru = {
   "playerDetail.resultLoss": "П",
   "playerDetail.noPriorSeasons": "Предыдущих сезонов нет — это первый сезон клуба в AZHL.",
   "playerDetail.noAchievements": "Достижения пока не зафиксированы.",
-  "playerDetail.noGamesPlayed": "В этом сезоне игр ещё не было.",
+  "playerDetail.noGamesPlayed": "Команда в этом сезоне ещё не играла.",
   "playerDetail.penaltyMinutes": "Штрафное время",
   "playerDetail.wins": "Победы",
   "playerDetail.losses": "Поражения",
@@ -166,7 +188,7 @@ export const ru = {
 
   "stats.title": "СТАТИСТИКА",
   "stats.subtitle":
-    "Лидеры лиги среди полевых игроков, вратарей и команд. Сезон ещё не начался, поэтому лидеров пока нет.",
+    "Лидеры регулярного чемпионата по опубликованным официальным протоколам матчей и командные показатели.",
   "stats.players": "Игроки",
   "stats.teams": "Команды",
   "stats.goals": "Голы",
@@ -179,10 +201,14 @@ export const ru = {
   "stats.penaltyKill": "Меньшинство",
   "stats.abbrPP": "БЛ%",
   "stats.abbrPK": "МЕН%",
-  "stats.emptyGoals": "Лидеров по голам пока нет — сезон ещё не начался.",
-  "stats.emptyAssists": "Лидеров по передачам пока нет — сезон ещё не начался.",
-  "stats.emptyPoints": "Лидеров по очкам пока нет — сезон ещё не начался.",
-  "stats.emptyGoalies": "Лидеров среди вратарей пока нет — сезон ещё не начался.",
+  "stats.emptyGoals":
+    "Лидеров по голам пока нет — проверенная статистика игроков появится из опубликованных протоколов.",
+  "stats.emptyAssists":
+    "Лидеров по передачам пока нет — проверенная статистика игроков появится из опубликованных протоколов.",
+  "stats.emptyPoints":
+    "Лидеров по очкам пока нет — проверенная статистика игроков появится из опубликованных протоколов.",
+  "stats.emptyGoalies":
+    "Лидеров среди вратарей нет — проверенная статистика игроков пока не ведётся.",
   "stats.emptyGoalsFor": "Ни одна команда ещё не забивала — сезон ещё не начался.",
   "stats.emptyGoalsAgainst": "Пропущенных шайб пока нет — сезон ещё не начался.",
   "stats.emptyPowerPlay": "Статистика большинства пока недоступна.",
@@ -205,7 +231,8 @@ export const ru = {
   "contacts.subject": "Тема",
   "contacts.message": "Сообщение",
   "contacts.sendButton": "Отправить сообщение",
-  "contacts.sentConfirmation": "Сейчас должно открыться ваше почтовое приложение с готовым сообщением.",
+  "contacts.sentConfirmation":
+    "Сейчас должно открыться ваше почтовое приложение с готовым сообщением.",
 
   "media.title": "МЕДИА",
   "media.subtitle": "Подписывайтесь на AZHL",
@@ -223,6 +250,24 @@ export const ru = {
   "game.periodScores": "Счёт по периодам",
   "game.colTotal": "Итог",
   "game.shots": "Броски в створ",
+  "game.stagePreseason": "Товарищеский матч",
+  "game.scoringSummary": "Голы",
+  "game.penaltySummary": "Удаления",
+  "game.powerPlayAbbr": "бол.",
+  "game.unassisted": "Без передач",
+  "game.penaltyMinutes": "{minutes} мин",
+  "game.noGoals": "Голов не было.",
+  "game.protocolNote": "По официальному протоколу матча.",
+  "playerDetail.powerPlayGoals": "Голы в бол.",
+  "playerDetail.penalties": "Удаления",
+  "playerDetail.statsSourceNote":
+    "Регулярный чемпионат, по опубликованным официальным протоколам матчей. Число игр появится, когда будут внесены официальные составы.",
+  "playerDetail.height": "Рост",
+  "playerDetail.weight": "Вес",
+  "playerDetail.heightValue": "{value} см",
+  "playerDetail.weightValue": "{value} кг",
+  "teamDetail.shots": "Броски: свои / соперника",
+  "teamDetail.penaltyMinutes": "Штрафные минуты",
 
   "status.upcoming": "Предстоит",
   "status.live": "Прямой эфир",
@@ -239,17 +284,24 @@ export const ru = {
   "position.goaltender": "Вратарь",
   "position.leftDefense": "Левый защитник",
   "position.rightDefense": "Правый защитник",
+  "position.forward": "Нападающий",
+  "position.unknown": "Позиция не подтверждена",
+  "roster.reserve": "Запасной",
 
   // Player bio additions
-  "playerDetail.bioAge": "Возраст",
-  "playerDetail.bioPhysical": "Рост / Вес",
   "playerDetail.bioShoots": "Хват клюшки",
-  "playerDetail.bioCitizenship": "Гражданство",
   "playerDetail.shootsLeft": "Левый (L)",
   "playerDetail.shootsRight": "Правый (R)",
-  "playerDetail.badgeJunior": "Юниор (U18)",
-  "playerDetail.badgeVeteran": "Ветеран",
-
+  "playerDetail.bioPosition": "Позиция",
+  "playerDetail.bioLine": "Звено",
+  "playerDetail.lineValue": "Звено {line}",
+  "playerDetail.lineUnassigned": "Не назначено",
+  "playerDetail.infoUnavailable": "Дополнительные сведения об игроке пока не опубликованы.",
+  "playerDetail.portraitAlt": "Официальный портрет: {name}",
+  "playerDetail.portraitUnavailable": "Официальное фото пока недоступно",
+  "playerDetail.statsUnavailable": "Статистика игрока пока недоступна.",
+  "playerDetail.recentTeamGamesNote":
+    "Результаты команды игрока — участие игрока в конкретных матчах пока не учитывается.",
 
   "notFound.title": "Страница не найдена",
   "notFound.description": "Страница, которую вы ищете, не существует.",
@@ -257,7 +309,8 @@ export const ru = {
   "error.title": "Произошла ошибка",
   "error.description": "Не удалось загрузить страницу. Попробуйте ещё раз чуть позже.",
   "error.retry": "Попробовать снова",
-  "meta.description": "Турнирная таблица, расписание, результаты и новости Азербайджанской хоккейной лиги.",
+  "meta.description":
+    "Турнирная таблица, расписание, результаты и новости Азербайджанской хоккейной лиги.",
   "meta.contacts": "Контакты",
   "meta.league": "Лига",
   "meta.media": "Медиа",

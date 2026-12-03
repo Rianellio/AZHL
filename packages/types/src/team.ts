@@ -14,4 +14,7 @@ export interface TeamDTO {
   logoUrl: string | null;
 }
 
-export interface TeamSummaryDTO extends Pick<TeamDTO, "id" | "name" | "slug" | "abbreviation" | "colors" | "logoUrl"> {}
+export interface TeamSummaryDTO extends Pick<
+  TeamDTO,
+  "id" | "name" | "slug" | "abbreviation" | "colors" | "logoUrl"
+> {}

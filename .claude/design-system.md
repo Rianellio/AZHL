@@ -20,14 +20,14 @@ which mirror the names in this document.
 
 ### Surfaces (near-black base, layered)
 
-| Token | Hex | Usage |
-|---|---|---|
-| `surface-base` | `#0A0B0D` | App background, the darkest layer |
-| `surface-raised` | `#131417` | Cards, table rows, elevated panels (1 layer up) |
-| `surface-overlay` | `#1B1D21` | Modals, popovers, dropdown menus (2 layers up) |
-| `surface-hover` | `#202226` | Hover/active state fill for interactive rows and cards |
-| `border-subtle` | `#2A2D33` | Hairline dividers, card borders, table rules |
-| `border-strong` | `#3A3E46` | Focus-adjacent or emphasized borders (not focus rings, see below) |
+| Token             | Hex       | Usage                                                             |
+| ----------------- | --------- | ----------------------------------------------------------------- |
+| `surface-base`    | `#0A0B0D` | App background, the darkest layer                                 |
+| `surface-raised`  | `#131417` | Cards, table rows, elevated panels (1 layer up)                   |
+| `surface-overlay` | `#1B1D21` | Modals, popovers, dropdown menus (2 layers up)                    |
+| `surface-hover`   | `#202226` | Hover/active state fill for interactive rows and cards            |
+| `border-subtle`   | `#2A2D33` | Hairline dividers, card borders, table rules                      |
+| `border-strong`   | `#3A3E46` | Focus-adjacent or emphasized borders (not focus rings, see below) |
 
 Each surface step is a deliberate, small luminance increase (roughly +2-3% per layer) so depth
 reads through layering, not through shadow — shadows are used sparingly (`surface-overlay`
@@ -36,11 +36,11 @@ paint time for nothing.
 
 ### Foreground (ice-white)
 
-| Token | Hex | Usage | Contrast on `surface-base` |
-|---|---|---|---|
-| `foreground-primary` | `#F5F7FA` | Headlines, primary body text, key stats | ~18.5:1 (AAA) |
-| `foreground-secondary` | `#A8AEB8` | Secondary text, captions, table labels | ~8.9:1 (AAA) |
-| `foreground-tertiary` | `#6B7180` | Disabled text, placeholders, least-important metadata | ~4.6:1 (AA, normal text floor) |
+| Token                  | Hex       | Usage                                                 | Contrast on `surface-base`     |
+| ---------------------- | --------- | ----------------------------------------------------- | ------------------------------ |
+| `foreground-primary`   | `#F5F7FA` | Headlines, primary body text, key stats               | ~18.5:1 (AAA)                  |
+| `foreground-secondary` | `#A8AEB8` | Secondary text, captions, table labels                | ~8.9:1 (AAA)                   |
+| `foreground-tertiary`  | `#6B7180` | Disabled text, placeholders, least-important metadata | ~4.6:1 (AA, normal text floor) |
 
 `foreground-tertiary` is the contrast floor — never go dimmer for text that needs to be read, only
 for genuinely decorative or disabled affordances.
@@ -50,12 +50,12 @@ for genuinely decorative or disabled affordances.
 One cold accent, used for primary actions, links, active/selected states, and data highlights
 (e.g. the leading team in a standings sparkline).
 
-| Token | Hex | Usage | Contrast on `surface-base` |
-|---|---|---|---|
-| `accent` | `#2F8FFF` | Primary buttons, active nav item, focus rings, links | ~4.7:1 (AA for normal text; use for text ≤ this weight only when size ≥ 14px/500) |
-| `accent-hover` | `#5CA8FF` | Hover/pressed state for accent-filled controls | ~6.3:1 |
-| `accent-muted` | `#1C3A5E` | Low-emphasis accent fill (selected row background, badges) | background only, not for text |
-| `accent-tint` | `#B9DBFF` | Text placed *on* `accent`-filled surfaces (e.g. primary button label) | ~11.2:1 on `accent` |
+| Token          | Hex       | Usage                                                                 | Contrast on `surface-base`                                                        |
+| -------------- | --------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `accent`       | `#2F8FFF` | Primary buttons, active nav item, focus rings, links                  | ~4.7:1 (AA for normal text; use for text ≤ this weight only when size ≥ 14px/500) |
+| `accent-hover` | `#5CA8FF` | Hover/pressed state for accent-filled controls                        | ~6.3:1                                                                            |
+| `accent-muted` | `#1C3A5E` | Low-emphasis accent fill (selected row background, badges)            | background only, not for text                                                     |
+| `accent-tint`  | `#B9DBFF` | Text placed _on_ `accent`-filled surfaces (e.g. primary button label) | ~11.2:1 on `accent`                                                               |
 
 Rule: `accent` on `surface-base` clears AA for UI text and large text; for small body text prefer
 `foreground-primary` with `accent` reserved for the interactive element itself (icon, underline,
@@ -63,10 +63,10 @@ border) rather than long runs of blue text.
 
 ### Reserved red — LIVE / alert only
 
-| Token | Hex | Usage | Contrast on `surface-base` |
-|---|---|---|---|
-| `live` | `#FF3B45` | LIVE badge, live score pulse, destructive/error states only | ~4.9:1 |
-| `live-muted` | `#3D1418` | Background fill behind a LIVE badge or alert banner | background only |
+| Token        | Hex       | Usage                                                       | Contrast on `surface-base` |
+| ------------ | --------- | ----------------------------------------------------------- | -------------------------- |
+| `live`       | `#FF3B45` | LIVE badge, live score pulse, destructive/error states only | ~4.9:1                     |
+| `live-muted` | `#3D1418` | Background fill behind a LIVE badge or alert banner         | background only            |
 
 Red is not a general "important" color. It appears in exactly two contexts: a game's `LIVE`
 status (badge, score-bug accent) and error/destructive UI (form validation, destructive dialog
@@ -93,17 +93,17 @@ Google's CDN, no separate font files to vendor. See [architecture.md](./architec
   data-dense surfaces (tables, stat grids). Tabular (non-proportional) figures are mandatory for
   any column of numbers (standings, box scores) so digits align vertically.
 
-| Token | Face | Size (rem / px) | Weight | Line-height | Usage |
-|---|---|---|---|---|---|
-| `display-2xl` | Display | 4.5rem / 72px | 700 | 1.0 | Hero headline (home page) |
-| `display-xl` | Display | 3rem / 48px | 700 | 1.05 | Page titles (Standings, Schedule, News) |
-| `display-lg` | Display | 2.25rem / 36px | 600 | 1.1 | Section headers, score-bug final score |
-| `display-md` | Display | 1.5rem / 24px | 600 | 1.2 | Card titles, article headlines in lists |
-| `ui-lg` | UI | 1.125rem / 18px | 500 | 1.4 | Lead paragraph, nav links |
-| `ui-base` | UI | 1rem / 16px | 400 | 1.5 | Body copy, default UI text |
-| `ui-sm` | UI | 0.875rem / 14px | 400 | 1.45 | Secondary labels, table headers |
-| `ui-xs` | UI | 0.75rem / 12px | 500 | 1.35 | Micro-labels, timestamps, badges (uppercase + letter-spacing) |
-| `stat-tabular` | UI (tabular figures) | matches context | 600 | 1 | Any numeric table cell: standings columns, box score, jersey numbers |
+| Token          | Face                 | Size (rem / px) | Weight | Line-height | Usage                                                                |
+| -------------- | -------------------- | --------------- | ------ | ----------- | -------------------------------------------------------------------- |
+| `display-2xl`  | Display              | 4.5rem / 72px   | 700    | 1.0         | Hero headline (home page)                                            |
+| `display-xl`   | Display              | 3rem / 48px     | 700    | 1.05        | Page titles (Standings, Schedule, News)                              |
+| `display-lg`   | Display              | 2.25rem / 36px  | 600    | 1.1         | Section headers, score-bug final score                               |
+| `display-md`   | Display              | 1.5rem / 24px   | 600    | 1.2         | Card titles, article headlines in lists                              |
+| `ui-lg`        | UI                   | 1.125rem / 18px | 500    | 1.4         | Lead paragraph, nav links                                            |
+| `ui-base`      | UI                   | 1rem / 16px     | 400    | 1.5         | Body copy, default UI text                                           |
+| `ui-sm`        | UI                   | 0.875rem / 14px | 400    | 1.45        | Secondary labels, table headers                                      |
+| `ui-xs`        | UI                   | 0.75rem / 12px  | 500    | 1.35        | Micro-labels, timestamps, badges (uppercase + letter-spacing)        |
+| `stat-tabular` | UI (tabular figures) | matches context | 600    | 1           | Any numeric table cell: standings columns, box score, jersey numbers |
 
 Rule of thumb: `display-*` never appears in a table cell; `stat-tabular` never appears in
 prose. Mixing them is the most common design-system violation to catch in review.
@@ -115,23 +115,23 @@ stays predictable: `1` = 4px, `2` = 8px, `3` = 12px, `4` = 16px, `6` = 24px, `8`
 `12` = 48px, `16` = 64px, `24` = 96px. Section-level vertical rhythm uses `16`/`24`; component
 internal padding uses `2`-`6`; icon-to-label gaps use `1`-`2`.
 
-| Radius token | Value | Usage |
-|---|---|---|
-| `radius-sm` | 4px | Badges, small buttons, input fields |
-| `radius-md` | 8px | Cards, dialogs, table containers |
-| `radius-lg` | 12px | Hero panels, large media containers |
-| `radius-xl` | 16px | Full-bleed section cards (game center hero) |
-| `radius-full` | 9999px | Pills, avatars, team logo containers |
+| Radius token  | Value  | Usage                                       |
+| ------------- | ------ | ------------------------------------------- |
+| `radius-sm`   | 4px    | Badges, small buttons, input fields         |
+| `radius-md`   | 8px    | Cards, dialogs, table containers            |
+| `radius-lg`   | 12px   | Hero panels, large media containers         |
+| `radius-xl`   | 16px   | Full-bleed section cards (game center hero) |
+| `radius-full` | 9999px | Pills, avatars, team logo containers        |
 
 ## Motion tokens (summary)
 
 Full spec, easing curves, and code patterns live in
 [animation-guidelines.md](./animation-guidelines.md). At the token level:
 
-| Token | Duration | Easing | Usage |
-|---|---|---|---|
-| `motion-quick` | 150ms | `ease-out-quick` | Hover, press, focus, toggle — physical, immediate |
-| `motion-cinematic` | 400-600ms | `ease-out-cinematic` | Page/section entrances, data reveals |
+| Token              | Duration  | Easing               | Usage                                             |
+| ------------------ | --------- | -------------------- | ------------------------------------------------- |
+| `motion-quick`     | 150ms     | `ease-out-quick`     | Hover, press, focus, toggle — physical, immediate |
+| `motion-cinematic` | 400-600ms | `ease-out-cinematic` | Page/section entrances, data reveals              |
 
 Every animated interaction is gated behind `prefers-reduced-motion`; see
 [animation-guidelines.md](./animation-guidelines.md#reduced-motion) for the implementation

@@ -18,14 +18,16 @@ export function ImagePlaceholder({ ratio, icon, className, ...props }: ImagePlac
   return (
     <div
       className={cn(
-        "relative flex items-center justify-center overflow-hidden bg-gradient-to-br from-surface-overlay via-surface-raised to-surface-base",
+        "from-surface-overlay via-surface-raised to-surface-base relative flex items-center justify-center overflow-hidden bg-gradient-to-br",
         ratio,
         className,
       )}
       {...props}
     >
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.05),transparent_60%)]" />
-      {icon ?? <ImageIcon className="relative h-8 w-8 text-foreground-tertiary" strokeWidth={1.25} />}
+      {icon ?? (
+        <ImageIcon className="text-foreground-tertiary relative h-8 w-8" strokeWidth={1.25} />
+      )}
     </div>
   );
 }

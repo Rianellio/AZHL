@@ -5,7 +5,14 @@ import Link from "next/link";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { StandingDTO } from "@azhl/types";
 import { formatPlusMinus } from "@azhl/utils";
-import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/components/ui/table";
 import { TeamLogo } from "./team-logo";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n/use-translation";
@@ -101,39 +108,61 @@ export function StandingsTable({ standings }: { standings: StandingDTO[] }) {
               <TableCell>
                 <Link
                   href={`/schedule?team=${standing.team.slug}`}
-                  className="flex items-center gap-3 font-medium text-foreground-primary hover:text-accent"
+                  className="text-foreground-primary hover:text-accent flex items-center gap-3 font-medium"
                 >
                   <TeamLogo teamSlug={standing.team.slug} teamName={standing.team.name} size={28} />
                   {standing.team.name}
                 </Link>
               </TableCell>
-              <TableCell className={cn(sortKey === "gamesPlayed" && "font-semibold text-foreground-primary")}>
+              <TableCell
+                className={cn(sortKey === "gamesPlayed" && "text-foreground-primary font-semibold")}
+              >
                 {standing.gamesPlayed}
               </TableCell>
-              <TableCell className={cn(sortKey === "wins" && "font-semibold text-foreground-primary")}>
+              <TableCell
+                className={cn(sortKey === "wins" && "text-foreground-primary font-semibold")}
+              >
                 {standing.wins}
               </TableCell>
-              <TableCell className={cn(sortKey === "shootoutWins" && "font-semibold text-foreground-primary")}>
+              <TableCell
+                className={cn(
+                  sortKey === "shootoutWins" && "text-foreground-primary font-semibold",
+                )}
+              >
                 {standing.shootoutWins}
               </TableCell>
-              <TableCell className={cn(sortKey === "shootoutLosses" && "font-semibold text-foreground-primary")}>
+              <TableCell
+                className={cn(
+                  sortKey === "shootoutLosses" && "text-foreground-primary font-semibold",
+                )}
+              >
                 {standing.shootoutLosses}
               </TableCell>
-              <TableCell className={cn(sortKey === "losses" && "font-semibold text-foreground-primary")}>
+              <TableCell
+                className={cn(sortKey === "losses" && "text-foreground-primary font-semibold")}
+              >
                 {standing.losses}
               </TableCell>
-              <TableCell className={cn(sortKey === "goalsFor" && "font-semibold text-foreground-primary")}>
+              <TableCell
+                className={cn(sortKey === "goalsFor" && "text-foreground-primary font-semibold")}
+              >
                 {standing.goalsFor}
               </TableCell>
-              <TableCell className={cn(sortKey === "goalsAgainst" && "font-semibold text-foreground-primary")}>
+              <TableCell
+                className={cn(
+                  sortKey === "goalsAgainst" && "text-foreground-primary font-semibold",
+                )}
+              >
                 {standing.goalsAgainst}
               </TableCell>
-              <TableCell className={cn(sortKey === "diff" && "font-semibold text-foreground-primary")}>
+              <TableCell
+                className={cn(sortKey === "diff" && "text-foreground-primary font-semibold")}
+              >
                 {formatPlusMinus(diff)}
               </TableCell>
               <TableCell
                 className={cn(
-                  "font-semibold text-foreground-primary",
+                  "text-foreground-primary font-semibold",
                   sortKey === "points" && "bg-surface-hover",
                 )}
               >

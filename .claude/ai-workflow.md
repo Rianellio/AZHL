@@ -11,20 +11,20 @@ Route a task to the agent whose domain owns it, rather than solving it generical
 whichever agent happened to be invoked. If a task spans domains, start with the primary owner
 below and let that agent pull in collaborators per its own Collaboration Rules section.
 
-| Task looks like... | Route to |
-|---|---|
-| Cross-app/package decisions, new dependencies, arbitration | [agents/chief-architect.md](./agents/chief-architect.md) |
-| "Is this in scope right now," acceptance criteria, prioritization | [agents/product-manager.md](./agents/product-manager.md) |
-| Visual/interaction consistency, accessibility, design tokens | [agents/ui-ux-architect.md](./agents/ui-ux-architect.md) |
-| `apps/web` (later `apps/admin`) pages/components | [agents/frontend-engineer.md](./agents/frontend-engineer.md) |
-| `lib/server/services/*`, `app/api/v1/*` | [agents/backend-engineer.md](./agents/backend-engineer.md) |
-| Prisma schema, migrations, seed data | [agents/database-engineer.md](./agents/database-engineer.md) |
-| Motion implementation, `prefers-reduced-motion`, performance budget | [agents/animation-engineer.md](./agents/animation-engineer.md) |
-| Standings/schedule/stats correctness, hockey domain rules | [agents/sports-data-engineer.md](./agents/sports-data-engineer.md) |
-| CI, Docker Compose, Vercel/env strategy, release process | [agents/devops-engineer.md](./agents/devops-engineer.md) |
-| Auth, secrets, dependency risk, OWASP | [agents/security-engineer.md](./agents/security-engineer.md) |
-| Test strategy, coverage, phase verification | [agents/qa-engineer.md](./agents/qa-engineer.md) |
-| Pre-merge review of a diff | [agents/ai-code-reviewer.md](./agents/ai-code-reviewer.md) |
+| Task looks like...                                                  | Route to                                                           |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Cross-app/package decisions, new dependencies, arbitration          | [agents/chief-architect.md](./agents/chief-architect.md)           |
+| "Is this in scope right now," acceptance criteria, prioritization   | [agents/product-manager.md](./agents/product-manager.md)           |
+| Visual/interaction consistency, accessibility, design tokens        | [agents/ui-ux-architect.md](./agents/ui-ux-architect.md)           |
+| `apps/web` (later `apps/admin`) pages/components                    | [agents/frontend-engineer.md](./agents/frontend-engineer.md)       |
+| `lib/server/services/*`, `app/api/v1/*`                             | [agents/backend-engineer.md](./agents/backend-engineer.md)         |
+| Prisma schema, migrations, seed data                                | [agents/database-engineer.md](./agents/database-engineer.md)       |
+| Motion implementation, `prefers-reduced-motion`, performance budget | [agents/animation-engineer.md](./agents/animation-engineer.md)     |
+| Standings/schedule/stats correctness, hockey domain rules           | [agents/sports-data-engineer.md](./agents/sports-data-engineer.md) |
+| CI, Docker Compose, Vercel/env strategy, release process            | [agents/devops-engineer.md](./agents/devops-engineer.md)           |
+| Auth, secrets, dependency risk, OWASP                               | [agents/security-engineer.md](./agents/security-engineer.md)       |
+| Test strategy, coverage, phase verification                         | [agents/qa-engineer.md](./agents/qa-engineer.md)                   |
+| Pre-merge review of a diff                                          | [agents/ai-code-reviewer.md](./agents/ai-code-reviewer.md)         |
 
 When it's genuinely unclear which agent owns a task, default to Chief Architect for
 structural/technical ambiguity and Product Manager for scope ambiguity — do not guess and

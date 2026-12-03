@@ -31,8 +31,8 @@ Before making an implementation decision — not after, and not for routine work
 one of these areas — in any of: backend logic, authentication, authorization/RBAC, JWT, API
 design, PostgreSQL, Redis, Docker, MinIO, BullMQ, Kafka, CI/CD, infrastructure, threat modeling, or
 security review. This applies to both AZHL's real, implemented code and its design-only
-architecture series (`backend-architecture.md` and siblings) — consulting before writing a *design*
-decision is exactly as valuable as consulting before writing *code*, since AZHL's own security
+architecture series (`backend-architecture.md` and siblings) — consulting before writing a _design_
+decision is exactly as valuable as consulting before writing _code_, since AZHL's own security
 review (`docs/security/09-security-architecture-review.md`) found its most serious gaps at the
 design stage.
 
@@ -78,9 +78,10 @@ design stage.
 Built by searching `index.json` for AZHL's actual technology categories, not by reading all 817
 skills. Paths are relative to the external repo's root. Where no skill exists under a category's
 own name (Redis, Kafka, BullMQ, MinIO specifically aren't covered as named products), the closest
-transferable skill is listed instead, marked *(adjacent)*.
+transferable skill is listed instead, marked _(adjacent)_.
 
 ### Authentication / JWT / sessions
+
 - `skills/implementing-jwt-signing-and-verification` — RFC 7519 JWT signing/verification
   mechanics. Directly relevant to ADR-401's RS256 decision and ADR-403's refresh-token design.
 - `skills/testing-for-json-web-token-vulnerabilities`, `skills/testing-jwt-token-security`,
@@ -98,6 +99,7 @@ transferable skill is listed instead, marked *(adjacent)*.
   rate-limiting tiers for `/v1/auth/login`.
 
 ### Authorization / RBAC
+
 - `skills/building-role-mining-for-rbac-optimization` — relevant to ADR-402's permission-string
   design once real role/permission data exists to mine.
 - `skills/implementing-rbac-hardening-for-kubernetes`, `skills/auditing-kubernetes-cluster-rbac`
@@ -113,6 +115,7 @@ transferable skill is listed instead, marked *(adjacent)*.
   in AZHL's own security review's API Security Review table).
 
 ### API design & security
+
 - `skills/conducting-api-security-testing`, `skills/testing-api-security-with-owasp-top-10`,
   `skills/implementing-api-security-posture-management` — general API security posture, relevant
   to reviewing `api-specification.md`'s 56-endpoint catalog before Phase 4 implementation.
@@ -129,8 +132,9 @@ transferable skill is listed instead, marked *(adjacent)*.
   `security-architecture.md` §10–§11's CSRF/CORS design.
 
 ### PostgreSQL / database
+
 - `skills/exploiting-sql-injection-vulnerabilities`, `skills/exploiting-sql-injection-with-sqlmap`,
-  `skills/performing-second-order-sql-injection` *(adjacent — generic SQLi, not Postgres-specific)*
+  `skills/performing-second-order-sql-injection` _(adjacent — generic SQLi, not Postgres-specific)_
   — relevant only as a verification checklist for
   [PROJECT_RULES.md](../docs/PROJECT_RULES.md)'s R-004-adjacent guarantee that Prisma
   parameterizes every query; useful when reviewing any future `$queryRaw`/`$executeRaw` use
@@ -141,7 +145,9 @@ transferable skill is listed instead, marked *(adjacent)*.
   library-derived.
 
 ### Redis
-*(adjacent only — no skill named for Redis specifically)*
+
+_(adjacent only — no skill named for Redis specifically)_
+
 - `skills/implementing-secrets-management-with-vault`,
   `skills/implementing-hashicorp-vault-dynamic-secrets` — the closest transferable pattern for
   AZ-S3 (Redis as an unhardened single point of trust): a dedicated secrets/cache store needs its
@@ -150,6 +156,7 @@ transferable skill is listed instead, marked *(adjacent)*.
   of AZ-S3's required fix (Redis reachable only from `apps/web` and the worker deployment).
 
 ### Docker
+
 - `skills/hardening-docker-containers-for-production`,
   `skills/hardening-docker-daemon-configuration`,
   `skills/performing-docker-bench-security-assessment`,
@@ -162,7 +169,9 @@ transferable skill is listed instead, marked *(adjacent)*.
   technique to run.
 
 ### MinIO / object storage
-*(adjacent — MinIO is S3-API-compatible, so S3 skills transfer directly)*
+
+_(adjacent — MinIO is S3-API-compatible, so S3 skills transfer directly)_
+
 - `skills/auditing-aws-s3-bucket-permissions`, `skills/remediating-s3-bucket-misconfiguration` —
   directly applicable to `storage-architecture.md`'s four-bucket design (ADR-502) and the
   private-by-default / CDN-fronted-public resolution (ADR-503) once MinIO or a production
@@ -170,7 +179,9 @@ transferable skill is listed instead, marked *(adjacent)*.
   Cloudinary's own posture (which is a separate, already-managed vendor surface).
 
 ### BullMQ / job queues
-*(adjacent only — no skill named for BullMQ or generic job queues)*
+
+_(adjacent only — no skill named for BullMQ or generic job queues)_
+
 - `skills/implementing-api-rate-limiting-and-throttling` — the token-bucket/sliding-window
   concepts transfer to queue-level backpressure design, though AZHL's actual BullMQ retry/DLQ
   design (`bullmq-architecture.md` §4–§5) is original, not library-derived.
@@ -178,7 +189,9 @@ transferable skill is listed instead, marked *(adjacent)*.
   ([PROJECT_RULES.md](../docs/PROJECT_RULES.md)) remain AZHL-original.
 
 ### Kafka
-*(adjacent only — no skill named for Kafka)*
+
+_(adjacent only — no skill named for Kafka)_
+
 - `skills/detecting-supply-chain-attacks-in-ci-cd`,
   `skills/implementing-supply-chain-security-with-in-toto` — relevant only to the transport-security
   half of AZ-S17 (Kafka SASL/TLS/topic ACLs) in the general sense of "verify a message-transport
@@ -189,8 +202,9 @@ transferable skill is listed instead, marked *(adjacent)*.
   transport alone" pattern from the identity/zero-trust skill family.
 
 ### CI/CD & supply chain
+
 - `skills/securing-github-actions-workflows` — directly relevant to `.github/workflows/ci.yml`,
-  written but never executed (ADR-006) — worth consulting *before* the first real PR triggers it,
+  written but never executed (ADR-006) — worth consulting _before_ the first real PR triggers it,
   not after.
 - `skills/implementing-secrets-scanning-in-ci-cd`, `skills/implementing-secret-scanning-with-gitleaks`
   — directly relevant to AZ-S8 (no dependency/supply-chain security control specified anywhere)
@@ -205,6 +219,7 @@ transferable skill is listed instead, marked *(adjacent)*.
   angle.
 
 ### Infrastructure
+
 - `skills/auditing-terraform-infrastructure-for-security`,
   `skills/implementing-infrastructure-as-code-security-scanning`,
   `skills/scanning-iac-and-images-with-trivy` — relevant once any IaC exists (none does today;
@@ -214,6 +229,7 @@ transferable skill is listed instead, marked *(adjacent)*.
   Cloudinary go-live review already required by `future-services.md`'s Cloudinary checklist.
 
 ### Threat modeling
+
 - `skills/performing-threat-modeling-with-owasp-threat-dragon` — a concrete STRIDE-family
   methodology and tool; the natural next step if AZHL ever formalizes a data-flow-diagram-based
   threat model for the modular-monolith design (none exists today — the existing security review
@@ -223,6 +239,7 @@ transferable skill is listed instead, marked *(adjacent)*.
   analysis (already present in the security review) against a named external framework.
 
 ### Secure coding
+
 - `skills/testing-for-xss-vulnerabilities`, `skills/testing-for-xss-vulnerabilities-with-burpsuite`
   — relevant to `security-architecture.md` §12's XSS design (JSX auto-escaping by default, the one
   real risk surface being `dangerouslySetInnerHTML` for future rich-text news bodies) — use as a
@@ -246,20 +263,22 @@ transferable skill is listed instead, marked *(adjacent)*.
   requirement in AZHL's own security review's checklist.
 
 ### Architecture reviews
-Distinct from **Security reviews** below: an architecture review evaluates a *design* before code
+
+Distinct from **Security reviews** below: an architecture review evaluates a _design_ before code
 exists (trust boundaries, data flow, module boundaries) — exactly what
 `docs/security/09-security-architecture-review.md` already did for AZHL's design-only backend
-series. Consult this category when reviewing a *new* design document or a significant change to an
+series. Consult this category when reviewing a _new_ design document or a significant change to an
 existing one (e.g. before implementing any Stage 2/3 change to `backend-architecture.md`).
+
 - `skills/performing-threat-modeling-with-owasp-threat-dragon`,
   `skills/implementing-threat-modeling-with-mitre-attack` (also listed under Threat modeling below)
   — the concrete methodology for producing a data-flow diagram and trust-boundary table, which
   AZHL's existing review already does in prose form (its Trust Boundary Analysis table) without a
   formal DFD tool — worth applying if a future architecture review needs to communicate the same
   analysis visually.
-- `skills/performing-serverless-function-security-review` *(adjacent — closest review-methodology
-  skill in the library, not serverless-specific in its transferable value)* — useful for review
-  *structure* (scope statement, severity tiers, a required-changes-before-implementation list) —
+- `skills/performing-serverless-function-security-review` _(adjacent — closest review-methodology
+  skill in the library, not serverless-specific in its transferable value)_ — useful for review
+  _structure_ (scope statement, severity tiers, a required-changes-before-implementation list) —
   AZHL's own review already follows an equivalent structure, so this is a cross-check, not a
   template to adopt fresh.
 - No skill in the library is scoped to reviewing a modular-monolith-to-microservices migration
@@ -268,9 +287,10 @@ existing one (e.g. before implementing any Stage 2/3 change to `backend-architec
   (methodology and OWASP-category coverage cross-checking), not substantive content.
 
 ### Security reviews
-- `skills/performing-serverless-function-security-review` *(adjacent)* — the closest
+
+- `skills/performing-serverless-function-security-review` _(adjacent)_ — the closest
   review-methodology skill in the library; AZHL's own `docs/security/09-security-architecture-review.md`
-  already exceeds it in AZHL-specific depth, so this is a cross-check for review *structure*
+  already exceeds it in AZHL-specific depth, so this is a cross-check for review _structure_
   (scope, trust-boundary table, production-readiness gate), not content.
 - The `mappings/owasp/README.md` OWASP Top 10 (2025) skill-count table in the external repo is
   useful for sanity-checking whether AZHL's own security review's category coverage
@@ -278,7 +298,7 @@ existing one (e.g. before implementing any Stage 2/3 change to `backend-architec
   Audit) is missing an OWASP category the library considers well-populated elsewhere (e.g.
   Cryptographic Failures, A02) — worth a periodic cross-check, not a one-time read.
 
-## What this library does *not* cover for AZHL
+## What this library does _not_ cover for AZHL
 
 Stated explicitly so a future session doesn't assume coverage that isn't there: Redis, Kafka,
 BullMQ, and MinIO have no skills under their own names (only adjacent/transferable material, noted

@@ -6,7 +6,9 @@ import { ScheduleList } from "@/components/league/schedule-list";
 import { ScheduleSubtitle } from "@/components/league/schedule-subtitle";
 import { T } from "@/components/ui/t";
 
-export const revalidate = 60;
+// Dynamic (AZHL-003-R2): results, standings and statistics change through CLI publications,
+// which no cache could be invalidated by — every request reads the committed state.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: serverT("meta.schedule"),
@@ -25,7 +27,11 @@ export default async function SchedulePage({
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-16">
-      <T k="schedule.title" as="h1" className="mb-2 font-display text-4xl font-bold text-foreground-primary" />
+      <T
+        k="schedule.title"
+        as="h1"
+        className="font-display text-foreground-primary mb-2 text-4xl font-bold"
+      />
       <ScheduleSubtitle minYear={minYear} maxYear={maxYear} />
       <ScheduleList games={games} initialTeamSlug={team} />
     </div>

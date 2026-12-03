@@ -94,28 +94,28 @@ export function ScheduleCalendar({ games }: { games: GameDTO[] }) {
           type="button"
           onClick={() => setMonthCursor((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))}
           aria-label={t("schedule.previousMonth")}
-          className="flex h-8 w-8 items-center justify-center border border-border-subtle text-foreground-secondary transition-colors duration-150 hover:border-accent hover:text-accent"
+          className="border-border-subtle text-foreground-secondary hover:border-accent hover:text-accent flex h-8 w-8 items-center justify-center border transition-colors duration-150"
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <h3 className="font-display text-lg font-bold uppercase tracking-wide text-foreground-primary">
+        <h3 className="font-display text-foreground-primary text-lg font-bold uppercase tracking-wide">
           {formatDate(asLeagueDay(monthCursor), { month: "long", year: "numeric" })}
         </h3>
         <button
           type="button"
           onClick={() => setMonthCursor((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
           aria-label={t("schedule.nextMonth")}
-          className="flex h-8 w-8 items-center justify-center border border-border-subtle text-foreground-secondary transition-colors duration-150 hover:border-accent hover:text-accent"
+          className="border-border-subtle text-foreground-secondary hover:border-accent hover:text-accent flex h-8 w-8 items-center justify-center border transition-colors duration-150"
         >
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-border-subtle bg-border-subtle">
+      <div className="border-border-subtle bg-border-subtle grid grid-cols-7 gap-px overflow-hidden rounded-lg border">
         {weekdayLabels.map((label) => (
           <div
             key={label}
-            className="bg-surface-overlay p-2 text-center text-[10px] font-semibold uppercase tracking-wide text-foreground-tertiary"
+            className="bg-surface-overlay text-foreground-tertiary p-2 text-center text-[10px] font-semibold uppercase tracking-wide"
           >
             {label}
           </div>
@@ -135,25 +135,27 @@ export function ScheduleCalendar({ games }: { games: GameDTO[] }) {
               onClick={() => setSelectedKey(isSelected ? null : key)}
               aria-pressed={isSelected}
               className={cn(
-                "flex min-h-[76px] flex-col items-start gap-1 bg-surface-raised p-2 text-left transition-colors duration-150",
+                "bg-surface-raised flex min-h-[76px] flex-col items-start gap-1 p-2 text-left transition-colors duration-150",
                 !inMonth && "opacity-40",
-                hasGames ? "cursor-pointer hover:bg-surface-hover" : "cursor-default",
-                isSelected && "bg-surface-hover ring-2 ring-inset ring-accent",
+                hasGames ? "hover:bg-surface-hover cursor-pointer" : "cursor-default",
+                isSelected && "bg-surface-hover ring-accent ring-2 ring-inset",
               )}
             >
-              <span className="text-xs font-semibold text-foreground-secondary">{date.getDate()}</span>
+              <span className="text-foreground-secondary text-xs font-semibold">
+                {date.getDate()}
+              </span>
               {hasGames && (
                 <div className="flex flex-wrap gap-1">
                   {dayGames.slice(0, 2).map((game) => (
                     <span
                       key={game.id}
-                      className="rounded bg-accent-muted px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent"
+                      className="bg-accent-muted text-accent rounded px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide"
                     >
                       {game.awayTeam.abbreviation} @ {game.homeTeam.abbreviation}
                     </span>
                   ))}
                   {dayGames.length > 2 && (
-                    <span className="text-[9px] font-semibold text-foreground-tertiary">
+                    <span className="text-foreground-tertiary text-[9px] font-semibold">
                       +{dayGames.length - 2}
                     </span>
                   )}
@@ -166,8 +168,14 @@ export function ScheduleCalendar({ games }: { games: GameDTO[] }) {
 
       {selectedGames.length > 0 && (
         <div>
-          <h4 className="mb-3 font-display text-sm font-semibold uppercase tracking-wide text-foreground-secondary">
-            {t("schedule.gamesOn", { date: formatDate(selectedGames[0]!.startTime, { weekday: "long", month: "long", day: "numeric" }) })}
+          <h4 className="font-display text-foreground-secondary mb-3 text-sm font-semibold uppercase tracking-wide">
+            {t("schedule.gamesOn", {
+              date: formatDate(selectedGames[0]!.startTime, {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+              }),
+            })}
           </h4>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {selectedGames.map((game) => (

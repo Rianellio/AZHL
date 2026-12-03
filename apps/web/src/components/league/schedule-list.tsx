@@ -85,10 +85,10 @@ export function ScheduleList({
                 document.getElementById(`schedule-tab-${next.key}`)?.focus();
               }}
               className={cn(
-                "rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                "focus-visible:ring-accent rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2",
                 tab === tabDef.key
                   ? "bg-accent text-accent-tint"
-                  : "border border-border-subtle text-foreground-secondary hover:border-accent hover:text-foreground-primary",
+                  : "border-border-subtle text-foreground-secondary hover:border-accent hover:text-foreground-primary border",
               )}
             >
               {t(tabDef.labelKey)}
@@ -97,14 +97,14 @@ export function ScheduleList({
         </div>
 
         <div className="flex items-center gap-3">
-          <label htmlFor="team-filter" className="text-sm font-medium text-foreground-secondary">
+          <label htmlFor="team-filter" className="text-foreground-secondary text-sm font-medium">
             {t("common.team")}
           </label>
           <select
             id="team-filter"
             value={teamFilter}
             onChange={(event) => setTeamFilter(event.target.value)}
-            className="rounded-md border border-border-subtle bg-surface-raised px-3 py-2 text-sm text-foreground-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="border-border-subtle bg-surface-raised text-foreground-primary focus-visible:ring-accent rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2"
           >
             <option value="all">{t("common.allTeams")}</option>
             {teams.map(([slug, name]) => (
@@ -118,14 +118,22 @@ export function ScheduleList({
 
       <div id="schedule-tabpanel" role="tabpanel" aria-labelledby={`schedule-tab-${tab}`}>
         {tab === "upcoming" && <GameGrid games={upcoming} emptyMessageKey="schedule.noUpcoming" />}
-        {tab === "completed" && <GameGrid games={completed} emptyMessageKey="schedule.noCompleted" />}
+        {tab === "completed" && (
+          <GameGrid games={completed} emptyMessageKey="schedule.noCompleted" />
+        )}
         {tab === "calendar" && <ScheduleCalendar games={filtered} />}
       </div>
     </div>
   );
 }
 
-function GameGrid({ games, emptyMessageKey }: { games: GameDTO[]; emptyMessageKey: TranslationKey }) {
+function GameGrid({
+  games,
+  emptyMessageKey,
+}: {
+  games: GameDTO[];
+  emptyMessageKey: TranslationKey;
+}) {
   const { t, formatGameDate } = useTranslation();
   const grouped = useMemo(() => {
     const map = new Map<string, GameDTO[]>();
@@ -139,16 +147,18 @@ function GameGrid({ games, emptyMessageKey }: { games: GameDTO[]; emptyMessageKe
   }, [games, formatGameDate]);
 
   if (games.length === 0) {
-    return <p className="text-sm text-foreground-secondary">{t(emptyMessageKey)}</p>;
+    return <p className="text-foreground-secondary text-sm">{t(emptyMessageKey)}</p>;
   }
 
   return (
     <div className="flex flex-col gap-8">
       {grouped.map(([date, dateGames]) => (
         <section key={date} aria-label={date}>
-          <h2 className="mb-3 font-display text-sm font-semibold uppercase tracking-wide text-foreground-secondary">
+          <h2 className="font-display text-foreground-secondary mb-3 text-sm font-semibold uppercase tracking-wide">
             {date}
-            {dateGames.every((game) => !game.startTimeConfirmed) && <> &middot; {t("game.timeTba")}</>}
+            {dateGames.every((game) => !game.startTimeConfirmed) && (
+              <> &middot; {t("game.timeTba")}</>
+            )}
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {dateGames.map((game) => (

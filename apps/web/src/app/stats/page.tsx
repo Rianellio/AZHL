@@ -4,11 +4,17 @@ import type { StandingDTO } from "@azhl/types";
 import { getAllPlayers } from "@/lib/server/services/player.service";
 import { getCurrentSeasonStandings } from "@/lib/server/services/standings.service";
 import { topGoaliesBy, topSkatersBy } from "@/lib/stat-leaders";
+import { positionGroup } from "@/lib/roster";
 import { SectionHeader } from "@/components/league/section-header";
-import { StatLeaderboardCard, type LeaderboardEntry } from "@/components/league/stat-leaderboard-card";
+import {
+  StatLeaderboardCard,
+  type LeaderboardEntry,
+} from "@/components/league/stat-leaderboard-card";
 import { T } from "@/components/ui/t";
 
-export const revalidate = 60;
+// Roster data is read live on every request (no Data Cache, no prerender): a published roster
+// change, an archival or a maintenance switch shows on the next request. See player.service.ts.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: serverT("meta.stats"),
@@ -33,14 +39,21 @@ function topTeamsBy(
 }
 
 export default async function StatsPage() {
-  const [players, standings] = await Promise.all([getAllPlayers(), getCurrentSeasonStandings()]);
-  const skaters = players.filter((player) => player.position !== "G");
-  const goalies = players.filter((player) => player.position === "G");
+  const [roster, standings] = await Promise.all([getAllPlayers(), getCurrentSeasonStandings()]);
+  // Maintenance or not, no verified player statistics exist yet, so player leaderboards are empty.
+  const players = roster.available ? roster.data : [];
+  // Unknown positions count as skaters for leaderboards; they're never treated as goaltenders.
+  const skaters = players.filter((player) => positionGroup(player.position) !== "goaltenders");
+  const goalies = players.filter((player) => positionGroup(player.position) === "goaltenders");
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-16">
-      <T k="stats.title" as="h1" className="mb-2 font-display text-4xl font-bold text-foreground-primary" />
-      <T k="stats.subtitle" as="p" className="mb-12 text-foreground-secondary" />
+      <T
+        k="stats.title"
+        as="h1"
+        className="font-display text-foreground-primary mb-2 text-4xl font-bold"
+      />
+      <T k="stats.subtitle" as="p" className="text-foreground-secondary mb-12" />
 
       <section className="mb-14">
         <SectionHeader titleKey="stats.players" />

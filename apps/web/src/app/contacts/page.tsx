@@ -19,7 +19,11 @@ export default function ContactsPage() {
     <div className="mx-auto max-w-7xl px-6 pb-16 pt-10 sm:pt-12">
       {/* Intro — compact, not its own tall hero section */}
       <div className="mb-10">
-        <T k="contacts.title" as="h1" className="mb-2 font-display text-4xl font-bold text-foreground-primary" />
+        <T
+          k="contacts.title"
+          as="h1"
+          className="font-display text-foreground-primary mb-2 text-4xl font-bold"
+        />
         <T k="contacts.subtitle" as="p" className="text-foreground-secondary" />
       </div>
 
@@ -35,22 +39,22 @@ export default function ContactsPage() {
           <T
             k="contacts.information"
             as="h2"
-            className="font-display text-xs font-bold uppercase tracking-[0.2em] text-foreground-tertiary"
+            className="font-display text-foreground-tertiary text-xs font-bold uppercase tracking-[0.2em]"
           />
 
           <div className="flex items-start gap-5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center border border-border-subtle text-accent">
+            <span className="border-border-subtle text-accent flex h-12 w-12 shrink-0 items-center justify-center border">
               <Mail className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
             </span>
             <div>
               <T
                 k="contacts.email"
                 as="h2"
-                className="font-display text-sm font-bold uppercase tracking-wide text-foreground-primary"
+                className="font-display text-foreground-primary text-sm font-bold uppercase tracking-wide"
               />
               <a
                 href={`mailto:${LEAGUE_CONTACT.email}`}
-                className="mt-1.5 block text-base text-foreground-secondary transition-colors duration-150 hover:text-accent"
+                className="text-foreground-secondary hover:text-accent mt-1.5 block text-base transition-colors duration-150"
               >
                 {LEAGUE_CONTACT.email}
               </a>
@@ -61,22 +65,24 @@ export default function ContactsPage() {
               (see lib/league-contact.ts). Add it back once a real number exists. */}
 
           <div className="flex items-start gap-5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center border border-border-subtle text-accent">
+            <span className="border-border-subtle text-accent flex h-12 w-12 shrink-0 items-center justify-center border">
               <MapPin className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
             </span>
             <div>
               <T
                 k="contacts.address"
                 as="h2"
-                className="font-display text-sm font-bold uppercase tracking-wide text-foreground-primary"
+                className="font-display text-foreground-primary text-sm font-bold uppercase tracking-wide"
               />
-              <p className="mt-1.5 text-base text-foreground-secondary">{LEAGUE_CONTACT.officeName}</p>
-              <p className="text-base text-foreground-secondary">{LEAGUE_CONTACT.city}</p>
+              <p className="text-foreground-secondary mt-1.5 text-base">
+                {LEAGUE_CONTACT.officeName}
+              </p>
+              <p className="text-foreground-secondary text-base">{LEAGUE_CONTACT.city}</p>
               <a
                 href={LEAGUE_CONTACT.mapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3 inline-block text-xs font-semibold uppercase tracking-wide text-accent transition-colors duration-150 hover:text-accent-hover"
+                className="text-accent hover:text-accent-hover mt-3 inline-block text-xs font-semibold uppercase tracking-wide transition-colors duration-150"
               >
                 <T k="contacts.openInGoogleMaps" />
               </a>
@@ -84,20 +90,20 @@ export default function ContactsPage() {
           </div>
 
           <div className="flex items-start gap-5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center border border-border-subtle text-accent">
+            <span className="border-border-subtle text-accent flex h-12 w-12 shrink-0 items-center justify-center border">
               <Instagram className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
             </span>
             <div>
               <T
                 k="contacts.socialMedia"
                 as="h2"
-                className="font-display text-sm font-bold uppercase tracking-wide text-foreground-primary"
+                className="font-display text-foreground-primary text-sm font-bold uppercase tracking-wide"
               />
               <a
                 href={LEAGUE_CONTACT.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-1.5 inline-block text-base text-foreground-secondary transition-colors duration-150 hover:text-accent"
+                className="text-foreground-secondary hover:text-accent mt-1.5 inline-block text-base transition-colors duration-150"
               >
                 Instagram
               </a>
@@ -110,7 +116,7 @@ export default function ContactsPage() {
             from the exact short link provided (via its HTTP redirect), never invented. The
             overlay button reuses that same exact URL for a guaranteed-correct click-through even
             though the embed itself is already interactive/pannable. */}
-        <div className="relative h-[350px] w-full overflow-hidden border border-border-subtle sm:h-[420px] md:h-[500px]">
+        <div className="border-border-subtle relative h-[350px] w-full overflow-hidden border sm:h-[420px] md:h-[500px]">
           <iframe
             src={LEAGUE_CONTACT.mapEmbedSrc}
             className="h-full w-full"
@@ -123,7 +129,7 @@ export default function ContactsPage() {
             href={LEAGUE_CONTACT.mapUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="absolute bottom-3 right-3 border border-border-subtle bg-surface-base/90 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-foreground-primary backdrop-blur-sm transition-colors duration-150 hover:border-accent hover:text-accent"
+            className="border-border-subtle bg-surface-base/90 text-foreground-primary hover:border-accent hover:text-accent absolute bottom-3 right-3 border px-3 py-2 text-xs font-semibold uppercase tracking-wide backdrop-blur-sm transition-colors duration-150"
           >
             <T k="contacts.openInGoogleMaps" />
           </a>
@@ -133,12 +139,12 @@ export default function ContactsPage() {
       {/* Send a Message — a full section of the same page container (border-t divider, not a
           bordered floating card), centered at 70-80% of the container width rather than left-
           stuck under the grid above or shrunk to a tiny card. */}
-      <div className="mt-16 border-t border-border-subtle pt-12">
+      <div className="border-border-subtle mt-16 border-t pt-12">
         <div className="mx-auto max-w-4xl">
           <T
             k="contacts.sendMessage"
             as="h2"
-            className="mb-6 text-center font-display text-2xl font-bold uppercase tracking-wide text-foreground-primary"
+            className="font-display text-foreground-primary mb-6 text-center text-2xl font-bold uppercase tracking-wide"
           />
           <ContactForm />
         </div>

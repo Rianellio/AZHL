@@ -48,14 +48,14 @@ pnpm --filter @azhl/web dev
 
 ## Common commands
 
-| Command | What it does |
-|---|---|
-| `pnpm dev` | Runs `dev` in every app (web on :3000, admin on :3001, mobile-api on :3002) |
-| `pnpm build` | Builds every app/package via Turborepo |
-| `pnpm lint` / `pnpm typecheck` / `pnpm test` | Runs across the whole workspace |
-| `pnpm format` / `pnpm format:check` | Prettier, workspace-wide |
-| `pnpm db:migrate` / `pnpm db:seed` / `pnpm db:studio` | Prisma workflows for `packages/database` |
-| `pnpm --filter @azhl/web dev` | Run a single app/package (Turborepo filter syntax) |
+| Command                                               | What it does                                                                |
+| ----------------------------------------------------- | --------------------------------------------------------------------------- |
+| `pnpm dev`                                            | Runs `dev` in every app (web on :3000, admin on :3001, mobile-api on :3002) |
+| `pnpm build`                                          | Builds every app/package via Turborepo                                      |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test`          | Runs across the whole workspace                                             |
+| `pnpm format` / `pnpm format:check`                   | Prettier, workspace-wide                                                    |
+| `pnpm db:migrate` / `pnpm db:seed` / `pnpm db:studio` | Prisma workflows for `packages/database`                                    |
+| `pnpm --filter @azhl/web dev`                         | Run a single app/package (Turborepo filter syntax)                          |
 
 ## Monorepo layout
 

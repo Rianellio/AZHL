@@ -25,7 +25,7 @@ and [github-strategy.md](./github-strategy.md) for commit message format and bra
   (`SCHEDULED | LIVE | FINAL | POSTPONED`) from `packages/database`'s Prisma schema, re-exported
   through `packages/types`; components and services switch on it exhaustively (a `default` case
   that throws, or a TypeScript exhaustiveness check) rather than chaining `if (isLive) ... else
-  if (isFinal) ...` booleans.
+if (isFinal) ...` booleans.
 - **No non-null assertions (`!`) as a substitute for real narrowing**, except in test fixtures or
   where a Prisma unique-key upsert guarantees a value the type system can't see (rare, and should
   carry a one-line comment explaining why it's safe).
@@ -59,7 +59,7 @@ re-caught and re-thrown repeatedly:
    can't tell "not found" from "silently returned nothing" can't render or respond correctly.
 2. **Route handlers** (`app/api/v1/*`) catch errors from the service call and map them to the
    REST error shape defined in [api-guidelines.md](./api-guidelines.md) (`{ error: { code,
-   message, details } }`) with the matching HTTP status. This is the *only* place a typed service
+message, details } }`) with the matching HTTP status. This is the _only_ place a typed service
    error gets translated into an HTTP status — that mapping doesn't belong in the service (which
    has no concept of HTTP) or the component (which has no concept of status codes).
 3. **Server Components** rely on Next.js's file-based error boundaries (`error.tsx`,

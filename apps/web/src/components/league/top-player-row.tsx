@@ -2,42 +2,45 @@
 
 import Link from "next/link";
 import type { PlayerWithTeamDTO } from "@/lib/server/services/player.service";
-import type { MockPlayerStatLine } from "@/lib/mock/player-stats";
-import { ImagePlaceholder } from "@/components/ui/image-placeholder";
-import { User } from "lucide-react";
+import type { SkaterStatLine } from "@/lib/player-stats";
+import { PlayerPortrait } from "@/components/league/player-portrait";
+import { portraitTeam } from "@/lib/portrait-team";
 import { positionTranslationKey } from "@/lib/i18n/position-key";
 import { useTranslation } from "@/lib/i18n/use-translation";
 
-/** Deliberately identity-free — Home stays clear of invented player names; the roster/profile pages (further into the site, where a visitor has opted into browsing a team) carry the full placeholder identities. */
+/** Home "Top Players" row — only ever rendered for a player with real, available statistics. */
 export function TopPlayerRow({
   player,
   stats,
 }: {
   player: PlayerWithTeamDTO;
-  stats: MockPlayerStatLine;
+  stats: SkaterStatLine;
 }) {
   const { t } = useTranslation();
-  const posKey = positionTranslationKey(player.position);
 
   return (
     <Link
       href={`/players/${player.id}`}
-      className="flex items-center gap-3 border border-border-subtle bg-surface-raised p-3 transition-colors duration-150 hover:border-accent"
+      className="border-border-subtle bg-surface-raised hover:border-accent flex items-center gap-3 border p-3 transition-colors duration-150"
     >
-      <ImagePlaceholder
+      <PlayerPortrait
+        src={player.avatarUrl}
+        name={player.fullName}
+        team={portraitTeam(player.team)}
+        decorative
         ratio="aspect-square"
+        sizes="44px"
+        iconClassName="h-4 w-4"
         className="h-11 w-11 shrink-0 rounded-full"
-        icon={<User className="h-4 w-4 text-foreground-tertiary" strokeWidth={1.5} />}
       />
       <div className="flex flex-1 flex-col leading-tight">
-        <span className="text-sm font-semibold text-foreground-primary">
-          #{player.jerseyNumber} &middot; {posKey ? t(posKey) : player.position}
-        </span>
-        <span className="text-xs uppercase tracking-wide text-foreground-secondary">
-          {player.team.name}
+        <span className="text-foreground-primary text-sm font-semibold">{player.fullName}</span>
+        <span className="text-foreground-secondary text-xs uppercase tracking-wide">
+          {player.jerseyNumber !== null && <>#{player.jerseyNumber} &middot; </>}
+          {t(positionTranslationKey(player.position))} &middot; {player.team.name}
         </span>
       </div>
-      <span className="font-display text-sm font-bold text-accent">
+      <span className="font-display text-accent text-sm font-bold">
         {stats.points} {t("standings.colPTS")}
       </span>
     </Link>

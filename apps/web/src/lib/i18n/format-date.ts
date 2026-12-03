@@ -26,7 +26,20 @@ const AZ_MONTHS_LONG = [
   "noyabr",
   "dekabr",
 ] as const;
-const AZ_MONTHS_SHORT = ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avq", "sen", "okt", "noy", "dek"] as const;
+const AZ_MONTHS_SHORT = [
+  "yan",
+  "fev",
+  "mar",
+  "apr",
+  "may",
+  "iyn",
+  "iyl",
+  "avq",
+  "sen",
+  "okt",
+  "noy",
+  "dek",
+] as const;
 /** Indexed by day of week (0 = Sunday). */
 const AZ_WEEKDAYS_LONG = [
   "bazar",
@@ -105,7 +118,11 @@ export function formatLocalizedDate(
 
 /** Card/schedule/game-header date: "Tue, Oct 20" / "вт, 20 окт." / "Ç.a., 20 okt". */
 export function formatLocalizedGameDate(iso: string, locale: LocaleCode, intlTag: string): string {
-  return formatLocalizedDate(iso, locale, intlTag, { weekday: "short", month: "short", day: "numeric" });
+  return formatLocalizedDate(iso, locale, intlTag, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
 }
 
 /** Face-off time in every locale: 24-hour "HH:mm" in Baku time, no zone suffix ("19:30"). */

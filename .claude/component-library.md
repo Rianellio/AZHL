@@ -41,21 +41,31 @@ The Phase 1 domain vocabulary. Each takes a DTO (or array of DTOs) from `package
 and renders it — no service calls, no Prisma, ever (see
 [coding-standards.md](./coding-standards.md#services-are-the-source-of-truth)):
 
-| Component | Props (shape) | Notes |
-|---|---|---|
-| `StandingsTable` | `standings: StandingDTO[]` | Sortable-looking but statically ranked by `rank` (server-computed); see accessibility rules below |
-| `ScheduleList` | `games: GameDTO[]`, optional `filter` | Groups by date; each row links to the game center |
-| `ScoreCard` | `game: GameDTO` | Used both as a compact schedule-row score and the game-center hero; status-driven color (see below) |
-| `StatTile` | `label: string`, `value: string \| number`, optional `trend` | Generic numeric callout used across standings/box score |
-| `ArticleCard` | `article: NewsArticleDTO` | News list item; cover image optional (falls back to a text-only card) |
+| Component        | Props (shape)                                                | Notes                                                                                               |
+| ---------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `StandingsTable` | `standings: StandingDTO[]`                                   | Sortable-looking but statically ranked by `rank` (server-computed); see accessibility rules below   |
+| `ScheduleList`   | `games: GameDTO[]`, optional `filter`                        | Groups by date; each row links to the game center                                                   |
+| `ScoreCard`      | `game: GameDTO`                                              | Used both as a compact schedule-row score and the game-center hero; status-driven color (see below) |
+| `StatTile`       | `label: string`, `value: string \| number`, optional `trend` | Generic numeric callout used across standings/box score                                             |
+| `ArticleCard`    | `article: NewsArticleDTO`                                    | News list item; cover image optional (falls back to a text-only card)                               |
+
+`PlayerPortrait` (`src`, `name`, `team?`, `ratio`, `sizes`, `iconClassName`, optional
+`className`, `imageClassName`, `decorative`, `priority`, `showCrest`) renders a player's official
+portrait or, when there is none, the path is unsafe or the image fails to load, a team-tinted
+placeholder (crest on large ones) in the same fixed-ratio box — never a broken image or another
+player's photo. Pass `player.portraitUrl` (800×1000) for large surfaces (profile page at 4:5,
+roster cards) and `player.avatarUrl` (256×256) for compact ones (squad tables, leader rows; the
+rink lineup renders the avatar itself and falls back to its number disc). Use `decorative` where
+the player's name is the adjacent link text. Portraits are always `unoptimized`: they come from
+the publication-gated `/portraits` route and must never enter the image optimizer's cache
+([player-registry.md](./player-registry.md) §Portraits).
 
 ### `packages/ui` — promoted, cross-app primitives
 
 Stays intentionally near-empty until a second real app exists. Today it holds exactly one
 component, `Button`, kept there as the **pattern example** (per its
 [README](../packages/ui/README.md)) so the promotion shape — `cva` variants, Radix `Slot` for
-`asChild`, tokens instead of hardcoded colors — is settled before `apps/admin` needs it in Phase
-4. **The promotion rule: a component moves from `apps/web/src/components/*` to `packages/ui` only
+`asChild`, tokens instead of hardcoded colors — is settled before `apps/admin` needs it in Phase 4. **The promotion rule: a component moves from `apps/web/src/components/*` to `packages/ui` only
 once 2+ apps genuinely consume it.** Do not pre-emptively promote `StandingsTable` or any other
 `league/` component just because it "feels reusable" — `apps/admin` and `apps/mobile-api` are
 scaffolds with no rendering surface yet, so there is no second consumer to justify the move. When

@@ -9,7 +9,7 @@ client is only ever imported from `lib/server/services/*`.
 ## Modeling conventions
 
 The schema at `packages/database/prisma/schema.prisma` is the source of truth these conventions
-describe — read it directly for exact current fields; this doc documents the *pattern*, not a
+describe — read it directly for exact current fields; this doc documents the _pattern_, not a
 copy of the schema that can drift out of sync.
 
 - **Models are PascalCase, singular** (`League`, `Season`, `Team`, `Player`, `Game`, `Standing`,
@@ -47,9 +47,13 @@ copy of the schema that can drift out of sync.
   `packages/database/prisma/migrations/` and applies it to your local database in one step.
 - **Never hand-edit a generated migration file.** If a migration came out wrong (wrong column
   type, missing index), the fix is to change `schema.prisma` and run `migrate dev` again to
-  generate a *new* migration that corrects it — not to edit SQL that's already been generated
+  generate a _new_ migration that corrects it — not to edit SQL that's already been generated
   and (potentially) applied elsewhere. Hand-edited migrations are the single most common cause of
-  a dev/prod schema drift bug.
+  a dev/prod schema drift bug. The one sanctioned exception is _before the migration is first
+  committed or applied outside a throwaway database_: rules Prisma can't express (CHECK
+  constraints, triggers) are appended to the freshly generated SQL with a comment saying so (see
+  `20261126120000_player_registry_rosters`). Prisma ignores both when diffing, so
+  `prisma migrate diff --from-migrations … --to-schema-datamodel …` must still report no drift.
 - **`prisma migrate deploy`** is the non-interactive, no-schema-diffing command used in CI/
   production — it only applies migrations that already exist on disk, never generates new ones.
   This is what `.github/workflows/ci.yml` and any future deploy pipeline run.
@@ -62,8 +66,7 @@ copy of the schema that can drift out of sync.
 `packages/database/prisma/seed.ts` is **idempotent** — safe to run repeatedly against the same
 database without creating duplicates or erroring. This is achieved entirely through
 `upsert` keyed on each model's natural unique constraint (`League.slug`, `Team.abbreviation`,
-`Player`'s composite `teamId_jerseyNumber`, `NewsArticle.slug`, `Standing`'s composite
-`seasonId_teamId`), never `create`-only logic guarded by a manual "does this exist" check. New
+`NewsArticle.slug`, `Standing`'s composite `seasonId_teamId`), never `create`-only logic guarded by a manual "does this exist" check. New
 seed data added later follows the same pattern: pick the model's real unique constraint, `upsert`
 on it. The one exception is `Game`, seeded with plain `create` — games don't have a natural unique
 key in Phase 1 (a rematch on the same day is legitimate schedule data), so the seed script is only
@@ -71,6 +74,10 @@ safe to run once per empty database today; if re-run idempotency for `Game` beco
 later (e.g. a `pnpm db:reset` workflow that reseeds without dropping the DB first), add a
 synthetic unique key (`seasonId + homeTeamId + awayTeamId + startTime`) rather than leaving it
 `create`-only.
+
+**Players are never seeded and never deleted by the seed** (AZHL-001). Real rosters come
+only from the dry-run-first roster importer (`pnpm --filter @azhl/database roster:import`),
+which owns all player/membership writes — see [player-registry.md](./player-registry.md).
 
 ## Indexing guidance
 
@@ -85,7 +92,8 @@ Every index in the schema exists to serve a real, known query pattern from
 - **`Game(homeTeamId)` / `Game(awayTeamId)`** — future team-schedule lookups ("all games for this
   team") in Phase 2, added now since the columns already exist and the cost of the index is
   negligible against Phase 1's write volume.
-- **`Player(teamId)`** — roster lookups by team.
+- **`RosterMembership(seasonId, teamId)`** — roster lookups by team for a season (the
+  legacy `Player(teamId)` index stays until the contract migration drops that column).
 - **`Standing(seasonId, rank)`** — the standings service's exact query shape: all standings for a
   season, pre-sorted by rank.
 - **`NewsArticle(publishedAt)`** — the news list service's default ordering (most recent first)
@@ -106,8 +114,10 @@ leave orphaned games pointing at a soft-deleted team.
 This will need revisiting starting **Phase 4 (Accounts)**, once `User`-authored content and
 moderation exist (see [erd.md](./erd.md#future--not-yet-migrated) for `User`/`Role`) — at that
 point, soft deletes (a `deletedAt` column + query-level filtering) become the right default for
-anything a user creates or that needs to support moderation/recovery. Do not add soft-delete
-columns to Phase 1 models pre-emptively; it's dead complexity until there's a real user-generated-
+anything a user creates or that needs to support moderation/recovery. Exception, by necessity: `Player`
+is **archived** (`status`, `archivedAt`, `archiveReason`) rather than deleted, because a real
+person's identity and profile URL must survive (AZHL-001). Do not add soft-delete
+columns to other Phase 1 models pre-emptively; it's dead complexity until there's a real user-generated-
 content model to apply it to.
 
 ## See also

@@ -1,7 +1,14 @@
 "use client";
 
 import type { StandingDTO } from "@azhl/types";
-import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/components/ui/table";
 import { TeamLogo } from "./team-logo";
 import { useTranslation } from "@/lib/i18n/use-translation";
 
@@ -25,8 +32,8 @@ export function StandingsWidget({ standings }: { standings: StandingDTO[] }) {
         {standings.map((standing) => (
           <TableRow key={standing.team.id}>
             <TableCell>
-              <div className="flex items-center gap-2 font-medium text-foreground-primary">
-                <span className="w-4 text-xs text-foreground-tertiary">{standing.rank}</span>
+              <div className="text-foreground-primary flex items-center gap-2 font-medium">
+                <span className="text-foreground-tertiary w-4 text-xs">{standing.rank}</span>
                 <TeamLogo teamSlug={standing.team.slug} teamName={standing.team.name} size={24} />
                 <span className="uppercase">{standing.team.name}</span>
               </div>
@@ -36,7 +43,9 @@ export function StandingsWidget({ standings }: { standings: StandingDTO[] }) {
             <TableCell>{standing.shootoutWins}</TableCell>
             <TableCell>{standing.shootoutLosses}</TableCell>
             <TableCell>{standing.losses}</TableCell>
-            <TableCell className="font-semibold text-foreground-primary">{standing.points}</TableCell>
+            <TableCell className="text-foreground-primary font-semibold">
+              {standing.points}
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>
