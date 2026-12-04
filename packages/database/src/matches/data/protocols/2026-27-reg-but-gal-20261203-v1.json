@@ -1,0 +1,433 @@
+{
+  "version": "2026-27-reg-but-gal-20261203-v1",
+  "league": "azhl",
+  "season": "2026-27",
+  "game": {
+    "stage": "REGULAR_SEASON",
+    "home": "BUT",
+    "away": "GAL",
+    "start": "2026-12-03T21:45:00+04:00"
+  },
+  "source": "Official match protocol supplied by the league operator (2026-12-04 regular-season match data update). Shootout decided 0-1 for GALA (attempts: Karmanov #79 miss, Hasanov #8 miss, Nazarov #27 miss, Chingizi #27 goal, Sabaev #7 miss); only the 54:18 goal is marked as a power-play goal in the source.",
+  "correctionReason": null,
+  "result": {
+    "home": 8,
+    "away": 9,
+    "decidedBy": "SHOOTOUT",
+    "periods": {
+      "home": [1, 5, 2],
+      "away": [1, 3, 4]
+    },
+    "shootout": {
+      "home": 0,
+      "away": 1
+    },
+    "shots": {
+      "home": 29,
+      "away": 23
+    }
+  },
+  "participants": null,
+  "events": [
+    {
+      "type": "GOAL",
+      "period": 1,
+      "clock": "12:39",
+      "team": "BUT",
+      "player": {
+        "importKey": "azhl-p0039",
+        "number": 17,
+        "ref": "Blinov A."
+      },
+      "assists": [],
+      "strength": null
+    },
+    {
+      "type": "PENALTY",
+      "period": 1,
+      "clock": "18:45",
+      "team": "BUT",
+      "player": {
+        "importKey": "azhl-p0043",
+        "number": 8,
+        "ref": "Nazirov Z."
+      },
+      "minutes": 2,
+      "infraction": "Hooking"
+    },
+    {
+      "type": "GOAL",
+      "period": 1,
+      "clock": "19:49",
+      "team": "GAL",
+      "player": {
+        "importKey": "azhl-p0028",
+        "number": 79,
+        "ref": "Krajc D."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0029",
+          "number": 37,
+          "ref": "Sova N."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "GOAL",
+      "period": 2,
+      "clock": "20:57",
+      "team": "GAL",
+      "player": {
+        "importKey": "azhl-p0028",
+        "number": 79,
+        "ref": "Krajc D."
+      },
+      "assists": [],
+      "strength": null
+    },
+    {
+      "type": "GOAL",
+      "period": 2,
+      "clock": "22:48",
+      "team": "BUT",
+      "player": {
+        "importKey": "azhl-p0047",
+        "number": 99,
+        "ref": "Rapoport I."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0044",
+          "number": 13,
+          "ref": "Garifov A."
+        },
+        {
+          "importKey": "azhl-p0048",
+          "number": 7,
+          "ref": "Sabaev V."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "GOAL",
+      "period": 2,
+      "clock": "25:46",
+      "team": "BUT",
+      "player": {
+        "importKey": "azhl-p0039",
+        "number": 17,
+        "ref": "Blinov A."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0043",
+          "number": 8,
+          "ref": "Nazirov Z."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "GOAL",
+      "period": 2,
+      "clock": "27:26",
+      "team": "GAL",
+      "player": {
+        "importKey": "azhl-p0028",
+        "number": 79,
+        "ref": "Krajc D."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0027",
+          "number": 17,
+          "ref": "Ismailzade R."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "GOAL",
+      "period": 2,
+      "clock": "29:01",
+      "team": "BUT",
+      "player": {
+        "importKey": "azhl-p0048",
+        "number": 7,
+        "ref": "Sabaev V."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0044",
+          "number": 13,
+          "ref": "Garifov A."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "GOAL",
+      "period": 2,
+      "clock": "31:10",
+      "team": "BUT",
+      "player": {
+        "importKey": "azhl-p0039",
+        "number": 17,
+        "ref": "Blinov A."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0043",
+          "number": 8,
+          "ref": "Nazirov Z."
+        },
+        {
+          "importKey": "azhl-p0041",
+          "number": 79,
+          "ref": "Karmanov A."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "GOAL",
+      "period": 2,
+      "clock": "32:04",
+      "team": "GAL",
+      "player": {
+        "importKey": "azhl-p0027",
+        "number": 17,
+        "ref": "Ismailzade R."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0029",
+          "number": 37,
+          "ref": "Sova N."
+        },
+        {
+          "importKey": "azhl-p0028",
+          "number": 79,
+          "ref": "Krajc D."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "GOAL",
+      "period": 2,
+      "clock": "34:22",
+      "team": "BUT",
+      "player": {
+        "importKey": "azhl-p0047",
+        "number": 99,
+        "ref": "Rapoport I."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0048",
+          "number": 7,
+          "ref": "Sabaev V."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "PENALTY",
+      "period": 3,
+      "clock": "40:16",
+      "team": "BUT",
+      "player": {
+        "importKey": "azhl-p0047",
+        "number": 99,
+        "ref": "Rapoport I."
+      },
+      "minutes": 2,
+      "infraction": "Slashing"
+    },
+    {
+      "type": "GOAL",
+      "period": 3,
+      "clock": "42:34",
+      "team": "GAL",
+      "player": {
+        "importKey": "azhl-p0027",
+        "number": 17,
+        "ref": "Ismailzade R."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0030",
+          "number": 10,
+          "ref": "Mamedaliyev Z."
+        },
+        {
+          "importKey": "azhl-p0028",
+          "number": 79,
+          "ref": "Krajc D."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "PENALTY",
+      "period": 3,
+      "clock": "44:18",
+      "team": "BUT",
+      "player": {
+        "importKey": "azhl-p0041",
+        "number": 79,
+        "ref": "Karmanov A."
+      },
+      "minutes": 2,
+      "infraction": "Unsportsmanlike Conduct"
+    },
+    {
+      "type": "GOAL",
+      "period": 3,
+      "clock": "46:38",
+      "team": "GAL",
+      "player": {
+        "importKey": "azhl-p0028",
+        "number": 79,
+        "ref": "Krajc D."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0029",
+          "number": 37,
+          "ref": "Sova N."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "GOAL",
+      "period": 3,
+      "clock": "52:09",
+      "team": "GAL",
+      "player": {
+        "importKey": "azhl-p0029",
+        "number": 37,
+        "ref": "Sova N."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0028",
+          "number": 79,
+          "ref": "Krajc D."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "PENALTY",
+      "period": 3,
+      "clock": "53:21",
+      "team": "BUT",
+      "player": {
+        "importKey": "azhl-p0043",
+        "number": 8,
+        "ref": "Nazirov Z."
+      },
+      "minutes": 2,
+      "infraction": "Charging"
+    },
+    {
+      "type": "GOAL",
+      "period": 3,
+      "clock": "54:18",
+      "team": "GAL",
+      "player": {
+        "importKey": "azhl-p0027",
+        "number": 17,
+        "ref": "Ismailzade R."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0028",
+          "number": 79,
+          "ref": "Krajc D."
+        },
+        {
+          "importKey": "azhl-p0029",
+          "number": 37,
+          "ref": "Sova N."
+        }
+      ],
+      "strength": "POWER_PLAY"
+    },
+    {
+      "type": "GOAL",
+      "period": 3,
+      "clock": "56:43",
+      "team": "BUT",
+      "player": {
+        "importKey": "azhl-p0041",
+        "number": 79,
+        "ref": "Karmanov A."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0048",
+          "number": 7,
+          "ref": "Sabaev V."
+        },
+        {
+          "importKey": "azhl-p0044",
+          "number": 13,
+          "ref": "Garifov A."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "GOAL",
+      "period": 3,
+      "clock": "57:51",
+      "team": "BUT",
+      "player": {
+        "importKey": "azhl-p0039",
+        "number": 17,
+        "ref": "Blinov A."
+      },
+      "assists": [
+        {
+          "importKey": "azhl-p0043",
+          "number": 8,
+          "ref": "Nazirov Z."
+        }
+      ],
+      "strength": null
+    },
+    {
+      "type": "PENALTY",
+      "period": 3,
+      "clock": "59:12",
+      "team": "BUT",
+      "player": {
+        "importKey": "azhl-p0040",
+        "number": 33,
+        "ref": "Askerov M."
+      },
+      "minutes": 2,
+      "infraction": "Charging"
+    },
+    {
+      "type": "PENALTY",
+      "period": 3,
+      "clock": "59:22",
+      "team": "BUT",
+      "player": {
+        "importKey": "azhl-p0043",
+        "number": 8,
+        "ref": "Nazirov Z."
+      },
+      "minutes": 2,
+      "infraction": "Unsportsmanlike Conduct"
+    }
+  ]
+}

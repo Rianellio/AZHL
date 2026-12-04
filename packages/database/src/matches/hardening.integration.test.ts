@@ -49,9 +49,29 @@ const rawProtocol = () =>
   JSON.parse(
     readFileSync(path.join(DATA, "protocols", "2026-27-reg-qar-uld-20261201-v1.json"), "utf8"),
   ) as Record<string, any>;
-const EXPECTED = JSON.parse(
-  readFileSync(path.join(DATA, "expected", "2026-27-regular-season.expected.json"), "utf8"),
-) as ExpectedResults;
+// The rehearsal replays only the 2026-12-01 opener, so it pins the opener's hand-written values
+// (expected/2026-27-regular-season.expected.json grows with every published game).
+const EXPECTED: ExpectedResults = {
+  standings: {
+    QAR: { gp: 1, w: 1, l: 0, sow: 0, sol: 0, pts: 2, gf: 5, ga: 4 },
+    ULD: { gp: 1, w: 0, l: 1, sow: 0, sol: 0, pts: 0, gf: 4, ga: 5 },
+    GAL: { gp: 0, w: 0, l: 0, sow: 0, sol: 0, pts: 0, gf: 0, ga: 0 },
+    BUT: { gp: 0, w: 0, l: 0, sow: 0, sol: 0, pts: 0, gf: 0, ga: 0 },
+  },
+  scoring: {
+    "azhl-p0002": [0, 4, 4],
+    "azhl-p0015": [1, 3, 4],
+    "azhl-p0004": [2, 1, 3],
+    "azhl-p0005": [1, 1, 2],
+    "azhl-p0014": [2, 0, 2],
+    "azhl-p0007": [1, 0, 1],
+    "azhl-p0001": [1, 0, 1],
+    "azhl-p0020": [1, 0, 1],
+    "azhl-p0006": [0, 1, 1],
+    "azhl-p0003": [0, 1, 1],
+  },
+  totals: { goals: 9, assists: 11, points: 20, penalties: 1, penaltyMinutes: 2, powerPlayGoals: 1 },
+};
 const corrected = (version: string, edit: (raw: Record<string, any>) => void) => {
   const raw = rawProtocol();
   raw.version = version;
