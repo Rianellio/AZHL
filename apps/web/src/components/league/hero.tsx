@@ -8,16 +8,16 @@ import type { TranslationKey } from "@/lib/i18n/dictionaries";
 
 export interface HeroProps {
   eyebrowKey?: TranslationKey;
-  seasonYearRange?: string | undefined;
+  seasonLabel?: string | undefined;
   titleKey: TranslationKey;
   taglineKey?: TranslationKey;
   cta?: { labelKey: TranslationKey; href: string };
 }
 
-export function Hero({ eyebrowKey, seasonYearRange, titleKey, taglineKey, cta }: HeroProps) {
+export function Hero({ eyebrowKey, seasonLabel, titleKey, taglineKey, cta }: HeroProps) {
   const { t } = useTranslation();
-  const eyebrowText = seasonYearRange
-    ? `${seasonYearRange} ${t("home.seasonSuffix")}`
+  const eyebrowText = seasonLabel
+    ? `${seasonLabel} ${t("home.seasonSuffix")}`
     : eyebrowKey && t(eyebrowKey);
 
   return (

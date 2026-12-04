@@ -16,6 +16,10 @@ import { POINTS } from "./standings";
  * - A goal's strength is counted as power play only when the source says so.
  * - Team points follow the verified regulation (src/standings.ts) and exist only for the regular
  *   season; shots and penalty minutes are totals only when every game in scope records them.
+ * - Protocol shots are shots on goal (confirmed by the league operator, Production QA Patch 1).
+ *   Team saves and percentages are weighted season totals (never averages of per-game
+ *   percentages), computed from shots and goals scored on shots — the +1 a shootout winner is
+ *   credited is not a goal on a shot. They are team figures: nothing is attributed to a goaltender.
  */
 
 export type CompetitionStage = "REGULAR_SEASON" | "PRESEASON" | "PLAYOFF";
@@ -70,6 +74,9 @@ export interface TeamStatLine {
   shootoutLosses: number;
   goalsFor: number;
   goalsAgainst: number;
+  /** Goals scored in play (periods only) — goalsFor without the shootout winner's +1. */
+  regulationGoalsFor: number;
+  regulationGoalsAgainst: number;
   /** Regular season only (null for preseason/playoff). */
   points: number | null;
   /** null unless every game in scope records shots / has a published protocol. */
@@ -129,6 +136,8 @@ export function aggregateStatistics(
         shootoutLosses: 0,
         goalsFor: 0,
         goalsAgainst: 0,
+        regulationGoalsFor: 0,
+        regulationGoalsAgainst: 0,
         points: stage === "REGULAR_SEASON" ? 0 : null,
         shotsFor: shotsComplete ? 0 : null,
         shotsAgainst: shotsComplete ? 0 : null,
@@ -160,6 +169,13 @@ export function aggregateStatistics(
     away.goalsFor += game.awayScore;
     away.goalsAgainst += game.homeScore;
     const [winner, loser] = game.homeScore > game.awayScore ? [home, away] : [away, home];
+    const shootoutBonus = game.decidedBy === "SHOOTOUT" ? 1 : 0;
+    const homeInPlay = game.homeScore - (winner === home ? shootoutBonus : 0);
+    const awayInPlay = game.awayScore - (winner === away ? shootoutBonus : 0);
+    home.regulationGoalsFor += homeInPlay;
+    home.regulationGoalsAgainst += awayInPlay;
+    away.regulationGoalsFor += awayInPlay;
+    away.regulationGoalsAgainst += homeInPlay;
     if (game.decidedBy === "SHOOTOUT") {
       winner.shootoutWins++;
       loser.shootoutLosses++;
@@ -216,6 +232,47 @@ export function aggregateStatistics(
     gamesWithVerifiedLineup: withLineup.length,
     players,
     teams,
+  };
+}
+
+export interface TeamShotMetrics {
+  shotsOnGoal: number;
+  shotsAgainst: number;
+  /** Goals on shots (no shootout bonus) — the basis of every ratio below. */
+  goalsFor: number;
+  goalsAgainst: number;
+  /** Team saves = shots against − goals against. */
+  saves: number;
+  /** saves / shots against, 0–1; null when there were no shots against. */
+  savePercentage: number | null;
+  /** goals / shots on goal, 0–1; null when there were no shots on goal. */
+  shootingPercentage: number | null;
+  shotDifferential: number;
+  /** null when not every game in scope has a published protocol. */
+  penaltyMinutes: number | null;
+}
+
+/**
+ * Team shooting and shot-stopping from a season line. Null when shots aren't recorded for every
+ * game in scope, or when the recorded figures are inconsistent (more goals than shots) — a wrong
+ * number is never shown. Ratios are fractions (0.7333…), rounding is the caller's.
+ */
+export function teamShotMetrics(line: TeamStatLine): TeamShotMetrics | null {
+  if (line.gamesPlayed === 0 || line.shotsFor === null || line.shotsAgainst === null) return null;
+  const goalsFor = line.regulationGoalsFor;
+  const goalsAgainst = line.regulationGoalsAgainst;
+  if (goalsFor > line.shotsFor || goalsAgainst > line.shotsAgainst) return null;
+  const saves = line.shotsAgainst - goalsAgainst;
+  return {
+    shotsOnGoal: line.shotsFor,
+    shotsAgainst: line.shotsAgainst,
+    goalsFor,
+    goalsAgainst,
+    saves,
+    savePercentage: line.shotsAgainst > 0 ? saves / line.shotsAgainst : null,
+    shootingPercentage: line.shotsFor > 0 ? goalsFor / line.shotsFor : null,
+    shotDifferential: line.shotsFor - line.shotsAgainst,
+    penaltyMinutes: line.penaltyMinutes,
   };
 }
 

@@ -25,12 +25,35 @@ statistics; preseason statistics are computed separately by the same engine.
 - `matchNumber` is the league's official number, `null` until the league confirms the numbering.
   Reconciliation moves a superseded number into `legacyMatchNumber` (historical reference) and
   releases `matchNumber`, so a future official numbering can't collide.
-- The seed (`prisma/seed.ts`) holds **only the confirmed calendar** and never deletes a game. A
-  confirmed fixture is matched to an existing row by stage + teams + Asia/Baku date (keeping its
-  id). The seed also gives every league team a standings row.
+- The seed (`prisma/seed.ts`) holds **only the confirmed calendar** and never deletes a game. The
+  calendar itself is reviewed data in `packages/database/src/season-calendar.ts` (shared with the
+  web app and the tests) and is validated before the seed writes anything: real dates, Baku
+  offsets, no team twice on a date, no duplicate fixture key, nothing in a break, and a balanced
+  round robin (every ordered pairing exactly `meetingsPerVenue` times). A confirmed fixture is
+  matched to an existing row by `fixtureKey`, else by stage + teams + Asia/Baku date (keeping its
+  id; `VOIDED` rows are never adopted). The seed also gives every league team a standings row.
+- **Date-confirmed, time-TBA fixtures** (no schema change): `startTime` = 12:00 UTC of the league
+  date (16:00 Baku — the same calendar day), `startTimeConfirmed = false`; pages show the date with
+  "Time TBA". A re-run never downgrades a time confirmed since (same league date). Because
+  `match:import` resolves a protocol's game by exact start time, add the confirmed `start` to the
+  calendar entry and re-run the seed **before** importing that game's protocol.
+- **Calendar qualifications** live with the calendar (`breaks`, `qualifications`) and are shown,
+  not stored per row: the web app labels each not-yet-played fixture in a qualified window
+  (`GameDTO.dateQualification`) and the schedule shows the regular-season range (derived from the
+  confirmed fixtures), the breaks and the qualification notes.
 - Existing databases are reconciled by `calendar:reconcile` with a reviewed file whose every entry
   asserts the row's identity (stage, number, Baku date, teams) — see
   `packages/database/src/matches/data/2026-27-calendar-001.json`.
+
+**2026-27 (Production QA Patch 1, 2026-12-03):** the league supplied the complete regular-season
+calendar — 24 games, 2026-12-01 … 2027-03-30, each ordered pairing twice (6 home / 6 away per
+team), winter break 2026-12-18 … 2027-01-18 inclusive, March dates subject to holiday confirmation.
+At release approval the league confirmed 21:45 Asia/Baku for all 24 games and the Heydar Aliyev
+Sports and Concert Complex as the venue; match numbers remain unconfirmed. The 23 future fixtures are
+exactly the former `UNCONFIRMED` rows #14–#36 (same pairings and dates), which the seed adopts and
+confirms; a fresh database gets them created. `seasons.startDate` is the regular-season start
+(2026-12-01); `seasons.endDate` (2027-04-06) is a required placeholder, **not** a confirmed season
+end — more games and the playoff dates will be announced — and is never shown.
 
 **2026-27 (AZHL-003):** the regular championship started on 2026-12-01 (QARTAL–ULDUZ, 21:45
 Asia/Baku). The superseded calendar's matches #1–#12 (2026-10-20 … 11-26) are `VOIDED` — not
@@ -93,6 +116,13 @@ the next request.
   pages show "—" with an explanation.
 - **Team lines:** GP, regulation W/L, shootout W/L, GF/GA, points (regular season only, via the
   regulation's `POINTS`), shots and PIM (only when every game in scope records them).
+- **Team shots and saves** (`teamShotMetrics`, Production QA Patch 1): protocol `shots` are shots
+  on goal (confirmed by the league operator). Shots on goal / against, goals on shots (GF/GA
+  without the shootout winner's +1), team saves = SA − GA, shot-stopping % = saves / SA, shooting %
+  = GF / SOG, shot differential, PIM. Weighted season totals, never averages of per-game
+  percentages; a zero denominator gives null ("—"), incomplete shots or impossible figures
+  (goals > shots) give no metrics at all. Team figures only — nothing is attributed to a
+  goaltender without verified goalie participation and shot attribution.
 - Web: `statistics.service.ts` attaches each player's regular-season line to roster DTOs
   (`seasonStats`); a player whose team hasn't played gets null (not a zero line). Goaltender lines
   need saves/goals-against per goaltender, which protocols don't record — still "not available".

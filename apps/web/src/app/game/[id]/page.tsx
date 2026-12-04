@@ -81,6 +81,12 @@ export default async function GameCenterPage({ params }: { params: Promise<{ id:
           )}
           <GameDate iso={game.startTime} /> &middot;{" "}
           <GameTime iso={game.startTime} confirmed={game.startTimeConfirmed} />
+          {game.dateQualification === "HOLIDAY_CONFIRMATION" && (
+            <>
+              {" "}
+              &middot; <T k="game.dateSubjectToConfirmation" />
+            </>
+          )}
         </span>
       </div>
 

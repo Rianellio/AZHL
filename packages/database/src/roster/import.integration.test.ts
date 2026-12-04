@@ -83,7 +83,9 @@ describe.skipIf(!hasTestDatabase)("roster import (PostgreSQL)", () => {
     db = await createTestDatabase("import");
     await ensureTestTarget(db.prisma);
     // Make unrelated data realistic: a finished game with a confirmed time and a news article.
-    const game = await db.prisma.game.findFirstOrThrow({ where: { calendarStatus: "CONFIRMED" } });
+    const game = await db.prisma.game.findUniqueOrThrow({
+      where: { fixtureKey: "2026-27:REGULAR_SEASON:2026-12-01:QAR-ULD" },
+    });
     // A legacy final (no protocol): result + standings in one transaction (AZHL-003-R2 triggers).
     await recordLegacyResult(db.prisma, game.id, {
       status: "FINAL",

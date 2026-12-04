@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { TeamSummaryDTO } from "@azhl/types";
 import { TEAM_LOGO_SRC } from "@/lib/team-logos";
 import { useTranslation } from "@/lib/i18n/use-translation";
+import { formatSeasonLabel } from "@/lib/season";
 import type { TranslationKey } from "@/lib/i18n/dictionaries";
 import { TeamLogo } from "./team-logo";
 
@@ -153,7 +154,7 @@ export function TeamsSubtitle({
   const clubs = t(PLURAL_KEYS[new Intl.PluralRules(intlTag).select(count)] ?? "teams.clubs.other", {
     n: count,
   });
-  const season = seasonLabel ? t("teams.season", { label: seasonLabel.replace("-", "/") }) : null;
+  const season = seasonLabel ? t("teams.season", { label: formatSeasonLabel(seasonLabel) }) : null;
   return (
     <p className="text-foreground-secondary text-lg">
       {clubs}

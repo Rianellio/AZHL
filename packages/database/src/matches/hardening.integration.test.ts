@@ -49,9 +49,29 @@ const rawProtocol = () =>
   JSON.parse(
     readFileSync(path.join(DATA, "protocols", "2026-27-reg-qar-uld-20261201-v1.json"), "utf8"),
   ) as Record<string, any>;
-const EXPECTED = JSON.parse(
-  readFileSync(path.join(DATA, "expected", "2026-27-regular-season.expected.json"), "utf8"),
-) as ExpectedResults;
+// The rehearsal replays only the 2026-12-01 opener, so it pins the opener's hand-written values
+// (expected/2026-27-regular-season.expected.json grows with every published game).
+const EXPECTED: ExpectedResults = {
+  standings: {
+    QAR: { gp: 1, w: 1, l: 0, sow: 0, sol: 0, pts: 2, gf: 5, ga: 4 },
+    ULD: { gp: 1, w: 0, l: 1, sow: 0, sol: 0, pts: 0, gf: 4, ga: 5 },
+    GAL: { gp: 0, w: 0, l: 0, sow: 0, sol: 0, pts: 0, gf: 0, ga: 0 },
+    BUT: { gp: 0, w: 0, l: 0, sow: 0, sol: 0, pts: 0, gf: 0, ga: 0 },
+  },
+  scoring: {
+    "azhl-p0002": [0, 4, 4],
+    "azhl-p0015": [1, 3, 4],
+    "azhl-p0004": [2, 1, 3],
+    "azhl-p0005": [1, 1, 2],
+    "azhl-p0014": [2, 0, 2],
+    "azhl-p0007": [1, 0, 1],
+    "azhl-p0001": [1, 0, 1],
+    "azhl-p0020": [1, 0, 1],
+    "azhl-p0006": [0, 1, 1],
+    "azhl-p0003": [0, 1, 1],
+  },
+  totals: { goals: 9, assists: 11, points: 20, penalties: 1, penaltyMinutes: 2, powerPlayGoals: 1 },
+};
 const corrected = (version: string, edit: (raw: Record<string, any>) => void) => {
   const raw = rawProtocol();
   raw.version = version;
@@ -213,7 +233,7 @@ describe.skipIf(!hasTestDatabase)(
         target: TEST_TARGET,
         planChecksum: plan.planChecksum,
       });
-      // Today's seed (owner) adopts the confirmed opener.
+      // Today's seed (owner) adopts the confirmed opener and the 23 future fixtures.
       seed(db.url);
       await importReviewed(op, V2);
       await setPublicationState(op, {
@@ -227,7 +247,7 @@ describe.skipIf(!hasTestDatabase)(
         await owner().game.count({
           where: { calendarStatus: "CONFIRMED", fixtureKey: { not: null } },
         }),
-      ).toBe(1);
+      ).toBe(24);
       // Protocol import + publication.
       await importAs(op, parseProtocol(rawProtocol()));
       await publishAs(op, parseProtocol(rawProtocol()));
@@ -359,7 +379,11 @@ describe.skipIf(!hasTestDatabase)(
       await importReviewed(owner());
       await importReviewed(owner(), V2);
       seasonId = await seasonOf(owner());
-      gameId = (await owner().game.findFirstOrThrow({ where: { calendarStatus: "CONFIRMED" } })).id;
+      gameId = (
+        await owner().game.findUniqueOrThrow({
+          where: { fixtureKey: "2026-27:REGULAR_SEASON:2026-12-01:QAR-ULD" },
+        })
+      ).id;
       await importAs(owner(), parseProtocol(rawProtocol()));
       draftId = (await owner().gameProtocol.findFirstOrThrow()).id;
     });
@@ -664,14 +688,14 @@ describe.skipIf(!hasTestDatabase)(
       const codes = await Promise.all([run(), run(), run()]);
       expect(codes).toEqual([0, 0, 0]);
       const games = await owner().game.findMany({ where: { fixtureKey: { not: null } } });
-      expect(games).toHaveLength(1);
-      expect(games[0]).toMatchObject({
+      expect(games).toHaveLength(24);
+      expect(games.find((g) => g.status === "FINAL")).toMatchObject({
         status: "FINAL",
         homeScore: 5,
         awayScore: 4,
         fixtureKey: "2026-27:REGULAR_SEASON:2026-12-01:QAR-ULD",
       });
-      expect(await owner().game.count()).toBe(1);
+      expect(await owner().game.count()).toBe(24);
     });
 
     it("a seed racing a publication serializes on the match lock and leaves a consistent record", async () => {

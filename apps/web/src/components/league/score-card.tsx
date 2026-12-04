@@ -47,6 +47,11 @@ export function ScoreCard({ game }: { game: GameDTO }) {
             <TeamRow team={game.awayTeam} score={game.awayScore} />
             <TeamRow team={game.homeTeam} score={game.homeScore} />
           </div>
+          {game.dateQualification === "HOLIDAY_CONFIRMATION" && (
+            <p className="text-foreground-tertiary text-xs">
+              {t("game.dateSubjectToConfirmation")}
+            </p>
+          )}
         </CardContent>
       </Card>
     </Link>

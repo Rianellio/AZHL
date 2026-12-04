@@ -110,7 +110,11 @@ describe.skipIf(!hasTestDatabase)("AZHL-003 match protocols (PostgreSQL)", () =>
     await importReviewed(prisma());
     await importReviewed(prisma(), V2);
     seasonId = (await prisma().season.findFirstOrThrow()).id;
-    gameId = (await prisma().game.findFirstOrThrow({ where: { calendarStatus: "CONFIRMED" } })).id;
+    gameId = (
+      await prisma().game.findUniqueOrThrow({
+        where: { fixtureKey: "2026-27:REGULAR_SEASON:2026-12-01:QAR-ULD" },
+      })
+    ).id;
     ids = new Map(
       (await prisma().player.findMany({ where: { importKey: { not: null } } })).map((p) => [
         p.importKey!,
@@ -120,10 +124,14 @@ describe.skipIf(!hasTestDatabase)("AZHL-003 match protocols (PostgreSQL)", () =>
   });
   afterAll(async () => db?.drop());
 
-  it("seeds only the confirmed calendar: the 2026-12-01 21:45 Baku opener, numbering unconfirmed", async () => {
-    const games = await prisma().game.findMany({ include: { homeTeam: true, awayTeam: true } });
-    expect(games).toHaveLength(1);
+  it("seeds the confirmed 24-game calendar: every game at 21:45 Baku, one venue, no numbers", async () => {
+    const games = await prisma().game.findMany({
+      include: { homeTeam: true, awayTeam: true },
+      orderBy: { startTime: "asc" },
+    });
+    expect(games).toHaveLength(24);
     expect(games[0]).toMatchObject({
+      id: gameId,
       stage: "REGULAR_SEASON",
       status: "SCHEDULED",
       calendarStatus: "CONFIRMED",
@@ -135,8 +143,38 @@ describe.skipIf(!hasTestDatabase)("AZHL-003 match protocols (PostgreSQL)", () =>
       "QAR",
       "ULD",
     ]);
-    seed(db.url); // re-running adopts the same row — never a duplicate, never a delete
-    expect(await prisma().game.findMany({ select: { id: true } })).toEqual([{ id: gameId }]);
+    // The league confirmed 21:45 Asia/Baku (17:45 UTC) for every game and a single venue.
+    const future = games.slice(1);
+    expect(future.every((g) => g.startTimeConfirmed && g.matchNumber === null)).toBe(true);
+    expect(future.every((g) => g.startTime.toISOString().endsWith("T17:45:00.000Z"))).toBe(true);
+    expect(new Set(games.map((g) => g.venue))).toEqual(
+      new Set(["Heydar Aliyev Sports and Concert Complex"]),
+    );
+    expect(future.every((g) => g.calendarStatus === "CONFIRMED" && g.calendarNote)).toBe(true);
+    expect(
+      future.filter((g) => g.calendarNote!.includes("holiday")).map((g) => g.fixtureKey),
+    ).toHaveLength(6); // the March fixtures
+    expect((await prisma().season.findFirstOrThrow()).startDate).toEqual(
+      new Date("2026-12-01T00:00:00Z"),
+    );
+    const ids = games.map((g) => g.id).sort();
+    seed(db.url); // re-running adopts the same rows — never a duplicate, never a delete
+    expect(
+      (await prisma().game.findMany({ select: { id: true } })).map((g) => g.id).sort(),
+    ).toEqual(ids);
+  });
+
+  it("a seed re-run restores the official face-off when a row's time drifted", async () => {
+    const key = "2026-27:REGULAR_SEASON:2026-12-08:QAR-BUT";
+    await prisma().game.update({
+      where: { fixtureKey: key },
+      data: { startTime: new Date("2026-12-08T12:00:00Z"), startTimeConfirmed: false },
+    });
+    seed(db.url);
+    expect(await prisma().game.findUniqueOrThrow({ where: { fixtureKey: key } })).toMatchObject({
+      startTime: new Date("2026-12-08T17:45:00Z"),
+      startTimeConfirmed: true,
+    });
   });
 
   it("a dry-run writes nothing; a reviewed import creates one DRAFT revision that changes nothing public", async () => {
@@ -781,11 +819,22 @@ describe.skipIf(!hasTestDatabase)("AZHL-003 real calendar reconciliation (Postgr
     expect(games.filter((g) => g.stage === "PRESEASON")).toEqual([]); // nothing converted to friendlies
   });
 
-  it("the AZHL-003 seed then adopts the confirmed opener instead of duplicating it", async () => {
-    const before = await prisma().game.count();
+  it("the seed then adopts the opener and confirms #14–#36 on their own rows, never a voided one", async () => {
+    const before = await prisma().game.findMany({ orderBy: { id: "asc" } });
     seed(db.url);
-    expect(await prisma().game.count()).toBe(before);
-    expect(await prisma().game.count({ where: { calendarStatus: "CONFIRMED" } })).toBe(1);
+    const after = await prisma().game.findMany({ orderBy: { legacyMatchNumber: "asc" } });
+    expect(after.map((g) => g.id).sort()).toEqual(before.map((g) => g.id));
+    const by = (status: string) =>
+      after.filter((g) => g.calendarStatus === status).map((g) => g.legacyMatchNumber);
+    expect(by("CONFIRMED")).toEqual(Array.from({ length: 24 }, (_, i) => 13 + i));
+    expect(by("VOIDED")).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(by("UNCONFIRMED")).toEqual([]);
+    expect(after.filter((g) => g.fixtureKey !== null)).toHaveLength(24);
+    const confirmed = after.filter((g) => g.calendarStatus === "CONFIRMED");
+    expect(confirmed.every((g) => g.startTimeConfirmed)).toBe(true);
+    expect(confirmed.every((g) => g.startTime.toISOString().endsWith("T17:45:00.000Z"))).toBe(true);
+    // The superseded "hidden until confirmed" notes are replaced; the opener keeps its record.
+    expect(confirmed.filter((g) => g.calendarNote!.includes("21:45 Asia/Baku"))).toHaveLength(24);
     expect(
       (
         await prisma().$transaction((tx) =>

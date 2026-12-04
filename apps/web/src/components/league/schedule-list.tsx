@@ -20,9 +20,12 @@ const TABS: { key: TabKey; labelKey: TranslationKey }[] = [
 export function ScheduleList({
   games,
   initialTeamSlug,
+  breaks = [],
 }: {
   games: GameDTO[];
   initialTeamSlug?: string | undefined;
+  /** League breaks (inclusive YYYY-MM-DD ranges) — labels the calendar's empty months. */
+  breaks?: readonly { from: string; to: string }[];
 }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<TabKey>("upcoming");
@@ -121,7 +124,7 @@ export function ScheduleList({
         {tab === "completed" && (
           <GameGrid games={completed} emptyMessageKey="schedule.noCompleted" />
         )}
-        {tab === "calendar" && <ScheduleCalendar games={filtered} />}
+        {tab === "calendar" && <ScheduleCalendar games={filtered} breaks={breaks} />}
       </div>
     </div>
   );

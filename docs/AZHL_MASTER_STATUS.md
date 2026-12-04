@@ -5,21 +5,87 @@ which official data has been reconciled, what is blocked on an operator decision
 before production. [PROJECT_STATE.md](./PROJECT_STATE.md) is the product/phase snapshot; this page
 is the data and rollout one. It never contains passwords, tokens or connection strings.
 
-_Last verified against the repository and the local database: 2026-12-03 (AZHL-003-R3 release patch)._
+_Last verified against the repository and the local database: 2026-12-03 (AZHL-003-R3 release patch).
+Neon production verified 2026-12-03 (bootstrap, identities, public data replay — see below)._
 
 ---
 
 ## Infrastructure ownership
 
-| Component                                  | State                                                                                                                                   |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| GitHub repository `alt-f6/AZHL` (public)   | Canonical; branch heads verified. The local clone's `origin` URL still names the previous owner (GitHub redirects) — update it locally. |
-| Domain `azhlofficial.com`                  | Transferred.                                                                                                                            |
-| Cloudflare DNS                             | Transferred and verified. Unchanged.                                                                                                    |
-| Cloudflare R2 bucket `azhl-portraits-prod` | Holds the 27 approved portraits (AZHL-004). Unchanged.                                                                                  |
-| Neon PostgreSQL 18 project                 | Provisioned, **not migrated** — no schema, no data.                                                                                     |
-| Vercel deployment                          | Pending. Nothing deployed.                                                                                                              |
-| Legacy production website                  | Operational and untouched.                                                                                                              |
+| Component                                  | State                                                                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| GitHub repository `alt-f6/AZHL` (public)   | Canonical; branch heads verified. The local clone's `origin` URL still names the previous owner (GitHub redirects) — update it locally.    |
+| Domain `azhlofficial.com`                  | Transferred.                                                                                                                               |
+| Cloudflare DNS                             | Transferred and verified. Unchanged.                                                                                                       |
+| Cloudflare R2 bucket `azhl-portraits-prod` | Holds the 27 approved portraits (AZHL-004). Unchanged.                                                                                     |
+| Neon PostgreSQL 18 project                 | Migrated, seeded, identities + grants applied, public 2026-27 data replayed and verified (see [Neon production](#neon-production-status)). |
+| Vercel deployment                          | Pending. Nothing deployed.                                                                                                                 |
+| Legacy production website                  | Operational and untouched.                                                                                                                 |
+
+## Neon production status
+
+Project `azhl-production`, branch `production`, Frankfurt (eu-central-1), PostgreSQL **18.7**,
+deployment target **`azhl-production`**. Verified 2026-12-03, server-side (project/endpoint id,
+database, role, version) before every write phase. Endpoint hosts and credentials are deliberately
+not recorded here.
+
+| Step (runbook)                                                   | Result                                                                                                                                                                     |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Owner: `prisma:deploy` (azhl-003 §7)                             | 8/8 migrations applied on an empty schema; none failed or rolled back                                                                                                      |
+| Owner: `db:seed`                                                 | 1 league, 1 season, 4 teams, 4 standings rows, 1 CONFIRMED fixture; 0 players                                                                                              |
+| Owner: logins `azhl_operator`, `azhl_web` (SQL `CREATE ROLE`)    | LOGIN only — no superuser/createrole/createdb/replication/bypassrls, NOINHERIT, **no role memberships** (not in `neon_superuser`); SCRAM-SHA-256; random 256-bit passwords |
+| Owner: `roster-role-grants.sql` (azhl-001 §12), unmodified file  | applied in one transaction, `ON_ERROR_STOP`                                                                                                                                |
+| Operator: `roster:target --set azhl-production --current none`   | stamped                                                                                                                                                                    |
+| Effective privileges with the real logins                        | **92/92** checks pass (web via the pooled endpoint, operator direct; statements mirror `hardening.integration.test.ts`)                                                    |
+| Operator: roster v1 → v2 → `2026-27-numbers-001`                 | plans `96dd7a523f640d82` / `633424daaf5ae52d` / `993c8c07503789e2` reviewed and applied; 0 conflicts, 0 legacy rows                                                        |
+| Operator: `roster:import --verify` → publish                     | OK (55 memberships, approved operation #3) → **PUBLISHED**                                                                                                                 |
+| Operator: Dec 1 protocol import → publish                        | plans `4552ea4a4af70bd2` / `70137b27ba0c95e0`; revision 1 PUBLISHED                                                                                                        |
+| Operator: `match:verify --expected …` / `roster:import --verify` | OK / OK                                                                                                                                                                    |
+
+Privilege checks (real statements, every mutation `WHERE false` or rolled back): web reads only
+the league tables, roster memberships/publications, the six public player columns and the
+`public_*` projections; every private player column, `SELECT *` on players, the consent log, audit
+and target tables, base protocol tables and `_prisma_migrations` are denied, as are all writes,
+DDL, `TRUNCATE` and the publication functions. The operator cannot update protocol state, game
+results/status/`protocolManaged`, events, or delete/truncate games, protocols, standings, players,
+operation or consent logs; cannot disable triggers, set `session_replication_role` or create
+objects. Neither login is a member of the other, of the owner or of `neon_superuser`, owns any
+object, or has `CREATE` on the schema or database, or `TRUNCATE`/`TRIGGER`/`REFERENCES` anywhere.
+
+| Count (production)                                    | Value                                                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------------------- |
+| Players (all / ACTIVE / without import key)           | 55 / 55 / 0                                                               |
+| Roster memberships / confirmed / provisional numbers  | 55 / 47 / 8                                                               |
+| Teams / games                                         | 4 / 1 (CONFIRMED, REGULAR_SEASON, FINAL)                                  |
+| 2026-12-01 QAR–ULD                                    | 5–4 regulation, periods 2–2 / 3–1 / 0–1, shots 29–15                      |
+| Goals / assists / points / penalties (PIM) / PP goals | 9 / 11 / 20 / 1 (2) / 1 — read through the web login's public projections |
+| Standings                                             | QAR 1 GP 2 pts (5–4), ULD 1 GP 0 pts, GAL/BUT 0 GP                        |
+| Roster operations / match operations                  | 3 / 2                                                                     |
+| Measurements, consents, birth data                    | **0** — private metadata not imported                                     |
+
+**Why 55 players, not 118:** the local database's 118 rows include 63 archived pre-registry
+legacy/demo records (118 all / 55 ACTIVE). A fresh database receives only the 55 manifest identities, and
+the obsolete 35-fixture calendar never existed there; `calendar:reconcile` was not needed.
+
+**Credentials:** generated locally, never printed or written to the repository; the operator
+(direct) and web (pooled) URLs are stored DPAPI-encrypted (current Windows user only) on the
+operator workstation, with a loader that sets `DATABASE_URL` for one shell session. The owner URL
+stays only in the operator's shell environment. Neon accepts plaintext `PASSWORD` only (a
+pre-hashed SCRAM verifier is refused by its control plane); it is sent over TLS.
+
+**Backup & recovery:**
+
+- Logical backup taken after the replay (`pg_dump -Fc`, SHA-256 recorded) in the operator backup
+  directory outside the repository; restored into an isolated local PostgreSQL 18 cluster,
+  re-stamped `azhl-restore-rehearsal` (runbook §2): `roster:import --verify` OK,
+  `match:verify --expected` OK; players / memberships / confirmed / migrations / triggers /
+  published protocols identical to production (55 / 55 / 47 / 8 / 22 / 1).
+- **Neon dumps are not directly restorable to vanilla PostgreSQL:** they carry Neon-only column
+  options (`SET (pg_attver=…)`, 215 statements). Restore to vanilla PostgreSQL via
+  `pg_restore -f` + removing those statements; restoring into a Neon branch needs no change.
+- **Not yet verified (console required):** the project's history window (instant-restore
+  retention) and a restore into an isolated Neon branch. Private measurements stay unimported
+  until both are confirmed.
 
 ## Local database status
 
@@ -68,6 +134,16 @@ Applied with the reviewed file `2026-27-calendar-001` (nothing deleted, every id
 - superseded numbers kept in `legacyMatchNumber`; official numbering unconfirmed (`matchNumber`
   null). The seed now contains only the confirmed fixture.
 
+**Production QA Patch 1 (2026-12-03, local only):** the league supplied the full 24-game
+regular season (2026-12-01 … 2027-03-30, winter break 2026-12-18 … 2027-01-18, March subject to
+holiday confirmation; every game 21:45 Asia/Baku at the Heydar Aliyev Sports and Concert Complex,
+confirmed at release approval; no match numbers). The calendar is reviewed data
+in `packages/database/src/season-calendar.ts`, validated (balanced round robin) before the seed
+writes. Local DB after `prisma:seed`: #14–#36 adopted on their own rows → **CONFIRMED**, 21:45 Baku
+(`startTimeConfirmed=true`), `fixtureKey` set; #1–#12 still VOIDED; 36 rows, none
+created or deleted; season `startDate` 2026-12-01; opener result and standings byte-identical;
+`match:verify --expected` OK. Backup: `AZHL-Backups/pre-qa-patch-1-*.dump`. Neon: not applied.
+
 ## Match data import status
 
 **2026-12-01 QARTAL 5–4 ULDUZ — imported and published (regular season).** Protocol
@@ -88,13 +164,13 @@ The six preseason friendly protocols await official source material.
 
 | #   | Item                                                                                                                                                                         | Needed                                               |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| D1  | Championship calendar after 2026-12-01 and total games                                                                                                                       | Official calendar (23 rows wait as UNCONFIRMED)      |
+| D1  | ~~Championship calendar after 2026-12-01~~ — supplied in QA Patch 1 (24 games); face-off times still unannounced                                                             | Times as announced; March holiday confirmation       |
 | D2  | Six preseason friendlies                                                                                                                                                     | Dates and official protocols                         |
 | D3  | Official match numbering                                                                                                                                                     | Confirmation (the opener has no number)              |
 | D4  | Measurement publication                                                                                                                                                      | Recorded consent + dates of birth (minors: guardian) |
 | D5  | Lineups / goalie data for games played and goalie statistics                                                                                                                 | Official lineups and goalie protocol data            |
 | D6  | Final lottery tiebreaker: no way to record the league's draw (alphabetical fallback); shootout specifics and friendly decision rules not re-verified (regulation PDF hidden) | League regulation confirmation                       |
-| D7  | Season record `startDate` is still 2026-10-20 (it now spans the preseason, whose dates are unknown)                                                                          | Confirm the season dates                             |
+| D7  | `startDate` now 2026-12-01 (QA Patch 1); `endDate` 2027-04-06 is a placeholder, NOT the season end — more games and playoff dates to be announced                            | Confirm playoffs and season end                      |
 | D8  | Guardian consent given while a player was a minor is not re-confirmed automatically at 18                                                                                    | League consent policy                                |
 
 ## AZHL-003-R2 remediation (independent audit: NO-GO → see verdict below)
@@ -169,15 +245,19 @@ below were not re-run for R3 (CI runs them).
 
 1. Review and commit the release file set (above); update the local `origin` URL; green CI on both
    lanes (PostgreSQL 16 + PostgreSQL 18 sequential with the HTTP check).
-2. Neon, three identities (runbook azhl-003 §7): owner (direct) runs `prisma:deploy` (8 migrations),
-   the seed and the grant script; operator (direct) runs every reviewed CLI; the pooled web login is
-   the only URL the hosting platform ever sees. Verify effective grants with the hardening tests'
-   statements, backup retention and restore into an isolated branch before loading private data.
-3. Replay as operator: roster v1 → v2 → `2026-27-numbers-001` → verify → publish; Dec 1 protocol
-   import → publish → `match:verify --expected …`; measurements from a private file outside the repo.
-4. Vercel project root `apps/web`, Production-only env vars, protected previews, read-only R2
-   runtime key, firewall rule for `/portraits/*`, **verify the real R2 bucket policy and
-   revocation behaviour** (only local MinIO was tested), Security Engineer sign-off.
+2. ~~Neon, three identities, grants, effective-privilege verification~~ — **done 2026-12-03**.
+   Still open: confirm the history window (instant-restore retention) in the Neon console and
+   rehearse a restore into an isolated Neon branch (re-stamp it, verify, delete it).
+3. ~~Public replay as operator~~ — **done 2026-12-03** (rosters, numbers, publication, Dec 1
+   protocol, both verifications). Still open, only after step 2's backup checks: measurements from
+   the private file outside the repo (`roster:private-metadata`, dry-run first).
+4. Vercel project root `apps/web`; Production-only env vars: `DATABASE_URL` = the **pooled
+   `azhl_web`** URL (never owner/operator), `NEXT_PUBLIC_SITE_URL`, `PORTRAIT_STORAGE=s3` +
+   `PORTRAIT_S3_ENDPOINT/REGION/BUCKET/ACCESS_KEY_ID/SECRET_ACCESS_KEY` (read-only R2 key); never
+   `ROSTER_PUBLICATION_PREVIEW` on Production; protected previews that do **not** inherit the
+   production database URL; function region near Frankfurt; firewall rule for `/portraits/*`;
+   **verify the real R2 bucket policy and revocation behaviour** (only local MinIO was tested);
+   public-surface probe (azhl-001 §8) against the deployment; Security Engineer sign-off.
 5. DNS cut-over only after the new deployment is verified; keep the legacy target for rollback.
 
 ## Rollback procedure (local)

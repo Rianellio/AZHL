@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/server/db";
 import type { GameDTO, TeamSummaryDTO } from "@azhl/types";
-import type { Game, Team } from "@azhl/database";
+import { calendarDateQualification, type Game, type Team } from "@azhl/database";
+import { getLeagueDateParts } from "@/lib/i18n/format-date";
 
 function toTeamSummary(team: Team): TeamSummaryDTO {
   return {
@@ -19,6 +20,11 @@ function toTeamSummary(team: Team): TeamSummaryDTO {
 
 type GameWithTeams = Game & { homeTeam: Team; awayTeam: Team };
 
+function leagueDate(date: Date): string {
+  const { year, month, day } = getLeagueDateParts(date);
+  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
 export function toGameDTO(game: GameWithTeams): GameDTO {
   return {
     id: game.id,
@@ -26,6 +32,11 @@ export function toGameDTO(game: GameWithTeams): GameDTO {
     status: game.status,
     startTime: game.startTime.toISOString(),
     startTimeConfirmed: game.startTimeConfirmed,
+    // A played game's date is a fact; only fixtures still to come carry the league's qualification.
+    dateQualification:
+      game.status === "FINAL"
+        ? null
+        : calendarDateQualification(game.stage, leagueDate(game.startTime)),
     venue: game.venue,
     homeTeam: toTeamSummary(game.homeTeam),
     awayTeam: toTeamSummary(game.awayTeam),

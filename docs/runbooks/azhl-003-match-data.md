@@ -30,8 +30,9 @@ match:publish …same file… --target <name> --apply --plan <checksum>
 match:verify --target <name>
 ```
 
-A **fresh** database (e.g. Neon) needs no `calendar:reconcile`: the seed creates only the
-confirmed 2026-12-01 fixture. The protocol needs the QARTAL numbers confirmed by roster v2 (the
+A **fresh** database (e.g. Neon) needs no `calendar:reconcile`: the seed creates the confirmed
+calendar (since Production QA Patch 1: all 24 regular-season fixtures; only the 2026-12-01 opener
+has a confirmed time). The protocol needs the QARTAL numbers confirmed by roster v2 (the
 import blocks on any number that isn't the player's confirmed number).
 
 Expected after the Dec 1 protocol: game FINAL 5–4 (regulation), periods 2–2 / 3–1 / 0–1, shots
@@ -43,10 +44,26 @@ Expected after the Dec 1 protocol: game FINAL 5–4 (regulation), periods 2–2 
 Dry-run lists every row with its action and every **untouched** row of the season; review both.
 The plan blocks when an entry's date/teams don't match the row (the file describes a different
 fixture) or when a voided/unconfirmed row has a result or protocol. Re-running an applied version
-is `ALREADY_APPLIED`. To confirm a future fixture: add it to `CONFIRMED_CALENDAR` in
-`prisma/seed.ts` (with its confirmed start time; `matchNumber` only if the league confirmed the
-numbering) and run the seed — an existing `UNCONFIRMED` row with the same teams and Baku date is
-adopted (same id). Never invent dates.
+is `ALREADY_APPLIED`. To confirm a future fixture: add it to the season calendar in
+`packages/database/src/season-calendar.ts` (date + teams; `start` only once the league announces the
+face-off time) and run the seed — the calendar is validated first, and an existing `UNCONFIRMED`
+row with the same teams and Baku date is adopted (same id). Before importing a protocol for a
+time-TBA game, add its confirmed `start` and re-run the seed (`match:import` matches the exact
+start time). Never invent dates, times or match numbers.
+
+**Production QA Patch 1 (2026-12-03) — applying the 24-game calendar.** Owner identity (the seed
+is an owner operation, like `prisma:deploy`):
+
+```bash
+pg_dump … > pre-qa-patch-1.dump                  # backup first
+pnpm --filter @azhl/database prisma:seed          # validates, adopts/creates, never deletes
+match:verify --target <name> --expected src/matches/data/expected/2026-27-regular-season.expected.json
+```
+
+Expected: 24 `CONFIRMED` regular-season fixtures with a `fixtureKey`, all at 21:45 Asia/Baku
+(17:45 UTC, `startTimeConfirmed = true`) at the one confirmed venue; the opener unchanged (FINAL 5–4);
+`seasons.startDate` = 2026-12-01; standings unchanged; `match:verify` OK. Re-running is a no-op.
+Rollback: restore the dump (no other write path is involved).
 
 ## 3. Protocols
 

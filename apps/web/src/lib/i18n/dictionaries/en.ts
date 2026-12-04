@@ -184,15 +184,26 @@ export const en = {
   "schedule.completedGames": "Completed Games",
   "schedule.calendar": "Calendar",
   "schedule.noUpcoming": "No upcoming games scheduled.",
-  "schedule.noCompleted": "No completed games yet — the season hasn't started.",
+  "schedule.noCompleted": "No results published yet.",
   "schedule.gamesOn": "Games on {date}",
   "schedule.previousMonth": "Previous month",
   "schedule.nextMonth": "Next month",
+  "schedule.regularSeason":
+    "Regular season: {from} – {to} · {total} games. Playoff format and dates have not been confirmed.",
+  "schedule.winterBreak": "Winter break: {from} – {to}.",
+  "schedule.holidayNote": "March dates are subject to holiday confirmation.",
+  "schedule.timeNote": "Face-off times not announced yet are shown as “Time TBA”.",
+  "schedule.noGamesInMonth": "No games this month.",
+  "schedule.monthInBreak": "Winter break — no games this month.",
 
   // Standings page
   "standings.title": "Standings",
-  "standings.subtitle":
-    "Sortable by any column. The season hasn't started yet, so every value is zero.",
+  "standings.subtitle": "Regular season {season}. Sortable by any column.",
+  "standings.statusUpcoming":
+    "The regular season starts on {date}. Every team is at zero until the first result is published.",
+  "standings.statusInProgress":
+    "Games played: {played} of {total}. The table updates with every published result.",
+  "standings.statusComplete": "Regular season complete: all {total} games played.",
   "standings.empty": "Standings will appear once the season begins.",
   "standings.colTeam": "Team",
   "standings.colGP": "GP",
@@ -228,10 +239,23 @@ export const en = {
   "stats.emptyPoints":
     "No point leaders yet — no published protocol credits verified player statistics.",
   "stats.emptyGoalies": "No goaltending leaders — verified player statistics aren't tracked yet.",
-  "stats.emptyGoalsFor": "No teams have scored yet — the season hasn't started.",
-  "stats.emptyGoalsAgainst": "No goals against yet — the season hasn't started.",
+  "stats.emptyGoalsFor": "No goals in published results yet.",
+  "stats.emptyGoalsAgainst": "No goals against in published results yet.",
   "stats.emptyPowerPlay": "Power play tracking isn't available yet.",
   "stats.emptyPenaltyKill": "Penalty kill tracking isn't available yet.",
+  "stats.teamShooting": "Team Shots & Saves",
+  "stats.teamShootingNote":
+    "Weighted season totals from published official protocols. Shots are shots on goal. Team saves = shots against − goals against; they are team figures, not attributed to individual goaltenders.",
+  "stats.emptyTeamShooting": "Shot totals appear once every published game records shots on goal.",
+  "stats.colSOG": "SOG",
+  "stats.colSA": "SA",
+  "stats.colSaves": "Saves",
+  "stats.colSavePct": "SV%",
+  "stats.colShootingPct": "SH%",
+  "stats.colShotDiff": "SD",
+  "stats.colPIM": "PIM",
+  "stats.legend":
+    "SOG shots on goal · SA shots against · SV% team shot-stopping · SH% shooting · SD shot differential · PIM penalty minutes",
 
   // News
   "news.title": "News",
@@ -266,6 +290,7 @@ export const en = {
   "game.home": "Home",
   "game.period": "Period",
   "game.timeTba": "Time TBA",
+  "game.dateSubjectToConfirmation": "Date subject to holiday confirmation",
   "game.versus": "vs",
   "game.shootout": "Shootout",
   "game.shootoutAbbr": "SO",
@@ -288,8 +313,12 @@ export const en = {
   "playerDetail.weight": "Weight",
   "playerDetail.heightValue": "{value} cm",
   "playerDetail.weightValue": "{value} kg",
-  "teamDetail.shots": "Shots for / against",
+  "teamDetail.shots": "Shots on goal: for / against",
   "teamDetail.penaltyMinutes": "Penalty minutes",
+  "teamDetail.saves": "Team saves",
+  "teamDetail.savePct": "Shot-stopping %",
+  "teamDetail.shootingPct": "Shooting %",
+  "teamDetail.shotDiff": "Shot differential",
 
   // Game/game-card status labels
   "status.upcoming": "Upcoming",

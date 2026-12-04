@@ -2,6 +2,12 @@ import { PrismaClient } from "@prisma/client";
 import { MATCH_LOCK_KEY } from "../src/matches/types";
 import { leagueCalendarDate } from "../src/roster/private-metadata";
 import { recomputeStandings } from "../src/standings";
+import {
+  SEASON_CALENDAR_2026_27,
+  calendarDateQualification,
+  fixtureKey as calendarFixtureKey,
+  validateSeasonCalendar,
+} from "../src/season-calendar";
 
 const prisma = new PrismaClient();
 
@@ -65,35 +71,29 @@ const LEGACY_DEMO_ARTICLE_SLUGS = [
   "league-announces-showcase-weekend",
 ];
 
-const SEASON = { label: "2026-27", startDate: "2026-10-20", endDate: "2027-04-06" } as const;
+/**
+ * `startDate` is the regular-season start (the championship began on 2026-12-01). `endDate` is a
+ * required placeholder, NOT a confirmed season end (the league will announce more games and the
+ * playoff dates) — the public site never presents it; the regular-season end is the last fixture.
+ */
+const SEASON = { label: "2026-27", startDate: "2026-12-01", endDate: "2027-04-06" } as const;
 
 /**
- * The league's CONFIRMED calendar (AZHL-003) — only fixtures whose date the league has confirmed.
- * The regular championship started on 2026-12-01; the rest of the championship calendar and the
- * total number of games are not confirmed yet, so they are not listed here (never invented). The
- * six preseason friendlies are added with their protocols once official sources are supplied.
- * Rows of the superseded October 2026 – March 2027 calendar are reconciled explicitly by
- * `calendar:reconcile` (see docs/runbooks/azhl-003-match-data.md) — the seed never deletes a game.
- * `matchNumber: null` = the league has not confirmed the official numbering.
+ * The league's CONFIRMED calendar — the official 24-game regular season (Production QA Patch 1,
+ * packages/database/src/season-calendar.ts), validated before anything is written. Every game's
+ * face-off (21:45 Asia/Baku) and venue are confirmed. A fixture without a confirmed time would be
+ * stored at 12:00 UTC of its league date with `startTimeConfirmed = false`, and a re-run never
+ * downgrades a time confirmed since.
+ * Rows of the superseded October 2026 – March 2027 calendar that match a fixture (same pairing on
+ * the same league date) are adopted with their id; VOIDED rows are never adopted. Nothing is
+ * deleted, and official match numbers stay null (not confirmed).
  */
-type ConfirmedFixture = {
-  stage: "REGULAR_SEASON" | "PRESEASON" | "PLAYOFF";
-  /** Confirmed face-off, ISO with the Asia/Baku offset. */
-  start: string;
-  home: string;
-  away: string;
-  matchNumber: number | null;
-};
+const CALENDAR = SEASON_CALENDAR_2026_27;
 
-const CONFIRMED_CALENDAR: readonly ConfirmedFixture[] = [
-  {
-    stage: "REGULAR_SEASON",
-    start: "2026-12-01T21:45:00+04:00",
-    home: "QARTAL",
-    away: "ULDUZ",
-    matchNumber: null,
-  },
-];
+/** Every note this seed writes starts with this — so a later seed may refresh its own notes. */
+const NOTE_PREFIX = "Official regular-season calendar supplied by the league operator";
+const CONFIRMED_NOTE = `${NOTE_PREFIX} (Production QA Patch 1, 2026-12-03): face-off 21:45 Asia/Baku; official match number not confirmed.`;
+const HOLIDAY_NOTE = `${NOTE_PREFIX} (Production QA Patch 1, 2026-12-03): face-off 21:45 Asia/Baku; March dates are subject to holiday confirmation; official match number not confirmed.`;
 
 /**
  * Bootstrap only: league, season, teams, fixtures, standings. Players are deliberately NOT seeded
@@ -143,26 +143,38 @@ async function main() {
     teams.push(team);
   }
 
-  const teamByName = new Map(teams.map((team) => [team.name.toUpperCase(), team]));
+  const problems = validateSeasonCalendar(CALENDAR);
+  if (CALENDAR.season !== season.label)
+    problems.push(`calendar is for ${CALENDAR.season}, the current season is ${season.label}`);
+  if (problems.length > 0)
+    throw new Error(`The ${CALENDAR.season} calendar is invalid: ${problems.join("; ")}`);
+
+  const teamByAbbreviation = new Map(teams.map((team) => [team.abbreviation, team]));
   // One transaction under the match advisory lock (shared with calendar:reconcile and protocol
   // publication), so concurrent seeds and match operations serialize; each fixture has a stable
   // unique key, so even an uncooperative concurrent writer can't create a duplicate.
   await prisma.$transaction(
     async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${MATCH_LOCK_KEY})`;
-      for (const fixture of CONFIRMED_CALENDAR) {
-        const home = teamByName.get(fixture.home);
-        const away = teamByName.get(fixture.away);
+      for (const fixture of CALENDAR.fixtures) {
+        const home = teamByAbbreviation.get(fixture.home);
+        const away = teamByAbbreviation.get(fixture.away);
         if (!home || !away)
           throw new Error(
-            `Calendar fixture ${fixture.start}: unknown team ${fixture.home} or ${fixture.away}.`,
+            `Calendar fixture ${fixture.date}: unknown team ${fixture.home} or ${fixture.away}.`,
           );
-        const startTime = new Date(fixture.start);
-        const date = leagueCalendarDate(startTime);
-        const fixtureKey = `${season.label}:${fixture.stage}:${date}:${home.abbreviation}-${away.abbreviation}`;
+        const date = fixture.date;
+        const fixtureKey = calendarFixtureKey(season.label, fixture);
         // The keyed row; otherwise the same pairing on the same league date (adopted with its id
         // and every reference to it, whatever its previous time, number or status).
-        let existing = await tx.game.findUnique({ where: { fixtureKey }, select: { id: true } });
+        const columns = {
+          id: true,
+          startTime: true,
+          startTimeConfirmed: true,
+          calendarStatus: true,
+          calendarNote: true,
+        };
+        let existing = await tx.game.findUnique({ where: { fixtureKey }, select: columns });
         if (!existing) {
           const candidates = (
             await tx.game.findMany({
@@ -174,33 +186,56 @@ async function main() {
                 calendarStatus: { not: "VOIDED" },
                 fixtureKey: null,
               },
-              select: { id: true, startTime: true },
+              select: columns,
             })
           ).filter((game) => leagueCalendarDate(game.startTime) === date);
           if (candidates.length > 1)
             throw new Error(
-              `Calendar fixture ${fixture.start}: ${candidates.length} existing rows match.`,
+              `Calendar fixture ${fixtureKey}: ${candidates.length} existing rows match.`,
             );
           existing = candidates[0] ?? null;
         }
+        // Time: the confirmed one; otherwise keep a time confirmed since (same league date),
+        // else time TBA at 12:00 UTC of the date (the same Baku day).
+        const keepConfirmedTime =
+          !fixture.start &&
+          existing?.startTimeConfirmed === true &&
+          leagueCalendarDate(existing.startTime) === date;
+        const time = fixture.start
+          ? { startTime: new Date(fixture.start), startTimeConfirmed: true }
+          : keepConfirmedTime
+            ? {}
+            : { startTime: new Date(`${date}T12:00:00Z`), startTimeConfirmed: false };
+        // The calendar note records why a row entered the confirmed calendar; a row that is
+        // already CONFIRMED keeps its own reconciliation record (only this seed's notes refresh).
+        const note =
+          existing?.calendarStatus === "CONFIRMED" &&
+          !existing.calendarNote?.startsWith(NOTE_PREFIX)
+            ? {}
+            : {
+                calendarNote:
+                  calendarDateQualification(fixture.stage, date) === "HOLIDAY_CONFIRMATION"
+                    ? HOLIDAY_NOTE
+                    : CONFIRMED_NOTE,
+              };
         const data = {
           fixtureKey,
-          startTime,
-          startTimeConfirmed: true,
+          ...time,
+          ...note,
           calendarStatus: "CONFIRMED" as const,
           venue: VENUE,
-          ...(fixture.matchNumber !== null ? { matchNumber: fixture.matchNumber } : {}),
         };
         if (existing) await tx.game.update({ where: { id: existing.id }, data });
         else
           await tx.game.create({
             data: {
+              startTime: new Date(`${date}T12:00:00Z`),
               ...data,
               seasonId: season.id,
               stage: fixture.stage,
               homeTeamId: home.id,
               awayTeamId: away.id,
-              matchNumber: fixture.matchNumber,
+              matchNumber: null,
               status: "SCHEDULED",
             },
           });
@@ -211,7 +246,7 @@ async function main() {
     },
     { maxWait: 30_000, timeout: 60_000 },
   );
-  const gameCount = CONFIRMED_CALENDAR.length;
+  const gameCount = CALENDAR.fixtures.length;
 
   // Every league team is in the table from the start, however few fixtures are confirmed yet
   // (recomputeStandings keeps every team that already has a row; ranks are set right below).

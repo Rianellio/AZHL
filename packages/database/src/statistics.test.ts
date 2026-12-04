@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { aggregateStatistics, type StatsEvent, type StatsGame } from "./statistics";
+import {
+  aggregateStatistics,
+  teamShotMetrics,
+  type StatsEvent,
+  type StatsGame,
+} from "./statistics";
 
 const goal = (
   teamId: string,
@@ -175,5 +180,122 @@ describe("AZHL-003 statistics engine", () => {
       [...(m ?? new Map()).entries()].sort(([x], [y]) => x.localeCompare(y));
     expect(sorted(a.players)).toEqual(sorted(b.players));
     expect(sorted(a.teams)).toEqual(sorted(b.teams));
+  });
+
+  describe("team shot metrics (Production QA Patch 1)", () => {
+    // 2026-12-01 QAR 5–4 ULD: periods 2–2, 3–1, 0–1, shots on goal 29–15, one ULD minor.
+    const opener = game("dec1", "REGULAR_SEASON", 5, 4, [penalty("A", "u1", 2)], {
+      homeTeamId: "QAR",
+      awayTeamId: "ULD",
+      protocol: {
+        homeShots: 29,
+        awayShots: 15,
+        participantsVerified: false,
+        participants: [],
+        events: [penalty("ULD", "u1", 2)],
+      },
+    });
+
+    it("reproduces the verified December 1 team figures", () => {
+      const teams = aggregateStatistics([opener], "REGULAR_SEASON").teams;
+      const qar = teamShotMetrics(teams.get("QAR")!)!;
+      const uld = teamShotMetrics(teams.get("ULD")!)!;
+      expect(qar).toMatchObject({
+        shotsOnGoal: 29,
+        shotsAgainst: 15,
+        goalsFor: 5,
+        goalsAgainst: 4,
+        saves: 11,
+        shotDifferential: 14,
+        penaltyMinutes: 0,
+      });
+      expect(qar.savePercentage).toBeCloseTo(0.7333, 4);
+      expect(qar.shootingPercentage).toBeCloseTo(0.1724, 4);
+      expect(uld).toMatchObject({
+        shotsOnGoal: 15,
+        shotsAgainst: 29,
+        goalsFor: 4,
+        goalsAgainst: 5,
+        saves: 24,
+        shotDifferential: -14,
+        penaltyMinutes: 2,
+      });
+      expect(uld.savePercentage).toBeCloseTo(0.8276, 4);
+      expect(uld.shootingPercentage).toBeCloseTo(0.2667, 4);
+    });
+
+    it("weights season totals instead of averaging per-game percentages", () => {
+      // H: 1 goal on 2 shots (50%), then 1 goal on 18 shots (5.6%) → 2/20 = 10%, not 27.8%.
+      const g1 = game("w1", "REGULAR_SEASON", 1, 0, [], {
+        protocol: {
+          homeShots: 2,
+          awayShots: 10,
+          participantsVerified: false,
+          participants: [],
+          events: [],
+        },
+      });
+      const g2 = game("w2", "REGULAR_SEASON", 1, 3, [], {
+        protocol: {
+          homeShots: 18,
+          awayShots: 30,
+          participantsVerified: false,
+          participants: [],
+          events: [],
+        },
+      });
+      const h = teamShotMetrics(aggregateStatistics([g1, g2], "REGULAR_SEASON").teams.get("H")!)!;
+      expect(h.shootingPercentage).toBeCloseTo(0.1, 10);
+      expect(h.saves).toBe(37);
+      expect(h.savePercentage).toBeCloseTo(37 / 40, 10);
+    });
+
+    it("excludes the shootout winner's bonus goal from goals on shots", () => {
+      const so = game("so", "REGULAR_SEASON", 3, 2, [], { decidedBy: "SHOOTOUT" });
+      const teams = aggregateStatistics([so], "REGULAR_SEASON").teams;
+      expect(teams.get("H")).toMatchObject({ goalsFor: 3, regulationGoalsFor: 2 });
+      expect(teamShotMetrics(teams.get("H")!)).toMatchObject({
+        goalsFor: 2,
+        goalsAgainst: 2,
+        saves: 18,
+      });
+      expect(teamShotMetrics(teams.get("A")!)).toMatchObject({
+        goalsFor: 2,
+        goalsAgainst: 2,
+        saves: 28,
+      });
+    });
+
+    it("handles zero denominators and incomplete or inconsistent data", () => {
+      const noShots = game("z", "REGULAR_SEASON", 0, 0, [], {
+        decidedBy: "SHOOTOUT",
+        homeScore: 1,
+        protocol: {
+          homeShots: 0,
+          awayShots: 0,
+          participantsVerified: false,
+          participants: [],
+          events: [],
+        },
+      });
+      const z = teamShotMetrics(aggregateStatistics([noShots], "REGULAR_SEASON").teams.get("H")!)!;
+      expect(z).toMatchObject({ saves: 0, savePercentage: null, shootingPercentage: null });
+      const bare = game("b", "REGULAR_SEASON", 3, 2, [], { protocol: null });
+      expect(
+        teamShotMetrics(aggregateStatistics([opener, bare], "REGULAR_SEASON").teams.get("H")!),
+      ).toBeNull();
+      const impossible = game("i", "REGULAR_SEASON", 6, 0, [], {
+        protocol: {
+          homeShots: 5,
+          awayShots: 9,
+          participantsVerified: false,
+          participants: [],
+          events: [],
+        },
+      });
+      expect(
+        teamShotMetrics(aggregateStatistics([impossible], "REGULAR_SEASON").teams.get("H")!),
+      ).toBeNull();
+    });
   });
 });
